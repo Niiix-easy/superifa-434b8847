@@ -1,10 +1,24 @@
+import { Link } from "react-router-dom";
 import { Ticket } from "lucide-react";
 
 const Footer = () => {
   const links = {
-    Plataforma: ["Rifas ativas", "Como funciona", "Ganhadores", "Criar rifa"],
-    Suporte: ["FAQ", "Contato", "WhatsApp", "Regras"],
-    Legal: ["Privacidade", "Termos de uso", "Regulamento"],
+    Plataforma: [
+      { label: "Campanhas", href: "/campanhas" },
+      { label: "Ganhadores", href: "/ganhadores" },
+      { label: "Comunicados", href: "/comunicados" },
+      { label: "Afiliados", href: "/afiliados" },
+    ],
+    Suporte: [
+      { label: "Contato", href: "/suporte" },
+      { label: "Termos de uso", href: "/termos" },
+    ],
+    Conta: [
+      { label: "Entrar", href: "/login" },
+      { label: "Cadastrar", href: "/register" },
+      { label: "Meus Títulos", href: "/meus-titulos" },
+      { label: "Admin", href: "/admin" },
+    ],
   };
 
   return (
@@ -23,16 +37,19 @@ const Footer = () => {
             <p className="text-muted-foreground text-sm leading-relaxed">
               A plataforma mais confiável para rifas online. Prêmios incríveis, sorteios transparentes.
             </p>
+            <p className="text-muted-foreground text-xs mt-3">
+              📧 neersoftwarebr@gmail.com
+            </p>
           </div>
           {Object.entries(links).map(([category, items]) => (
             <div key={category}>
               <h4 className="font-semibold text-sm mb-4">{category}</h4>
               <ul className="space-y-3">
                 {items.map((item) => (
-                  <li key={item}>
-                    <a href="#" className="text-sm text-muted-foreground hover:text-foreground transition-colors">
-                      {item}
-                    </a>
+                  <li key={item.label}>
+                    <Link to={item.href} className="text-sm text-muted-foreground hover:text-foreground transition-colors">
+                      {item.label}
+                    </Link>
                   </li>
                 ))}
               </ul>
