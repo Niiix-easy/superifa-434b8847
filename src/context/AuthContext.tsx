@@ -1,46 +1,101 @@
-import { createContext, useContext, useState, ReactNode } from "react";
-import { AppUser, uid } from "@/lib/mockData";
+import { createContext, useContext, useState, useEffect, ReactNode } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { User } from "@supabase/supabase-js";
+
+interface Profile {
+  id: string;
+  user_id: string;
+  name: string;
+  email: string | null;
+  avatar_url: string | null;
+}
 
 interface AuthContextType {
-  user: AppUser | null;
-  adminUser: AppUser | null;
-  login: (email: string, password: string) => Promise<void>;
-  register: (name: string, email: string, password: string) => Promise<void>;
-  adminLogin: (email: string, password: string) => Promise<boolean>;
-  logout: () => void;
-  adminLogout: () => void;
+  user: User | null;
+  profile: Profile | null;
+  isAdmin: boolean;
+  isReady: boolean;
+  login: (email: string, password: string) => Promise<{ error: string | null }>;
+  register: (name: string, email: string, password: string) => Promise<{ error: string | null }>;
+  logout: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<AppUser | null>(null);
-  const [adminUser, setAdminUser] = useState<AppUser | null>(null);
+  const [user, setUser] = useState<User | null>(null);
+  const [profile, setProfile] = useState<Profile | null>(null);
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [isReady, setIsReady] = useState(false);
 
-  const login = async (email: string, _password: string) => {
-    await new Promise(r => setTimeout(r, 800));
-    setUser({ id: uid(), name: email.split("@")[0], email, role: "USER" });
+  async function fetchProfile(userId: string) {
+    const { data } = await supabase
+      .from("profiles")
+      .select("*")
+      .eq("user_id", userId)
+      .single();
+    setProfile(data);
+  }
+
+  async function checkAdmin(userId: string) {
+    const { data } = await supabase.rpc("has_role", {
+      _user_id: userId,
+      _role: "admin",
+    });
+    setIsAdmin(!!data);
+  }
+
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      const u = session?.user ?? null;
+      setUser(u);
+      if (u) {
+        fetchProfile(u.id);
+        checkAdmin(u.id);
+      }
+      setIsReady(true);
+    });
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(
+      (_event, session) => {
+        const u = session?.user ?? null;
+        setUser(u);
+        if (u) {
+          fetchProfile(u.id);
+          checkAdmin(u.id);
+        } else {
+          setProfile(null);
+          setIsAdmin(false);
+        }
+      }
+    );
+
+    return () => subscription.unsubscribe();
+  }, []);
+
+  const login = async (email: string, password: string) => {
+    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    return { error: error?.message ?? null };
   };
 
-  const register = async (name: string, email: string, _password: string) => {
-    await new Promise(r => setTimeout(r, 800));
-    setUser({ id: uid(), name, email, role: "USER" });
+  const register = async (name: string, email: string, password: string) => {
+    const { error } = await supabase.auth.signUp({
+      email,
+      password,
+      options: { data: { name } },
+    });
+    return { error: error?.message ?? null };
   };
 
-  const adminLogin = async (email: string, password: string): Promise<boolean> => {
-    await new Promise(r => setTimeout(r, 700));
-    if (email === "neersoftwarebr@gmail.com" && password === "25150605T@p") {
-      setAdminUser({ id: uid(), name: "Admin", email, role: "OWNER" });
-      return true;
-    }
-    return false;
+  const logout = async () => {
+    await supabase.auth.signOut();
+    setUser(null);
+    setProfile(null);
+    setIsAdmin(false);
   };
-
-  const logout = () => setUser(null);
-  const adminLogout = () => setAdminUser(null);
 
   return (
-    <AuthContext.Provider value={{ user, adminUser, login, register, adminLogin, logout, adminLogout }}>
+    <AuthContext.Provider value={{ user, profile, isAdmin, isReady, login, register, logout }}>
       {children}
     </AuthContext.Provider>
   );
