@@ -74,6 +74,14 @@ export default function TransactionHistory({ orders, campaigns }: TransactionHis
     return result;
   }, [orders, statusFilter, periodFilter]);
 
+  const totalPages = Math.max(1, Math.ceil(filtered.length / perPage));
+  const safeePage = Math.min(page, totalPages);
+  const paginated = filtered.slice((safeePage - 1) * perPage, safeePage * perPage);
+
+  // Reset page when filters change
+  const handleStatusChange = (v: string) => { setStatusFilter(v); setPage(1); };
+  const handlePeriodChange = (v: string) => { setPeriodFilter(v); setPage(1); };
+
   return (
     <div className="bg-card border border-border rounded-2xl p-5 mb-6">
       <h2 className="font-['Syne'] font-extrabold text-base mb-4">📊 Histórico de Transações</h2>
