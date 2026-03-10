@@ -98,7 +98,7 @@ function NotificationBell() {
 
 const Navbar = () => {
   const [open, setOpen] = useState(false);
-  const { user, profile, logout } = useAuth();
+  const { user, profile, isAdmin, logout } = useAuth();
   const navigate = useNavigate();
 
   const handleLogout = async () => {
