@@ -3,8 +3,38 @@ import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
 import { useNotifications } from "@/context/NotificationContext";
 import { Button } from "@/components/ui/button";
-import { Menu, X, Ticket, Bell, ShieldCheck } from "lucide-react";
+import { Menu, X, Ticket, Bell, ShieldCheck, Sun, Moon } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
+
+function ThemeToggle() {
+  const [dark, setDark] = useState(() => !document.documentElement.classList.contains("light"));
+
+  function toggle() {
+    const next = !dark;
+    setDark(next);
+    if (next) {
+      document.documentElement.classList.remove("light");
+      localStorage.setItem("theme", "dark");
+    } else {
+      document.documentElement.classList.add("light");
+      localStorage.setItem("theme", "light");
+    }
+  }
+
+  useEffect(() => {
+    const saved = localStorage.getItem("theme");
+    if (saved === "light") {
+      document.documentElement.classList.add("light");
+      setDark(false);
+    }
+  }, []);
+
+  return (
+    <button onClick={toggle} className="p-2 rounded-xl hover:bg-secondary transition-colors" title={dark ? "Modo claro" : "Modo escuro"}>
+      {dark ? <Sun className="w-4 h-4 text-muted-foreground" /> : <Moon className="w-4 h-4 text-muted-foreground" />}
+    </button>
+  );
+}
 
 const NAV_LINKS = [
   { label: "Campanhas", href: "/campanhas" },
