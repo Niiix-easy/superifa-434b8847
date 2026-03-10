@@ -41,6 +41,9 @@ export default function LoginPage() {
           </div>
           {msg && <div className="bg-destructive/10 border border-destructive/20 text-destructive px-4 py-3 rounded-xl text-sm">{msg}</div>}
           <Button onClick={submit} disabled={loading}>{loading ? "⟳ Entrando..." : "Entrar"}</Button>
+          <div className="text-right">
+            <span className="text-xs text-primary cursor-pointer font-medium" onClick={() => navigate("/forgot-password")}>Esqueci minha senha</span>
+          </div>
           <div className="text-center text-sm text-muted-foreground">
             Não tem conta? <span className="text-primary cursor-pointer font-medium" onClick={() => navigate("/register")}>Cadastre-se</span>
           </div>
