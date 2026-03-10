@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
-import { useCampaigns, usePixAccounts, useAllOrders, useAnnouncements, useCoupons, useWinners } from "@/hooks/useSupabaseQuery";
+import { useCampaigns, usePixAccounts, useAllOrders, useAnnouncements, useCoupons, useWinners, useNumberReservations, useOrdersByCampaign } from "@/hooks/useSupabaseQuery";
 import { formatCurrency, formatDate } from "@/lib/mockData";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
