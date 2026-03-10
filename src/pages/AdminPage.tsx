@@ -112,7 +112,12 @@ function AdminDashboard() {
 
   return (
     <div className="fade-in">
-      <h1 className="font-['Syne'] font-extrabold text-xl mb-5">📊 Dashboard</h1>
+      <div className="flex items-center justify-between mb-5">
+        <h1 className="font-['Syne'] font-extrabold text-xl">📊 Dashboard</h1>
+        <Button onClick={() => window.dispatchEvent(new CustomEvent('admin-open-create-campaign'))} size="sm" className="gap-1.5">
+          ➕ Nova Campanha
+        </Button>
+      </div>
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
         {stats.map((s, i) => (
           <div key={i} className="bg-card border border-border rounded-2xl p-4">
