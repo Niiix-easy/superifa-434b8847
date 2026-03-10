@@ -3,7 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
 import { useNotifications } from "@/context/NotificationContext";
 import { Button } from "@/components/ui/button";
-import { Menu, X, Ticket, Bell } from "lucide-react";
+import { Menu, X, Ticket, Bell, ShieldCheck } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 
 const NAV_LINKS = [
@@ -98,7 +98,7 @@ function NotificationBell() {
 
 const Navbar = () => {
   const [open, setOpen] = useState(false);
-  const { user, profile, logout } = useAuth();
+  const { user, profile, isAdmin, logout } = useAuth();
   const navigate = useNavigate();
 
   const handleLogout = async () => {
@@ -129,6 +129,13 @@ const Navbar = () => {
         <div className="hidden md:flex items-center gap-3">
           {user ? (
             <>
+              {isAdmin && (
+                <Link to="/admin">
+                  <Button variant="outline" size="sm" className="gap-1.5 border-primary/30 text-primary hover:bg-primary/10">
+                    <ShieldCheck className="w-3.5 h-3.5" /> Admin
+                  </Button>
+                </Link>
+              )}
               <Link to="/meus-titulos">
                 <Button variant="ghost" size="sm">🎫 Meus Títulos</Button>
               </Link>
@@ -173,6 +180,13 @@ const Navbar = () => {
             <div className="pt-4 flex flex-col gap-2">
               {user ? (
                 <>
+                  {isAdmin && (
+                    <Link to="/admin" onClick={() => setOpen(false)}>
+                      <Button variant="outline" className="w-full gap-1.5 border-primary/30 text-primary">
+                        <ShieldCheck className="w-3.5 h-3.5" /> Painel Admin
+                      </Button>
+                    </Link>
+                  )}
                   <Link to="/meus-titulos" onClick={() => setOpen(false)}>
                     <Button variant="outline" className="w-full">🎫 Meus Títulos</Button>
                   </Link>
