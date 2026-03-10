@@ -121,12 +121,13 @@ export default function CampaignsPage() {
           )}
           <div>
             <label className="text-xs text-muted-foreground font-medium">Mídias (imagens e vídeos)</label>
-            <p className="text-[10px] text-muted-foreground mb-2">Adicione URLs separadas por vírgula. Suporta imagens e YouTube.</p>
-            <div className="flex gap-2 mb-2">
+            <p className="text-[10px] text-muted-foreground mb-2">Envie arquivos ou adicione URLs de imagens/vídeos do YouTube.</p>
+            <MediaGrid coverUrl={form.cover_url} onChange={(val) => setForm(prev => ({ ...prev, cover_url: val }))} />
+            <div className="flex gap-2 mt-2">
               <input
                 id="campaign-media-input"
                 className="flex-1 px-3 py-2.5 rounded-xl border border-border bg-secondary text-foreground text-sm outline-none focus:border-primary"
-                placeholder="https://... (imagem ou vídeo)"
+                placeholder="Cole URL de imagem ou vídeo do YouTube"
                 onKeyDown={e => {
                   if (e.key === "Enter") {
                     e.preventDefault();
@@ -148,9 +149,8 @@ export default function CampaignsPage() {
                 current.push(url);
                 setForm(prev => ({ ...prev, cover_url: current.join(", ") }));
                 if (input) input.value = "";
-              }}>+ Adicionar</Button>
+              }}>🔗 Adicionar URL</Button>
             </div>
-            <MediaGrid coverUrl={form.cover_url} onChange={(val) => setForm(prev => ({ ...prev, cover_url: val }))} />
           </div>
           <label className="flex items-center gap-2 cursor-pointer">
             <input type="checkbox" checked={form.apuracao_final} onChange={e => setForm(prev => ({ ...prev, apuracao_final: e.target.checked }))}
