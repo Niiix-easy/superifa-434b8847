@@ -81,6 +81,7 @@
     --ring: 255 55% 50%;
 
     --radius: 1rem;
+    --gradient-primary: linear-gradient(135deg, hsl(255 55% 50%), hsl(280 55% 45%));
 
     --green: 160 74% 30%;
     --gold: 38 85% 42%;
