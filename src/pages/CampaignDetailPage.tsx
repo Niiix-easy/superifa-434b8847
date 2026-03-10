@@ -3,9 +3,10 @@ import { useParams, Link, useNavigate } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/context/AuthContext";
-import { useCampaignBySlug, usePixAccounts } from "@/hooks/useSupabaseQuery";
+import { useCampaignBySlug, usePixAccounts, useCoupons } from "@/hooks/useSupabaseQuery";
 import { supabase } from "@/integrations/supabase/client";
 import { useQueryClient } from "@tanstack/react-query";
+import { useToast } from "@/hooks/use-toast";
 import {
   formatCurrency, uid,
   MOCK_QUICK_PACKS, MOCK_WHEEL_PACKAGES, MOCK_PRIZES,
@@ -83,8 +84,10 @@ export default function CampaignDetailPage() {
 // ─── CHECKOUT ─────────────────────────────────────────────────────────────
 function CheckoutSection({ campaign, user }: { campaign: any; user: any }) {
   const { data: pixAccounts } = usePixAccounts();
+  const { data: coupons } = useCoupons();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
+  const { toast } = useToast();
   const activePixAccounts = pixAccounts || [];
   
   const [mode, setMode] = useState<"custom" | "quick" | "wheel">("custom");
@@ -113,8 +116,14 @@ function CheckoutSection({ campaign, user }: { campaign: any; user: any }) {
     ? MOCK_WHEEL_PACKAGES.find(p => p.id === selectedWheelPkg)?.price || 0
     : currentQty * campaign.price_per_ticket;
 
-  const discount = coupon.toLowerCase() === "ganhe5" ? total * 0.05 : 0;
-  const bonusTickets = coupon.toLowerCase() === "ganhe5" ? Math.floor(currentQty * 0.05) : 0;
+  // Find matching coupon from database
+  const matchedCoupon = (coupons || []).find((c: any) => 
+    c.code.toLowerCase() === coupon.toLowerCase() && c.is_active && 
+    (!c.max_uses || c.current_uses < c.max_uses) &&
+    (!c.expires_at || new Date(c.expires_at) > new Date())
+  );
+  const discount = matchedCoupon ? total * (Number(matchedCoupon.discount_percent) / 100) : 0;
+  const bonusTickets = matchedCoupon ? Math.floor(currentQty * (Number(matchedCoupon.bonus_percent) / 100)) : 0;
   const finalTotal = total - discount;
 
   async function createOrder() {
@@ -146,7 +155,14 @@ function CheckoutSection({ campaign, user }: { campaign: any; user: any }) {
     setLoading(false);
     if (error) {
       setMsg({ type: "error", text: error.message });
+      toast({ title: "Erro no pedido", description: error.message, variant: "destructive" });
       return;
+    }
+    
+    // Increment coupon usage if matched
+    if (matchedCoupon) {
+      await supabase.from("coupons").update({ current_uses: matchedCoupon.current_uses + 1 }).eq("id", matchedCoupon.id);
+      queryClient.invalidateQueries({ queryKey: ["coupons"] });
     }
     
     const txid = `TX${data.id.slice(0, 12).toUpperCase()}`;
@@ -158,6 +174,7 @@ function CheckoutSection({ campaign, user }: { campaign: any; user: any }) {
     });
     setOrderStatus("pending");
     setMsg({ type: "success", text: "Pedido criado! Realize o pagamento via PIX." });
+    toast({ title: "🎫 Pedido criado!", description: "Realize o pagamento via PIX para confirmar seus números." });
     queryClient.invalidateQueries({ queryKey: ["orders"] });
   }
 
@@ -169,11 +186,14 @@ function CheckoutSection({ campaign, user }: { campaign: any; user: any }) {
     
     if (error) {
       setMsg({ type: "error", text: error.message });
+      toast({ title: "Erro", description: error.message, variant: "destructive" });
       return;
     }
     setOrderStatus("paid");
     setMsg({ type: "success", text: "✅ Pagamento confirmado! Seus títulos foram registrados." });
+    toast({ title: "✅ Pagamento confirmado!", description: "Seus títulos foram registrados com sucesso. Boa sorte! 🍀" });
     queryClient.invalidateQueries({ queryKey: ["orders"] });
+    queryClient.invalidateQueries({ queryKey: ["all_orders"] });
   }
 
   function copyText(v: string) {
