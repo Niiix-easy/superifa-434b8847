@@ -14,16 +14,283 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      announcements: {
+        Row: {
+          body: string
+          created_at: string
+          id: string
+          is_pinned: boolean
+          slug: string
+          title: string
+        }
+        Insert: {
+          body: string
+          created_at?: string
+          id?: string
+          is_pinned?: boolean
+          slug: string
+          title: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          id?: string
+          is_pinned?: boolean
+          slug?: string
+          title?: string
+        }
+        Relationships: []
+      }
+      campaigns: {
+        Row: {
+          apuracao_final: boolean
+          close_mode: string
+          closes_at: string | null
+          cover_url: string | null
+          created_at: string
+          description: string | null
+          id: string
+          meta_numeros: number
+          price_per_ticket: number
+          slug: string
+          status: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          apuracao_final?: boolean
+          close_mode?: string
+          closes_at?: string | null
+          cover_url?: string | null
+          created_at?: string
+          description?: string | null
+          id?: string
+          meta_numeros?: number
+          price_per_ticket?: number
+          slug: string
+          status?: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          apuracao_final?: boolean
+          close_mode?: string
+          closes_at?: string | null
+          cover_url?: string | null
+          created_at?: string
+          description?: string | null
+          id?: string
+          meta_numeros?: number
+          price_per_ticket?: number
+          slug?: string
+          status?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      orders: {
+        Row: {
+          affiliate_code: string | null
+          affiliate_percent: number | null
+          bonus_tickets_total: number
+          campaign_id: string | null
+          coupon_code: string | null
+          created_at: string
+          discount_total: number
+          id: string
+          purchase_type: string
+          quantity_paid: number
+          reserved_until: string | null
+          status: string
+          subtotal: number
+          total: number
+          user_id: string
+        }
+        Insert: {
+          affiliate_code?: string | null
+          affiliate_percent?: number | null
+          bonus_tickets_total?: number
+          campaign_id?: string | null
+          coupon_code?: string | null
+          created_at?: string
+          discount_total?: number
+          id?: string
+          purchase_type?: string
+          quantity_paid?: number
+          reserved_until?: string | null
+          status?: string
+          subtotal?: number
+          total?: number
+          user_id: string
+        }
+        Update: {
+          affiliate_code?: string | null
+          affiliate_percent?: number | null
+          bonus_tickets_total?: number
+          campaign_id?: string | null
+          coupon_code?: string | null
+          created_at?: string
+          discount_total?: number
+          id?: string
+          purchase_type?: string
+          quantity_paid?: number
+          reserved_until?: string | null
+          status?: string
+          subtotal?: number
+          total?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "orders_campaign_id_fkey"
+            columns: ["campaign_id"]
+            isOneToOne: false
+            referencedRelation: "campaigns"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      pix_accounts: {
+        Row: {
+          bank_name: string
+          campaign_id: string | null
+          created_at: string
+          holder_document: string | null
+          holder_name: string | null
+          id: string
+          is_active: boolean
+          is_default: boolean
+          label: string
+          pix_key: string
+          pix_key_type: string
+        }
+        Insert: {
+          bank_name: string
+          campaign_id?: string | null
+          created_at?: string
+          holder_document?: string | null
+          holder_name?: string | null
+          id?: string
+          is_active?: boolean
+          is_default?: boolean
+          label: string
+          pix_key: string
+          pix_key_type?: string
+        }
+        Update: {
+          bank_name?: string
+          campaign_id?: string | null
+          created_at?: string
+          holder_document?: string | null
+          holder_name?: string | null
+          id?: string
+          is_active?: boolean
+          is_default?: boolean
+          label?: string
+          pix_key?: string
+          pix_key_type?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pix_accounts_campaign_id_fkey"
+            columns: ["campaign_id"]
+            isOneToOne: false
+            referencedRelation: "campaigns"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      profiles: {
+        Row: {
+          avatar_url: string | null
+          created_at: string
+          email: string | null
+          id: string
+          name: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          avatar_url?: string | null
+          created_at?: string
+          email?: string | null
+          id?: string
+          name?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          avatar_url?: string | null
+          created_at?: string
+          email?: string | null
+          id?: string
+          name?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      user_roles: {
+        Row: {
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Insert: {
+          id?: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
+      winners: {
+        Row: {
+          campaign: string
+          created_at: string
+          date: string
+          id: string
+          name: string
+          prize: string
+        }
+        Insert: {
+          campaign: string
+          created_at?: string
+          date: string
+          id?: string
+          name: string
+          prize: string
+        }
+        Update: {
+          campaign?: string
+          created_at?: string
+          date?: string
+          id?: string
+          name?: string
+          prize?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
     }
     Enums: {
-      [_ in never]: never
+      app_role: "admin" | "user"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -150,6 +417,8 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      app_role: ["admin", "user"],
+    },
   },
 } as const
