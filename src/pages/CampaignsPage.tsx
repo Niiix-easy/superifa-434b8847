@@ -150,33 +150,7 @@ export default function CampaignsPage() {
                 if (input) input.value = "";
               }}>+ Adicionar</Button>
             </div>
-            {(() => {
-              const urls = form.cover_url ? form.cover_url.split(",").map(u => u.trim()).filter(Boolean) : [];
-              if (urls.length === 0) return <div className="text-xs text-muted-foreground py-3 text-center border border-dashed border-border rounded-xl">Nenhuma mídia adicionada</div>;
-              return (
-                <div className="grid grid-cols-3 gap-2">
-                  {urls.map((url, idx) => {
-                    const isYoutube = url.includes("youtube.com") || url.includes("youtu.be");
-                    return (
-                      <div key={idx} className="relative group rounded-xl overflow-hidden border border-border bg-secondary aspect-video">
-                        {isYoutube ? (
-                          <div className="w-full h-full flex items-center justify-center bg-card">
-                            <span className="text-2xl">▶️</span>
-                          </div>
-                        ) : (
-                          <img src={url} alt={`Mídia ${idx + 1}`} className="w-full h-full object-cover" />
-                        )}
-                        <button type="button" onClick={() => {
-                          const current = form.cover_url.split(",").map(u => u.trim()).filter(Boolean);
-                          current.splice(idx, 1);
-                          setForm(prev => ({ ...prev, cover_url: current.join(", ") }));
-                        }} className="absolute top-1 right-1 w-5 h-5 rounded-full bg-destructive text-destructive-foreground text-[10px] flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">✕</button>
-                      </div>
-                    );
-                  })}
-                </div>
-              );
-            })()}
+            <MediaGrid coverUrl={form.cover_url} onChange={(val) => setForm(prev => ({ ...prev, cover_url: val }))} />
           </div>
           <label className="flex items-center gap-2 cursor-pointer">
             <input type="checkbox" checked={form.apuracao_final} onChange={e => setForm(prev => ({ ...prev, apuracao_final: e.target.checked }))}

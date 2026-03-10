@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import MediaGrid from "@/components/MediaGrid";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
 import { useCampaigns, usePixAccounts, useAllOrders, useAnnouncements, useCoupons, useWinners, useNumberReservations, useOrdersByCampaign } from "@/hooks/useSupabaseQuery";
