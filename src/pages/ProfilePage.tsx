@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -7,8 +7,8 @@ import { Label } from "@/components/ui/label";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useToast } from "@/hooks/use-toast";
 import { Link } from "react-router-dom";
-import { formatDate } from "@/lib/mockData";
 import { useOrders } from "@/hooks/useSupabaseQuery";
+import { Camera } from "lucide-react";
 
 export default function ProfilePage() {
   const { user, profile, logout } = useAuth();
@@ -16,9 +16,13 @@ export default function ProfilePage() {
   const { data: orders } = useOrders(user?.id);
   const [name, setName] = useState("");
   const [saving, setSaving] = useState(false);
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
+  const [uploading, setUploading] = useState(false);
+  const fileRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (profile?.name) setName(profile.name);
+    if (profile?.avatar_url) setAvatarUrl(profile.avatar_url);
   }, [profile]);
 
   if (!user) return (
@@ -35,6 +39,36 @@ export default function ProfilePage() {
   const initials = (profile?.name || user.email || "U").slice(0, 2).toUpperCase();
   const paidOrders = orders?.filter(o => o.status === "paid") || [];
   const totalSpent = paidOrders.reduce((s, o) => s + Number(o.total), 0);
+
+  const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.size > 2 * 1024 * 1024) {
+      toast({ title: "Arquivo muito grande", description: "Máximo 2MB", variant: "destructive" });
+      return;
+    }
+    setUploading(true);
+    const ext = file.name.split(".").pop();
+    const path = `${user.id}/avatar.${ext}`;
+
+    const { error: uploadError } = await supabase.storage
+      .from("avatars")
+      .upload(path, file, { upsert: true });
+
+    if (uploadError) {
+      toast({ title: "Erro no upload", description: uploadError.message, variant: "destructive" });
+      setUploading(false);
+      return;
+    }
+
+    const { data: urlData } = supabase.storage.from("avatars").getPublicUrl(path);
+    const publicUrl = `${urlData.publicUrl}?t=${Date.now()}`;
+
+    await supabase.from("profiles").update({ avatar_url: publicUrl }).eq("user_id", user.id);
+    setAvatarUrl(publicUrl);
+    setUploading(false);
+    toast({ title: "✅ Avatar atualizado!" });
+  };
 
   const handleSave = async () => {
     if (!name.trim()) return;
@@ -58,13 +92,24 @@ export default function ProfilePage() {
       {/* Avatar & Info */}
       <div className="bg-card border border-border rounded-2xl p-6 mb-6">
         <div className="flex items-center gap-4 mb-6">
-          <Avatar className="w-16 h-16">
-            <AvatarImage src={profile?.avatar_url || undefined} />
-            <AvatarFallback className="text-lg font-bold bg-primary/10 text-primary">{initials}</AvatarFallback>
-          </Avatar>
+          <div className="relative group">
+            <Avatar className="w-16 h-16">
+              <AvatarImage src={avatarUrl || undefined} />
+              <AvatarFallback className="text-lg font-bold bg-primary/10 text-primary">{initials}</AvatarFallback>
+            </Avatar>
+            <button
+              onClick={() => fileRef.current?.click()}
+              disabled={uploading}
+              className="absolute inset-0 flex items-center justify-center bg-background/60 rounded-full opacity-0 group-hover:opacity-100 transition-opacity"
+            >
+              <Camera className="w-5 h-5 text-foreground" />
+            </button>
+            <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={handleAvatarUpload} />
+          </div>
           <div>
             <div className="font-['Syne'] font-extrabold text-lg">{profile?.name || "Usuário"}</div>
             <div className="text-sm text-muted-foreground">{user.email}</div>
+            {uploading && <div className="text-xs text-primary mt-1">Enviando avatar...</div>}
           </div>
         </div>
 
