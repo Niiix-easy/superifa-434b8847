@@ -15,7 +15,7 @@ const NAV_LINKS = [
 ];
 
 function NotificationBell() {
-  const { notifications, unreadCount, markAsRead, markAllAsRead } = useNotifications();
+  const { notifications, unreadCount, markAsRead, markAllAsRead, clearAll } = useNotifications();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
@@ -52,11 +52,18 @@ function NotificationBell() {
           >
             <div className="flex items-center justify-between px-4 py-3 border-b border-border">
               <span className="font-['Syne'] font-bold text-sm">🔔 Notificações</span>
-              {unreadCount > 0 && (
-                <button onClick={markAllAsRead} className="text-[11px] text-primary hover:underline">
-                  Marcar todas como lidas
-                </button>
-              )}
+              <div className="flex gap-2">
+                {unreadCount > 0 && (
+                  <button onClick={markAllAsRead} className="text-[11px] text-primary hover:underline">
+                    Marcar lidas
+                  </button>
+                )}
+                {notifications.length > 0 && (
+                  <button onClick={() => { clearAll(); setOpen(false); }} className="text-[11px] text-destructive hover:underline">
+                    Limpar
+                  </button>
+                )}
+              </div>
             </div>
             {notifications.length === 0 ? (
               <div className="px-4 py-8 text-center text-muted-foreground text-sm">
