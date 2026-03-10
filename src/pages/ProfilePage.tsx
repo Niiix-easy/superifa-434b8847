@@ -12,6 +12,7 @@ import { useOrders, useCampaigns } from "@/hooks/useSupabaseQuery";
 import { formatCurrency } from "@/lib/mockData";
 
 import TransactionHistory from "@/components/profile/TransactionHistory";
+import PasswordStrength from "@/components/profile/PasswordStrength";
 
 export default function ProfilePage() {
   const { user, profile, logout } = useAuth();
@@ -192,6 +193,7 @@ export default function ProfilePage() {
                   {showNewPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
               </div>
+              <PasswordStrength password={newPassword} />
             </div>
             <div>
               <Label htmlFor="confirmPassword">Confirmar nova senha</Label>
