@@ -39,10 +39,12 @@ export default function CampaignDetailPage() {
     );
   }
 
+  const ogImage = campaign.cover_url ? campaign.cover_url.split(",")[0].trim() : undefined;
   useSEO({
     title: campaign.title,
     description: campaign.description || `Participe da campanha ${campaign.title} no SuperIfa!`,
     canonical: `https://superifa.lovable.app/campanha/${campaign.slug}`,
+    image: ogImage,
   });
 
   return (
