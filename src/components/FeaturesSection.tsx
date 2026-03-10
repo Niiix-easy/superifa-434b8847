@@ -1,31 +1,31 @@
 import { motion } from "framer-motion";
-import { Zap, Shield, BarChart3, Globe, Layers, Clock } from "lucide-react";
+import { Shield, Zap, Eye, Smartphone, CreditCard, HeadphonesIcon } from "lucide-react";
 
 const features = [
-  { icon: Zap, title: "Ultra Rápido", description: "Performance otimizada para entregar resultados em milissegundos." },
-  { icon: Shield, title: "Segurança Total", description: "Criptografia de ponta e proteção avançada para seus dados." },
-  { icon: BarChart3, title: "Analytics Poderoso", description: "Dashboards inteligentes com insights em tempo real." },
-  { icon: Globe, title: "Escala Global", description: "Infraestrutura distribuída em +50 regiões ao redor do mundo." },
-  { icon: Layers, title: "Integrações", description: "Conecte com suas ferramentas favoritas em poucos cliques." },
-  { icon: Clock, title: "Disponível 24/7", description: "Suporte dedicado e monitoramento contínuo sempre ativo." },
+  { icon: Shield, title: "100% Seguro", description: "Seus dados protegidos com criptografia de ponta a ponta." },
+  { icon: Zap, title: "PIX Instantâneo", description: "Pagamento rápido e confirmação automática dos seus números." },
+  { icon: Eye, title: "Sorteio Transparente", description: "Todos os sorteios são transmitidos ao vivo e auditáveis." },
+  { icon: Smartphone, title: "Mobile First", description: "Experiência perfeita em qualquer dispositivo." },
+  { icon: CreditCard, title: "Sem Taxas Ocultas", description: "Preço justo e transparente, sem surpresas." },
+  { icon: HeadphonesIcon, title: "Suporte 24h", description: "Atendimento via WhatsApp sempre que precisar." },
 ];
 
 const FeaturesSection = () => {
   return (
-    <section className="py-32 px-4">
+    <section className="py-24 px-4">
       <div className="max-w-6xl mx-auto">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
-          className="text-center mb-20"
+          className="text-center mb-16"
         >
-          <span className="text-primary font-medium text-sm uppercase tracking-widest">Recursos</span>
-          <h2 className="text-4xl md:text-5xl font-bold mt-4 mb-6">
-            Tudo que você precisa
+          <span className="text-primary font-semibold text-sm uppercase tracking-widest">Por que a SuperIfa?</span>
+          <h2 className="text-4xl md:text-5xl font-bold mt-4 mb-4">
+            Confiança em primeiro lugar
           </h2>
           <p className="text-muted-foreground text-lg max-w-xl mx-auto">
-            Ferramentas pensadas para acelerar seu crescimento e simplificar seu dia a dia.
+            Tudo pensado para você participar com segurança e tranquilidade.
           </p>
         </motion.div>
 
