@@ -1,7 +1,7 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import MediaGrid from "@/components/MediaGrid";
 import { useSEO } from "@/hooks/useSEO";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { useCampaigns } from "@/hooks/useSupabaseQuery";
 import { formatCurrency } from "@/lib/mockData";
 import { useAuth } from "@/context/AuthContext";
