@@ -77,6 +77,7 @@ const App = forwardRef<HTMLDivElement>((_props, _ref) => (
           </Routes>
         </BrowserRouter>
       </TooltipProvider>
+      </NotificationProvider>
     </AuthProvider>
   </QueryClientProvider>
 ));
