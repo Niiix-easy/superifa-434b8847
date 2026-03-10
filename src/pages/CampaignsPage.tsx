@@ -1,4 +1,5 @@
 import { useState } from "react";
+import MediaGrid from "@/components/MediaGrid";
 import { Link } from "react-router-dom";
 import { useCampaigns } from "@/hooks/useSupabaseQuery";
 import { formatCurrency } from "@/lib/mockData";
