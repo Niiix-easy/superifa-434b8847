@@ -65,34 +65,44 @@ const Navbar = () => {
         </button>
       </div>
 
-      {open && (
-        <div className="md:hidden border-t border-border bg-background px-4 py-6 space-y-4">
-          {NAV_LINKS.map((item) => (
-            <Link key={item.label} to={item.href} className="block text-sm text-muted-foreground hover:text-foreground" onClick={() => setOpen(false)}>
-              {item.label}
-            </Link>
-          ))}
-          <div className="pt-4 flex flex-col gap-2">
-            {user ? (
-              <>
-                <Link to="/meus-titulos" onClick={() => setOpen(false)}>
-                  <Button variant="outline" className="w-full">🎫 Meus Títulos</Button>
+      <AnimatePresence>
+        {open && (
+          <motion.div
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: "auto" }}
+            exit={{ opacity: 0, height: 0 }}
+            transition={{ duration: 0.25, ease: "easeInOut" }}
+            className="md:hidden border-t border-border bg-background px-4 py-6 space-y-4 overflow-hidden"
+          >
+            {NAV_LINKS.map((item, i) => (
+              <motion.div key={item.label} initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.05 }}>
+                <Link to={item.href} className="block text-sm text-muted-foreground hover:text-foreground" onClick={() => setOpen(false)}>
+                  {item.label}
                 </Link>
-                <Button className="w-full" onClick={() => { handleLogout(); setOpen(false); }}>Sair</Button>
-              </>
-            ) : (
-              <>
-                <Link to="/login" onClick={() => setOpen(false)}>
-                  <Button variant="outline" className="w-full">Entrar</Button>
-                </Link>
-                <Link to="/register" onClick={() => setOpen(false)}>
-                  <Button className="w-full">Cadastrar</Button>
-                </Link>
-              </>
-            )}
-          </div>
-        </div>
-      )}
+              </motion.div>
+            ))}
+            <div className="pt-4 flex flex-col gap-2">
+              {user ? (
+                <>
+                  <Link to="/meus-titulos" onClick={() => setOpen(false)}>
+                    <Button variant="outline" className="w-full">🎫 Meus Títulos</Button>
+                  </Link>
+                  <Button className="w-full" onClick={() => { handleLogout(); setOpen(false); }}>Sair</Button>
+                </>
+              ) : (
+                <>
+                  <Link to="/login" onClick={() => setOpen(false)}>
+                    <Button variant="outline" className="w-full">Entrar</Button>
+                  </Link>
+                  <Link to="/register" onClick={() => setOpen(false)}>
+                    <Button className="w-full">Cadastrar</Button>
+                  </Link>
+                </>
+              )}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </nav>
   );
 };
