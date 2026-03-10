@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
+import { QRCodeSVG } from "qrcode.react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/context/AuthContext";
 import { useCampaignBySlug, usePixAccounts, useCoupons } from "@/hooks/useSupabaseQuery";
@@ -339,6 +340,23 @@ function CheckoutSection({ campaign, user }: { campaign: any; user: any }) {
               {orderStatus === "paid" ? "✅ PAGO" : "⏳ AGUARDANDO"}
             </span>
           </div>
+
+          {/* QR Code */}
+          {orderStatus !== "paid" && (
+            <div className="flex flex-col items-center py-4">
+              <div className="bg-white p-4 rounded-2xl shadow-lg">
+                <QRCodeSVG
+                  value={order.copiaecola}
+                  size={200}
+                  level="H"
+                  includeMargin={false}
+                  bgColor="#FFFFFF"
+                  fgColor="#000000"
+                />
+              </div>
+              <p className="text-xs text-muted-foreground mt-3">Escaneie o QR Code com seu app bancário</p>
+            </div>
+          )}
 
           {/* Financial summary */}
           <div className="bg-secondary rounded-xl p-3.5 grid gap-1.5 text-sm border border-border">
