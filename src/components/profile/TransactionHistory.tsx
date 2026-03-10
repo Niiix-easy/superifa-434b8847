@@ -1,4 +1,6 @@
 import { useState, useMemo } from "react";
+import { Button } from "@/components/ui/button";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Link } from "react-router-dom";
 import { formatCurrency, formatDate } from "@/lib/mockData";
 import TransactionFilters from "./TransactionFilters";
@@ -48,6 +50,8 @@ function statusBadge(s: string) {
 export default function TransactionHistory({ orders, campaigns }: TransactionHistoryProps) {
   const [statusFilter, setStatusFilter] = useState("all");
   const [periodFilter, setPeriodFilter] = useState("all");
+  const [page, setPage] = useState(1);
+  const perPage = 5;
 
   const getCampaignTitle = (id: string | null) =>
     campaigns?.find((c) => c.id === id)?.title || "—";
@@ -70,15 +74,23 @@ export default function TransactionHistory({ orders, campaigns }: TransactionHis
     return result;
   }, [orders, statusFilter, periodFilter]);
 
+  const totalPages = Math.max(1, Math.ceil(filtered.length / perPage));
+  const safeePage = Math.min(page, totalPages);
+  const paginated = filtered.slice((safeePage - 1) * perPage, safeePage * perPage);
+
+  // Reset page when filters change
+  const handleStatusChange = (v: string) => { setStatusFilter(v); setPage(1); };
+  const handlePeriodChange = (v: string) => { setPeriodFilter(v); setPage(1); };
+
   return (
     <div className="bg-card border border-border rounded-2xl p-5 mb-6">
       <h2 className="font-['Syne'] font-extrabold text-base mb-4">📊 Histórico de Transações</h2>
 
       <TransactionFilters
         statusFilter={statusFilter}
-        onStatusChange={setStatusFilter}
+        onStatusChange={handleStatusChange}
         periodFilter={periodFilter}
-        onPeriodChange={setPeriodFilter}
+        onPeriodChange={handlePeriodChange}
       />
 
       {!orders || orders.length === 0 ? (
@@ -94,7 +106,7 @@ export default function TransactionHistory({ orders, campaigns }: TransactionHis
         </div>
       ) : (
         <div className="space-y-3">
-          {filtered.map((order) => (
+          {paginated.map((order) => (
             <div
               key={order.id}
               className="flex items-center gap-3 p-3 rounded-xl border border-border hover:bg-secondary/50 transition-colors"
@@ -130,6 +142,35 @@ export default function TransactionHistory({ orders, campaigns }: TransactionHis
               </div>
             </div>
           ))}
+
+          {/* Pagination */}
+          {totalPages > 1 && (
+            <div className="flex items-center justify-between pt-3 border-t border-border mt-3">
+              <span className="text-[11px] text-muted-foreground">
+                {filtered.length} resultado{filtered.length !== 1 ? "s" : ""} • Página {safeePage}/{totalPages}
+              </span>
+              <div className="flex gap-1">
+                <Button
+                  variant="outline"
+                  size="icon"
+                  className="h-7 w-7"
+                  disabled={safeePage <= 1}
+                  onClick={() => setPage(p => p - 1)}
+                >
+                  <ChevronLeft className="h-3.5 w-3.5" />
+                </Button>
+                <Button
+                  variant="outline"
+                  size="icon"
+                  className="h-7 w-7"
+                  disabled={safeePage >= totalPages}
+                  onClick={() => setPage(p => p + 1)}
+                >
+                  <ChevronRight className="h-3.5 w-3.5" />
+                </Button>
+              </div>
+            </div>
+          )}
         </div>
       )}
     </div>
