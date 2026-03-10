@@ -137,7 +137,55 @@ export default function ProfilePage() {
               <Camera className="w-5 h-5 text-foreground" />
             </button>
             <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={handleAvatarUpload} />
+      </div>
+
+      {/* Change Password */}
+      <div className="bg-card border border-border rounded-2xl p-6 mb-6">
+        <button
+          onClick={() => setShowPasswordSection(!showPasswordSection)}
+          className="flex items-center gap-2 w-full text-left"
+        >
+          <KeyRound className="w-4 h-4 text-primary" />
+          <span className="font-['Syne'] font-extrabold text-base">🔑 Alterar Senha</span>
+          <span className="ml-auto text-xs text-muted-foreground">{showPasswordSection ? "▲" : "▼"}</span>
+        </button>
+        {showPasswordSection && (
+          <div className="space-y-4 mt-4">
+            <div>
+              <Label htmlFor="newPassword">Nova senha</Label>
+              <div className="relative mt-1.5">
+                <Input
+                  id="newPassword"
+                  type="password"
+                  value={newPassword}
+                  onChange={e => setNewPassword(e.target.value)}
+                  placeholder="Mínimo 6 caracteres"
+                />
+              </div>
+            </div>
+            <div>
+              <Label htmlFor="confirmPassword">Confirmar nova senha</Label>
+              <Input
+                id="confirmPassword"
+                type="password"
+                value={confirmPassword}
+                onChange={e => setConfirmPassword(e.target.value)}
+                placeholder="Repita a nova senha"
+                className="mt-1.5"
+              />
+            </div>
+            {newPassword && confirmPassword && newPassword !== confirmPassword && (
+              <p className="text-xs text-destructive">As senhas não coincidem</p>
+            )}
+            <Button
+              onClick={handleChangePassword}
+              disabled={changingPassword || !newPassword || !confirmPassword || newPassword !== confirmPassword}
+              className="w-full"
+            >
+              {changingPassword ? "Alterando..." : "🔒 Alterar Senha"}
+            </Button>
           </div>
+        )}
           <div>
             <div className="font-['Syne'] font-extrabold text-lg">{profile?.name || "Usuário"}</div>
             <div className="text-sm text-muted-foreground">{user.email}</div>
