@@ -18,6 +18,7 @@ const emptyForm = {
 };
 
 export default function CampaignsPage() {
+  useSEO({ title: "Campanhas", description: "Veja todas as campanhas ativas e participe de sorteios incríveis no SuperIfa.", canonical: "https://superifa.lovable.app/campanhas" });
   const { data: campaigns, isLoading } = useCampaigns();
   const { isAdmin } = useAuth();
   const queryClient = useQueryClient();
