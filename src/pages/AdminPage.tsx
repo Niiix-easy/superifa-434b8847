@@ -14,6 +14,7 @@ const ADMIN_NAV = [
   { id: "campaigns", label: "Campanhas", icon: "🎯" },
   { id: "orders", label: "Pedidos", icon: "🛒" },
   { id: "winners", label: "Ganhadores", icon: "🏆" },
+  { id: "draw", label: "Sorteio", icon: "🎲" },
   { id: "announcements", label: "Comunicados", icon: "📢" },
   { id: "coupons", label: "Cupons", icon: "🏷️" },
   { id: "grampos", label: "Grampos", icon: "📌" },
