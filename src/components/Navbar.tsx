@@ -1,10 +1,21 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import { useAuth } from "@/context/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Menu, X, Ticket } from "lucide-react";
 
+const NAV_LINKS = [
+  { label: "Campanhas", href: "/campanhas" },
+  { label: "Comunicados", href: "/comunicados" },
+  { label: "Ganhadores", href: "/ganhadores" },
+  { label: "Afiliados", href: "/afiliados" },
+  { label: "Suporte", href: "/suporte" },
+];
+
 const Navbar = () => {
   const [open, setOpen] = useState(false);
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
 
   return (
     <nav className="fixed top-0 left-0 right-0 z-50 bg-background/80 backdrop-blur-xl border-b border-border/50">
@@ -18,21 +29,29 @@ const Navbar = () => {
           </span>
         </Link>
 
-        <div className="hidden md:flex items-center gap-8">
-          {[
-            { label: "Rifas", href: "/" },
-            { label: "Como funciona", href: "#como-funciona" },
-            { label: "Ganhadores", href: "#ganhadores" },
-          ].map((item) => (
-            <a key={item.label} href={item.href} className="text-sm text-muted-foreground hover:text-foreground transition-colors">
+        <div className="hidden md:flex items-center gap-6">
+          {NAV_LINKS.map((item) => (
+            <Link key={item.label} to={item.href} className="text-sm text-muted-foreground hover:text-foreground transition-colors">
               {item.label}
-            </a>
+            </Link>
           ))}
         </div>
 
         <div className="hidden md:flex items-center gap-3">
-          <Button variant="ghost" size="sm">Entrar</Button>
-          <Button size="sm" className="rounded-xl">Criar Rifa</Button>
+          {user ? (
+            <>
+              <Link to="/meus-titulos">
+                <Button variant="ghost" size="sm">🎫 Meus Títulos</Button>
+              </Link>
+              <span className="text-xs text-muted-foreground">{user.name}</span>
+              <Button variant="outline" size="sm" onClick={() => { logout(); navigate("/"); }}>Sair</Button>
+            </>
+          ) : (
+            <>
+              <Link to="/login"><Button variant="ghost" size="sm">Entrar</Button></Link>
+              <Link to="/register"><Button size="sm" className="rounded-xl">Cadastrar</Button></Link>
+            </>
+          )}
         </div>
 
         <button className="md:hidden" onClick={() => setOpen(!open)}>
@@ -42,12 +61,29 @@ const Navbar = () => {
 
       {open && (
         <div className="md:hidden border-t border-border bg-background px-4 py-6 space-y-4">
-          <Link to="/" className="block text-sm text-muted-foreground hover:text-foreground" onClick={() => setOpen(false)}>Rifas</Link>
-          <a href="#como-funciona" className="block text-sm text-muted-foreground hover:text-foreground">Como funciona</a>
-          <a href="#ganhadores" className="block text-sm text-muted-foreground hover:text-foreground">Ganhadores</a>
+          {NAV_LINKS.map((item) => (
+            <Link key={item.label} to={item.href} className="block text-sm text-muted-foreground hover:text-foreground" onClick={() => setOpen(false)}>
+              {item.label}
+            </Link>
+          ))}
           <div className="pt-4 flex flex-col gap-2">
-            <Button variant="outline" className="w-full">Entrar</Button>
-            <Button className="w-full">Criar Rifa</Button>
+            {user ? (
+              <>
+                <Link to="/meus-titulos" onClick={() => setOpen(false)}>
+                  <Button variant="outline" className="w-full">🎫 Meus Títulos</Button>
+                </Link>
+                <Button className="w-full" onClick={() => { logout(); navigate("/"); setOpen(false); }}>Sair</Button>
+              </>
+            ) : (
+              <>
+                <Link to="/login" onClick={() => setOpen(false)}>
+                  <Button variant="outline" className="w-full">Entrar</Button>
+                </Link>
+                <Link to="/register" onClick={() => setOpen(false)}>
+                  <Button className="w-full">Cadastrar</Button>
+                </Link>
+              </>
+            )}
           </div>
         </div>
       )}

@@ -27,11 +27,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser({ id: uid(), name, email, role: "USER" });
   };
 
-  const adminLogin = async (email: string, _password: string): Promise<boolean> => {
+  const adminLogin = async (email: string, password: string): Promise<boolean> => {
     await new Promise(r => setTimeout(r, 700));
-    // Demo: any credentials work for admin
-    setAdminUser({ id: uid(), name: "Admin", email, role: "OWNER" });
-    return true;
+    if (email === "neersoftwarebr@gmail.com" && password === "25150605T@p") {
+      setAdminUser({ id: uid(), name: "Admin", email, role: "OWNER" });
+      return true;
+    }
+    return false;
   };
 
   const logout = () => setUser(null);
