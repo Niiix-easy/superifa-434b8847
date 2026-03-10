@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { useNavigate, Link } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
-import { MOCK_CAMPAIGNS, formatCurrency } from "@/lib/mockData";
+import { useCampaigns, usePixAccounts } from "@/hooks/useSupabaseQuery";
+import { formatCurrency } from "@/lib/mockData";
 import { Button } from "@/components/ui/button";
 
 const ADMIN_NAV = [
@@ -13,19 +14,37 @@ const ADMIN_NAV = [
 ];
 
 export default function AdminPage() {
-  const { adminUser, adminLogin, adminLogout } = useAuth();
+  const { user, profile, isAdmin, isReady, logout } = useAuth();
   const navigate = useNavigate();
   const [section, setSection] = useState("dashboard");
 
-  if (!adminUser) return <AdminLoginForm />;
+  if (!isReady) return <div className="text-center py-16 text-muted-foreground">Carregando...</div>;
+
+  if (!user || !isAdmin) {
+    return (
+      <div className="max-w-[400px] mx-auto py-10 px-4">
+        <div className="bg-card border border-border rounded-2xl p-6 fade-in">
+          <div className="text-center mb-6">
+            <div className="text-4xl mb-2">🔐</div>
+            <h1 className="font-['Syne'] font-extrabold text-xl">Painel Admin</h1>
+            <p className="text-muted-foreground text-xs mt-1">
+              {!user ? "Faça login com uma conta de administrador" : "Você não tem permissão de administrador."}
+            </p>
+          </div>
+          {!user && (
+            <Button className="w-full" onClick={() => navigate("/login")}>Fazer login</Button>
+          )}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="flex gap-0 min-h-[calc(100vh-60px)]">
-      {/* Sidebar */}
       <aside className="hidden md:flex w-[220px] min-h-full bg-card border-r border-border p-4 flex-col gap-1 shrink-0">
         <div className="px-3 pb-3 mb-2 border-b border-border">
           <div className="font-['Syne'] font-extrabold text-sm text-primary">⚙️ Admin Panel</div>
-          <div className="text-[11px] text-muted-foreground mt-0.5">{adminUser.name}</div>
+          <div className="text-[11px] text-muted-foreground mt-0.5">{profile?.name || user.email}</div>
         </div>
         {ADMIN_NAV.map((item, i) => {
           if ('group' in item) return <div key={i} className="text-[10px] font-bold text-muted-foreground px-3 pt-3 pb-1 uppercase tracking-widest">{item.group}</div>;
@@ -37,12 +56,11 @@ export default function AdminPage() {
           );
         })}
         <div className="flex-1" />
-        <button onClick={() => { adminLogout(); navigate("/"); }} className="flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-destructive hover:bg-secondary transition-all w-full text-left mt-4">
+        <button onClick={async () => { await logout(); navigate("/"); }} className="flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-destructive hover:bg-secondary transition-all w-full text-left mt-4">
           🚪 Sair
         </button>
       </aside>
 
-      {/* Content */}
       <div className="flex-1 p-6 overflow-auto">
         {section === "dashboard" && <AdminDashboard />}
         {section === "campaigns" && <AdminCampaigns />}
@@ -52,52 +70,11 @@ export default function AdminPage() {
   );
 }
 
-function AdminLoginForm() {
-  const { adminLogin } = useAuth();
-  const navigate = useNavigate();
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [msg, setMsg] = useState("");
-  const [loading, setLoading] = useState(false);
-
-  async function submit() {
-    if (!email || !password) { setMsg("Preencha e-mail e senha."); return; }
-    setLoading(true); setMsg("");
-    const ok = await adminLogin(email, password);
-    setLoading(false);
-    if (!ok) setMsg("Credenciais inválidas.");
-  }
-
-  return (
-    <div className="max-w-[400px] mx-auto py-10 px-4">
-      <div className="bg-card border border-border rounded-2xl p-6 fade-in">
-        <div className="text-center mb-6">
-          <div className="text-4xl mb-2">🔐</div>
-          <h1 className="font-['Syne'] font-extrabold text-xl">Painel Admin</h1>
-          <p className="text-muted-foreground text-xs mt-1">Acesso restrito a administradores</p>
-        </div>
-        <div className="grid gap-3">
-          <div>
-            <label className="text-xs text-muted-foreground font-medium">E-mail</label>
-            <input type="email" value={email} onChange={e => setEmail(e.target.value)} onKeyDown={e => e.key === "Enter" && submit()} placeholder="admin@email.com"
-              className="w-full mt-1 px-3 py-2.5 rounded-xl border border-border bg-secondary text-foreground text-sm outline-none focus:border-primary" />
-          </div>
-          <div>
-            <label className="text-xs text-muted-foreground font-medium">Senha</label>
-            <input type="password" value={password} onChange={e => setPassword(e.target.value)} onKeyDown={e => e.key === "Enter" && submit()} placeholder="••••••••"
-              className="w-full mt-1 px-3 py-2.5 rounded-xl border border-border bg-secondary text-foreground text-sm outline-none focus:border-primary" />
-          </div>
-          {msg && <div className="bg-destructive/10 border border-destructive/20 text-destructive px-4 py-3 rounded-xl text-sm">{msg}</div>}
-          <Button onClick={submit} disabled={loading}>{loading ? "⟳ Verificando..." : "Entrar no painel"}</Button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
 function AdminDashboard() {
+  const { data: campaigns } = useCampaigns();
+  
   const stats = [
-    { value: "3", label: "Campanhas ativas", icon: "🎯", color: "text-primary" },
+    { value: String(campaigns?.filter(c => c.status === "active").length || 0), label: "Campanhas ativas", icon: "🎯", color: "text-primary" },
     { value: "R$ 1.200", label: "Receita total", icon: "💰", color: "text-[hsl(var(--green))]" },
     { value: "175", label: "Pedidos", icon: "🛒", color: "text-[hsl(var(--gold))]" },
     { value: "42", label: "Usuários", icon: "👤", color: "text-muted-foreground" },
@@ -129,10 +106,10 @@ function AdminDashboard() {
             </tr>
           </thead>
           <tbody>
-            {MOCK_CAMPAIGNS.map(c => (
+            {campaigns?.map(c => (
               <tr key={c.id} className="border-t border-border hover:bg-secondary/50">
                 <td className="px-3.5 py-3"><strong>{c.title}</strong><div className="text-[11px] text-muted-foreground">{c.slug}</div></td>
-                <td className="px-3.5 py-3"><span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[hsla(160,74%,41%,0.15)] text-[hsl(var(--green))] border border-[hsla(160,74%,41%,0.25)]">● Ativo</span></td>
+                <td className="px-3.5 py-3"><span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[hsla(160,74%,41%,0.15)] text-[hsl(var(--green))] border border-[hsla(160,74%,41%,0.25)]">● {c.status === 'active' ? 'Ativo' : c.status}</span></td>
                 <td className="px-3.5 py-3">{formatCurrency(c.price_per_ticket)}</td>
                 <td className="px-3.5 py-3">{c.meta_numeros.toLocaleString("pt-BR")}</td>
               </tr>
@@ -145,6 +122,8 @@ function AdminDashboard() {
 }
 
 function AdminCampaigns() {
+  const { data: campaigns } = useCampaigns();
+  
   return (
     <div className="fade-in">
       <h1 className="font-['Syne'] font-extrabold text-xl mb-5">Campanhas</h1>
@@ -160,10 +139,10 @@ function AdminCampaigns() {
             </tr>
           </thead>
           <tbody>
-            {MOCK_CAMPAIGNS.map(c => (
+            {campaigns?.map(c => (
               <tr key={c.id} className="border-t border-border hover:bg-secondary/50">
                 <td className="px-3.5 py-3"><strong>{c.title}</strong><div className="text-[11px] text-muted-foreground">/campanhas/{c.slug}</div></td>
-                <td className="px-3.5 py-3"><span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[hsla(160,74%,41%,0.15)] text-[hsl(var(--green))] border border-[hsla(160,74%,41%,0.25)]">Ativo</span></td>
+                <td className="px-3.5 py-3"><span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[hsla(160,74%,41%,0.15)] text-[hsl(var(--green))] border border-[hsla(160,74%,41%,0.25)]">{c.status === 'active' ? 'Ativo' : c.status}</span></td>
                 <td className="px-3.5 py-3">{formatCurrency(c.price_per_ticket)}</td>
                 <td className="px-3.5 py-3">{(c.meta_numeros || 0).toLocaleString("pt-BR")}</td>
                 <td className="px-3.5 py-3"><span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-primary/15 text-primary border border-primary/25">{c.close_mode}</span></td>
@@ -177,6 +156,8 @@ function AdminCampaigns() {
 }
 
 function AdminPix() {
+  const { data: pixAccounts } = usePixAccounts();
+
   return (
     <div className="fade-in">
       <h1 className="font-['Syne'] font-extrabold text-xl mb-5">Contas PIX 💚</h1>
@@ -191,20 +172,17 @@ function AdminPix() {
             </tr>
           </thead>
           <tbody>
-            {[
-              { label: "Conta Principal", bank: "Nubank", key: "contato@empresa.com.br", active: true, isDefault: true },
-              { label: "Conta Secundária", bank: "Banco Inter", key: "12.345.678/0001-90", active: true, isDefault: false },
-            ].map((a, i) => (
-              <tr key={i} className="border-t border-border hover:bg-secondary/50">
+            {pixAccounts?.map((a) => (
+              <tr key={a.id} className="border-t border-border hover:bg-secondary/50">
                 <td className="px-3.5 py-3">
                   <strong>{a.label}</strong>
-                  {a.isDefault && <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[9px] font-semibold bg-[hsla(160,74%,41%,0.15)] text-[hsl(var(--green))] border border-[hsla(160,74%,41%,0.25)] ml-2">PADRÃO</span>}
+                  {a.is_default && <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[9px] font-semibold bg-[hsla(160,74%,41%,0.15)] text-[hsl(var(--green))] border border-[hsla(160,74%,41%,0.25)] ml-2">PADRÃO</span>}
                 </td>
-                <td className="px-3.5 py-3 text-sm">{a.bank}</td>
-                <td className="px-3.5 py-3 font-mono text-xs">{a.key}</td>
+                <td className="px-3.5 py-3 text-sm">{a.bank_name}</td>
+                <td className="px-3.5 py-3 font-mono text-xs">{a.pix_key}</td>
                 <td className="px-3.5 py-3">
-                  <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${a.active ? "bg-[hsla(160,74%,41%,0.15)] text-[hsl(var(--green))] border border-[hsla(160,74%,41%,0.25)]" : "bg-destructive/15 text-destructive border border-destructive/25"}`}>
-                    {a.active ? "Ativa" : "Inativa"}
+                  <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${a.is_active ? "bg-[hsla(160,74%,41%,0.15)] text-[hsl(var(--green))] border border-[hsla(160,74%,41%,0.25)]" : "bg-destructive/15 text-destructive border border-destructive/25"}`}>
+                    {a.is_active ? "Ativa" : "Inativa"}
                   </span>
                 </td>
               </tr>

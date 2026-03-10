@@ -1,11 +1,14 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
-import { MOCK_ORDERS, MOCK_CAMPAIGNS, formatCurrency, formatDate } from "@/lib/mockData";
+import { useCampaigns, useOrders } from "@/hooks/useSupabaseQuery";
+import { formatCurrency, formatDate } from "@/lib/mockData";
 import { Button } from "@/components/ui/button";
 
 export default function MyTicketsPage() {
-  const { user } = useAuth();
+  const { user, profile } = useAuth();
+  const { data: orders } = useOrders(user?.id);
+  const { data: campaigns } = useCampaigns();
   const [activeTab, setActiveTab] = useState<"orders" | "tickets">("orders");
 
   if (!user) return (
@@ -20,24 +23,26 @@ export default function MyTicketsPage() {
     </div>
   );
 
+  const myOrders = orders || [];
+
   const statusBadge = (s: string) => {
     if (s === "paid") return <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[hsla(160,74%,41%,0.15)] text-[hsl(var(--green))] border border-[hsla(160,74%,41%,0.25)]">✅ Pago</span>;
     if (s === "pending") return <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[hsla(38,92%,50%,0.15)] text-[hsl(var(--gold))] border border-[hsla(38,92%,50%,0.25)]">⏳ Pendente</span>;
     return <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-destructive/15 text-destructive border border-destructive/25">❌ Expirado</span>;
   };
 
-  const getCampaignTitle = (id: string) => MOCK_CAMPAIGNS.find(c => c.id === id)?.title || id;
+  const getCampaignTitle = (id: string | null) => campaigns?.find(c => c.id === id)?.title || id || "—";
 
   return (
     <div className="fade-in">
       <div className="mb-6">
         <h1 className="font-['Syne'] font-extrabold text-xl">🎫 Meus Títulos</h1>
-        <p className="text-sm text-muted-foreground mt-1">Olá, {user.name}! Aqui estão seus pedidos.</p>
+        <p className="text-sm text-muted-foreground mt-1">Olá, {profile?.name || user.email}! Aqui estão seus pedidos.</p>
       </div>
 
       <div className="flex gap-1 p-1 bg-secondary rounded-xl border border-border mb-6">
         {[
-          { id: "orders" as const, label: `📋 Pedidos (${MOCK_ORDERS.length})` },
+          { id: "orders" as const, label: `📋 Pedidos (${myOrders.length})` },
           { id: "tickets" as const, label: "🎫 Números" },
         ].map(t => (
           <button key={t.id} onClick={() => setActiveTab(t.id)}
@@ -49,7 +54,9 @@ export default function MyTicketsPage() {
 
       {activeTab === "orders" && (
         <div className="grid gap-3">
-          {MOCK_ORDERS.map((o, i) => (
+          {myOrders.length === 0 ? (
+            <div className="text-center py-8 text-muted-foreground">Nenhum pedido ainda.</div>
+          ) : myOrders.map((o, i) => (
             <div key={o.id} className="bg-card border border-border rounded-2xl p-4 fade-in" style={{ animationDelay: `${i * 0.06}s` }}>
               <div className="flex gap-4 items-start flex-wrap">
                 <div className="flex-1 min-w-[180px]">
@@ -81,7 +88,7 @@ export default function MyTicketsPage() {
           <div className="bg-card border border-border rounded-2xl p-4 mb-4">
             <div className="flex gap-3 items-center">
               <span className="font-['Syne'] font-extrabold text-2xl text-primary">
-                {MOCK_ORDERS.filter(o => o.status === "paid").reduce((s, o) => s + o.quantity_paid + o.bonus_tickets_total, 0)}
+                {myOrders.filter(o => o.status === "paid").reduce((s, o) => s + o.quantity_paid + o.bonus_tickets_total, 0)}
               </span>
               <div>
                 <div className="font-semibold">Títulos ativos</div>
@@ -90,9 +97,9 @@ export default function MyTicketsPage() {
             </div>
           </div>
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
-            {MOCK_CAMPAIGNS.map(c => {
-              const myOrders = MOCK_ORDERS.filter(o => o.campaign_id === c.id && o.status === "paid");
-              const total = myOrders.reduce((s, o) => s + o.quantity_paid + o.bonus_tickets_total, 0);
+            {(campaigns || []).map(c => {
+              const cOrders = myOrders.filter(o => o.campaign_id === c.id && o.status === "paid");
+              const total = cOrders.reduce((s, o) => s + o.quantity_paid + o.bonus_tickets_total, 0);
               if (!total) return null;
               return (
                 <div key={c.id} className="bg-gradient-to-br from-secondary to-card border border-border rounded-2xl p-4 relative overflow-hidden">

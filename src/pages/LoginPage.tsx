@@ -14,8 +14,9 @@ export default function LoginPage() {
   async function submit() {
     if (!email || !password) { setMsg("Preencha e-mail e senha."); return; }
     setLoading(true); setMsg("");
-    await login(email, password);
+    const { error } = await login(email, password);
     setLoading(false);
+    if (error) { setMsg(error); return; }
     navigate("/");
   }
 

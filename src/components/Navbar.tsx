@@ -14,8 +14,13 @@ const NAV_LINKS = [
 
 const Navbar = () => {
   const [open, setOpen] = useState(false);
-  const { user, logout } = useAuth();
+  const { user, profile, logout } = useAuth();
   const navigate = useNavigate();
+
+  const handleLogout = async () => {
+    await logout();
+    navigate("/");
+  };
 
   return (
     <nav className="fixed top-0 left-0 right-0 z-50 bg-background/80 backdrop-blur-xl border-b border-border/50">
@@ -43,8 +48,8 @@ const Navbar = () => {
               <Link to="/meus-titulos">
                 <Button variant="ghost" size="sm">🎫 Meus Títulos</Button>
               </Link>
-              <span className="text-xs text-muted-foreground">{user.name}</span>
-              <Button variant="outline" size="sm" onClick={() => { logout(); navigate("/"); }}>Sair</Button>
+              <span className="text-xs text-muted-foreground">{profile?.name || user.email}</span>
+              <Button variant="outline" size="sm" onClick={handleLogout}>Sair</Button>
             </>
           ) : (
             <>
@@ -72,7 +77,7 @@ const Navbar = () => {
                 <Link to="/meus-titulos" onClick={() => setOpen(false)}>
                   <Button variant="outline" className="w-full">🎫 Meus Títulos</Button>
                 </Link>
-                <Button className="w-full" onClick={() => { logout(); navigate("/"); setOpen(false); }}>Sair</Button>
+                <Button className="w-full" onClick={() => { handleLogout(); setOpen(false); }}>Sair</Button>
               </>
             ) : (
               <>
