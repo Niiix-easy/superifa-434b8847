@@ -180,6 +180,13 @@ const Navbar = () => {
             <div className="pt-4 flex flex-col gap-2">
               {user ? (
                 <>
+                  {isAdmin && (
+                    <Link to="/admin" onClick={() => setOpen(false)}>
+                      <Button variant="outline" className="w-full gap-1.5 border-primary/30 text-primary">
+                        <ShieldCheck className="w-3.5 h-3.5" /> Painel Admin
+                      </Button>
+                    </Link>
+                  )}
                   <Link to="/meus-titulos" onClick={() => setOpen(false)}>
                     <Button variant="outline" className="w-full">🎫 Meus Títulos</Button>
                   </Link>
