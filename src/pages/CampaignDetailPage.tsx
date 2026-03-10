@@ -3,9 +3,10 @@ import { useParams, Link, useNavigate } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/context/AuthContext";
-import { useCampaignBySlug, usePixAccounts } from "@/hooks/useSupabaseQuery";
+import { useCampaignBySlug, usePixAccounts, useCoupons } from "@/hooks/useSupabaseQuery";
 import { supabase } from "@/integrations/supabase/client";
 import { useQueryClient } from "@tanstack/react-query";
+import { useToast } from "@/hooks/use-toast";
 import {
   formatCurrency, uid,
   MOCK_QUICK_PACKS, MOCK_WHEEL_PACKAGES, MOCK_PRIZES,
