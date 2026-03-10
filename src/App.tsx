@@ -23,6 +23,7 @@ import ResetPasswordPage from "./pages/ResetPasswordPage";
 import SupportPage from "./pages/SupportPage";
 import TermsPage from "./pages/TermsPage";
 import AdminPage from "./pages/AdminPage";
+import ProfilePage from "./pages/ProfilePage";
 import NotFound from "./pages/NotFound";
 
 
@@ -72,6 +73,7 @@ const App = forwardRef<HTMLDivElement>((_props, _ref) => (
             <Route path="/reset-password" element={<AppLayout><ResetPasswordPage /></AppLayout>} />
             <Route path="/suporte" element={<AppLayout><SupportPage /></AppLayout>} />
             <Route path="/termos" element={<AppLayout><TermsPage /></AppLayout>} />
+            <Route path="/perfil" element={<AppLayout><ProfilePage /></AppLayout>} />
             <Route path="/admin" element={<AdminLayout><AdminPage /></AdminLayout>} />
             <Route path="*" element={<AppLayout><NotFound /></AppLayout>} />
           </Routes>
