@@ -146,6 +146,20 @@ export function useNumberReservations(campaignId?: string) {
   });
 }
 
+export function useAllAffiliates() {
+  return useQuery({
+    queryKey: ["all_affiliates"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("affiliates")
+        .select("*")
+        .order("created_at", { ascending: false });
+      if (error) throw error;
+      return data;
+    },
+  });
+}
+
 export function useOrdersByCampaign(campaignId: string) {
   return useQuery({
     queryKey: ["orders_campaign", campaignId],

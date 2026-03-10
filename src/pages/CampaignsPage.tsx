@@ -1,7 +1,7 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import MediaGrid from "@/components/MediaGrid";
 import { useSEO } from "@/hooks/useSEO";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { useCampaigns } from "@/hooks/useSupabaseQuery";
 import { formatCurrency } from "@/lib/mockData";
 import { useAuth } from "@/context/AuthContext";
@@ -24,6 +24,17 @@ export default function CampaignsPage() {
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const [filter, setFilter] = useState<"all" | "active" | "draft" | "closed">("all");
+  const [searchParams] = useSearchParams();
+
+  // Track affiliate referral clicks
+  useEffect(() => {
+    const ref = searchParams.get("ref");
+    if (!ref) return;
+    const tracked = sessionStorage.getItem(`ref_tracked_${ref}`);
+    if (tracked) return;
+    sessionStorage.setItem(`ref_tracked_${ref}`, "1");
+    supabase.rpc("increment_affiliate_clicks" as any, { affiliate_code: ref }).then(() => {});
+  }, [searchParams]);
 
   const filtered = (campaigns || []).filter(c => {
     if (filter === "all") return true;

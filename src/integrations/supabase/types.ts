@@ -398,6 +398,10 @@ export type Database = {
         }
         Returns: boolean
       }
+      increment_affiliate_clicks: {
+        Args: { affiliate_code: string }
+        Returns: undefined
+      }
     }
     Enums: {
       app_role: "admin" | "user"
