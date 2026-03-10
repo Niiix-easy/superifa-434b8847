@@ -1,16 +1,31 @@
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useCampaigns } from "@/hooks/useSupabaseQuery";
 import { formatCurrency } from "@/lib/mockData";
+import { useAuth } from "@/context/AuthContext";
+import { Button } from "@/components/ui/button";
+import { Plus } from "lucide-react";
 
 export default function CampaignsPage() {
   const { data: campaigns, isLoading } = useCampaigns();
+  const { isAdmin } = useAuth();
+  const navigate = useNavigate();
   const activeCampaigns = campaigns?.filter(c => c.status === "active") || [];
 
   return (
     <div className="fade-in">
-      <div className="mb-6">
-        <h1 className="font-['Syne'] font-extrabold text-xl">🎯 Campanhas</h1>
-        <p className="text-sm text-muted-foreground mt-1">Escolha uma campanha e participe</p>
+      <div className="flex items-center justify-between mb-6">
+        <div>
+          <h1 className="font-['Syne'] font-extrabold text-xl">🎯 Campanhas</h1>
+          <p className="text-sm text-muted-foreground mt-1">Escolha uma campanha e participe</p>
+        </div>
+        {isAdmin && (
+          <Button size="sm" className="gap-1.5" onClick={() => {
+            navigate("/admin");
+            setTimeout(() => window.dispatchEvent(new CustomEvent('admin-open-create-campaign')), 300);
+          }}>
+            <Plus className="w-4 h-4" /> Nova Campanha
+          </Button>
+        )}
       </div>
 
       {isLoading ? (
