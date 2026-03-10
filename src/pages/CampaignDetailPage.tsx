@@ -341,6 +341,23 @@ function CheckoutSection({ campaign, user }: { campaign: any; user: any }) {
             </span>
           </div>
 
+          {/* QR Code */}
+          {orderStatus !== "paid" && (
+            <div className="flex flex-col items-center py-4">
+              <div className="bg-white p-4 rounded-2xl shadow-lg">
+                <QRCodeSVG
+                  value={order.copiaecola}
+                  size={200}
+                  level="H"
+                  includeMargin={false}
+                  bgColor="#FFFFFF"
+                  fgColor="#000000"
+                />
+              </div>
+              <p className="text-xs text-muted-foreground mt-3">Escaneie o QR Code com seu app bancário</p>
+            </div>
+          )}
+
           {/* Financial summary */}
           <div className="bg-secondary rounded-xl p-3.5 grid gap-1.5 text-sm border border-border">
             <div className="flex justify-between"><span className="text-muted-foreground">Subtotal</span><span>{formatCurrency(order.subtotal)}</span></div>

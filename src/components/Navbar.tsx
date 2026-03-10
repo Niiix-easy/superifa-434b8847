@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { useState, useRef, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
+import { useNotifications } from "@/context/NotificationContext";
 import { Button } from "@/components/ui/button";
-import { Menu, X, Ticket } from "lucide-react";
+import { Menu, X, Ticket, Bell } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 
 const NAV_LINKS = [
@@ -12,6 +13,88 @@ const NAV_LINKS = [
   { label: "Afiliados", href: "/afiliados" },
   { label: "Suporte", href: "/suporte" },
 ];
+
+function NotificationBell() {
+  const { notifications, unreadCount, markAsRead, markAllAsRead } = useNotifications();
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    function handleClick(e: MouseEvent) {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+    }
+    document.addEventListener("mousedown", handleClick);
+    return () => document.removeEventListener("mousedown", handleClick);
+  }, []);
+
+  return (
+    <div ref={ref} className="relative">
+      <button
+        onClick={() => setOpen(!open)}
+        className="relative p-2 rounded-xl hover:bg-secondary transition-colors"
+      >
+        <Bell className="w-4 h-4 text-muted-foreground" />
+        {unreadCount > 0 && (
+          <span className="absolute -top-0.5 -right-0.5 w-4.5 h-4.5 min-w-[18px] flex items-center justify-center rounded-full bg-primary text-primary-foreground text-[10px] font-bold leading-none px-1">
+            {unreadCount > 9 ? "9+" : unreadCount}
+          </span>
+        )}
+      </button>
+
+      <AnimatePresence>
+        {open && (
+          <motion.div
+            initial={{ opacity: 0, y: -8, scale: 0.95 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -8, scale: 0.95 }}
+            transition={{ duration: 0.15 }}
+            className="absolute right-0 top-full mt-2 w-80 max-h-96 overflow-auto bg-card border border-border rounded-2xl shadow-xl z-50"
+          >
+            <div className="flex items-center justify-between px-4 py-3 border-b border-border">
+              <span className="font-['Syne'] font-bold text-sm">🔔 Notificações</span>
+              {unreadCount > 0 && (
+                <button onClick={markAllAsRead} className="text-[11px] text-primary hover:underline">
+                  Marcar todas como lidas
+                </button>
+              )}
+            </div>
+            {notifications.length === 0 ? (
+              <div className="px-4 py-8 text-center text-muted-foreground text-sm">
+                Nenhuma notificação
+              </div>
+            ) : (
+              <div className="divide-y divide-border">
+                {notifications.slice(0, 20).map(n => (
+                  <button
+                    key={n.id}
+                    onClick={() => { markAsRead(n.id); }}
+                    className={`w-full text-left px-4 py-3 hover:bg-secondary/50 transition-colors ${!n.read ? "bg-primary/5" : ""}`}
+                  >
+                    <div className="flex gap-2 items-start">
+                      <span className="text-base mt-0.5 shrink-0">
+                        {n.type === "success" ? "✅" : n.type === "warning" ? "⚠️" : n.type === "error" ? "❌" : "ℹ️"}
+                      </span>
+                      <div className="min-w-0">
+                        <div className="font-semibold text-xs">{n.title}</div>
+                        <div className="text-[11px] text-muted-foreground mt-0.5 line-clamp-2">{n.message}</div>
+                        <div className="text-[10px] text-muted-foreground mt-1">
+                          {n.createdAt.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}
+                        </div>
+                      </div>
+                      {!n.read && (
+                        <span className="w-2 h-2 rounded-full bg-primary shrink-0 mt-1.5" />
+                      )}
+                    </div>
+                  </button>
+                ))}
+              </div>
+            )}
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
 
 const Navbar = () => {
   const [open, setOpen] = useState(false);
@@ -49,6 +132,7 @@ const Navbar = () => {
               <Link to="/meus-titulos">
                 <Button variant="ghost" size="sm">🎫 Meus Títulos</Button>
               </Link>
+              <NotificationBell />
               <span className="text-xs text-muted-foreground">{profile?.name || user.email}</span>
               <Button variant="outline" size="sm" onClick={handleLogout}>Sair</Button>
             </>
@@ -60,9 +144,12 @@ const Navbar = () => {
           )}
         </div>
 
-        <button className="md:hidden" onClick={() => setOpen(!open)}>
-          {open ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-        </button>
+        <div className="flex items-center gap-2 md:hidden">
+          {user && <NotificationBell />}
+          <button onClick={() => setOpen(!open)}>
+            {open ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+          </button>
+        </div>
       </div>
 
       <AnimatePresence>
