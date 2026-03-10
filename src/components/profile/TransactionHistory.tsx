@@ -106,7 +106,7 @@ export default function TransactionHistory({ orders, campaigns }: TransactionHis
         </div>
       ) : (
         <div className="space-y-3">
-          {filtered.map((order) => (
+          {paginated.map((order) => (
             <div
               key={order.id}
               className="flex items-center gap-3 p-3 rounded-xl border border-border hover:bg-secondary/50 transition-colors"
@@ -142,6 +142,35 @@ export default function TransactionHistory({ orders, campaigns }: TransactionHis
               </div>
             </div>
           ))}
+
+          {/* Pagination */}
+          {totalPages > 1 && (
+            <div className="flex items-center justify-between pt-3 border-t border-border mt-3">
+              <span className="text-[11px] text-muted-foreground">
+                {filtered.length} resultado{filtered.length !== 1 ? "s" : ""} • Página {safeePage}/{totalPages}
+              </span>
+              <div className="flex gap-1">
+                <Button
+                  variant="outline"
+                  size="icon"
+                  className="h-7 w-7"
+                  disabled={safeePage <= 1}
+                  onClick={() => setPage(p => p - 1)}
+                >
+                  <ChevronLeft className="h-3.5 w-3.5" />
+                </Button>
+                <Button
+                  variant="outline"
+                  size="icon"
+                  className="h-7 w-7"
+                  disabled={safeePage >= totalPages}
+                  onClick={() => setPage(p => p + 1)}
+                >
+                  <ChevronRight className="h-3.5 w-3.5" />
+                </Button>
+              </div>
+            </div>
+          )}
         </div>
       )}
     </div>
