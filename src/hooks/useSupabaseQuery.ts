@@ -104,3 +104,31 @@ export function useOrders(userId: string | undefined) {
     enabled: !!userId,
   });
 }
+
+export function useAllOrders() {
+  return useQuery({
+    queryKey: ["all_orders"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("orders")
+        .select("*")
+        .order("created_at", { ascending: false });
+      if (error) throw error;
+      return data;
+    },
+  });
+}
+
+export function useCoupons() {
+  return useQuery({
+    queryKey: ["coupons"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("coupons")
+        .select("*")
+        .order("created_at", { ascending: false });
+      if (error) throw error;
+      return data;
+    },
+  });
+}
