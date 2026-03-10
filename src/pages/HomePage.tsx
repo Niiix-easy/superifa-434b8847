@@ -17,32 +17,62 @@ export default function HomePage() {
     { value: "100%", label: "Sorteios justos", icon: "✅" },
   ];
 
+  const containerVariants = {
+    hidden: { opacity: 0 },
+    visible: { opacity: 1, transition: { staggerChildren: 0.08 } },
+  };
+  const itemVariants = {
+    hidden: { opacity: 0, y: 20 },
+    visible: { opacity: 1, y: 0, transition: { duration: 0.5, ease: "easeOut" } },
+  };
+
   return (
-    <div className="fade-in">
+    <motion.div initial="hidden" animate="visible" variants={containerVariants}>
       {/* Hero */}
-      <div className="text-center py-12 md:py-16 px-4" style={{ background: "radial-gradient(ellipse 80% 60% at 50% -20%, hsla(255,58%,65%,0.15), transparent)" }}>
-        <h1 className="font-['Syne'] font-extrabold text-[clamp(28px,5vw,48px)] leading-[1.15] mb-4 bg-gradient-to-br from-foreground to-primary bg-clip-text text-transparent">
+      <motion.div variants={itemVariants} className="text-center py-12 md:py-16 px-4" style={{ background: "radial-gradient(ellipse 80% 60% at 50% -20%, hsla(255,58%,65%,0.15), transparent)" }}>
+        <motion.h1
+          initial={{ opacity: 0, y: 30, scale: 0.95 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
+          className="font-['Syne'] font-extrabold text-[clamp(28px,5vw,48px)] leading-[1.15] mb-4 bg-gradient-to-br from-foreground to-primary bg-clip-text text-transparent"
+        >
           SuperIfa — Rifas Online
-        </h1>
-        <p className="text-muted-foreground text-[15px] max-w-[520px] mx-auto mb-7 leading-relaxed">
+        </motion.h1>
+        <motion.p
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.6, delay: 0.2 }}
+          className="text-muted-foreground text-[15px] max-w-[520px] mx-auto mb-7 leading-relaxed"
+        >
           A plataforma mais segura e transparente para rifas online. Escolha sua campanha, compre seus números e concorra a prêmios incríveis!
-        </p>
-        <div className="flex gap-3 justify-center flex-wrap">
+        </motion.p>
+        <motion.div
+          initial={{ opacity: 0, y: 15 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5, delay: 0.35 }}
+          className="flex gap-3 justify-center flex-wrap"
+        >
           <Link to="/campanhas"><Button size="lg">🎯 Ver campanhas</Button></Link>
           <Link to="/ganhadores"><Button variant="secondary" size="lg">🏆 Ganhadores</Button></Link>
-        </div>
-      </div>
+        </motion.div>
+      </motion.div>
 
       {/* Stats */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-8">
         {stats.map((s, i) => (
-          <div key={i} className="bg-card border border-border rounded-2xl p-4">
+          <motion.div
+            key={i}
+            variants={itemVariants}
+            whileHover={{ scale: 1.04, y: -2 }}
+            transition={{ type: "spring", stiffness: 400, damping: 17 }}
+            className="bg-card border border-border rounded-2xl p-4 cursor-default"
+          >
             <div className="flex items-baseline gap-2">
               <span className="font-['Syne'] font-extrabold text-2xl">{s.value}</span>
               <span className="text-base">{s.icon}</span>
             </div>
             <div className="text-[11px] text-muted-foreground uppercase tracking-wider mt-1">{s.label}</div>
-          </div>
+          </motion.div>
         ))}
       </div>
 
