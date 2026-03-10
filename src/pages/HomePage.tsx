@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { useCampaigns, useWinners } from "@/hooks/useSupabaseQuery";
 import { formatCurrency } from "@/lib/mockData";
 import { Button } from "@/components/ui/button";
+import { motion } from "framer-motion";
 
 export default function HomePage() {
   const { data: campaigns, isLoading: loadingCampaigns } = useCampaigns();
