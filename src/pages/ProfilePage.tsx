@@ -137,6 +137,27 @@ export default function ProfilePage() {
               <Camera className="w-5 h-5 text-foreground" />
             </button>
             <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={handleAvatarUpload} />
+          </div>
+          <div>
+            <div className="font-['Syne'] font-extrabold text-lg">{profile?.name || "Usuário"}</div>
+            <div className="text-sm text-muted-foreground">{user.email}</div>
+            {uploading && <div className="text-xs text-primary mt-1">Enviando avatar...</div>}
+          </div>
+        </div>
+
+        <div className="space-y-4">
+          <div>
+            <Label htmlFor="name">Nome</Label>
+            <Input id="name" value={name} onChange={e => setName(e.target.value)} className="mt-1.5" />
+          </div>
+          <div>
+            <Label>Email</Label>
+            <Input value={user.email || ""} disabled className="mt-1.5 opacity-60" />
+          </div>
+          <Button onClick={handleSave} disabled={saving || !name.trim()} className="w-full">
+            {saving ? "Salvando..." : "💾 Salvar alterações"}
+          </Button>
+        </div>
       </div>
 
       {/* Change Password */}
@@ -153,15 +174,14 @@ export default function ProfilePage() {
           <div className="space-y-4 mt-4">
             <div>
               <Label htmlFor="newPassword">Nova senha</Label>
-              <div className="relative mt-1.5">
-                <Input
-                  id="newPassword"
-                  type="password"
-                  value={newPassword}
-                  onChange={e => setNewPassword(e.target.value)}
-                  placeholder="Mínimo 6 caracteres"
-                />
-              </div>
+              <Input
+                id="newPassword"
+                type="password"
+                value={newPassword}
+                onChange={e => setNewPassword(e.target.value)}
+                placeholder="Mínimo 6 caracteres"
+                className="mt-1.5"
+              />
             </div>
             <div>
               <Label htmlFor="confirmPassword">Confirmar nova senha</Label>
@@ -186,26 +206,6 @@ export default function ProfilePage() {
             </Button>
           </div>
         )}
-          <div>
-            <div className="font-['Syne'] font-extrabold text-lg">{profile?.name || "Usuário"}</div>
-            <div className="text-sm text-muted-foreground">{user.email}</div>
-            {uploading && <div className="text-xs text-primary mt-1">Enviando avatar...</div>}
-          </div>
-        </div>
-
-        <div className="space-y-4">
-          <div>
-            <Label htmlFor="name">Nome</Label>
-            <Input id="name" value={name} onChange={e => setName(e.target.value)} className="mt-1.5" />
-          </div>
-          <div>
-            <Label>Email</Label>
-            <Input value={user.email || ""} disabled className="mt-1.5 opacity-60" />
-          </div>
-          <Button onClick={handleSave} disabled={saving || !name.trim()} className="w-full">
-            {saving ? "Salvando..." : "💾 Salvar alterações"}
-          </Button>
-        </div>
       </div>
 
       {/* Stats */}
