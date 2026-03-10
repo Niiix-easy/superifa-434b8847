@@ -32,7 +32,7 @@ function AppLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex flex-col min-h-screen">
       <Navbar />
-      <main className="flex-1 px-4 py-6 max-w-[1100px] mx-auto w-full">
+      <main className="flex-1 px-4 py-6 pt-20 max-w-[1100px] mx-auto w-full">
         {children}
       </main>
       <Footer />
