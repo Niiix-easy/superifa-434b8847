@@ -10,7 +10,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Link } from "react-router-dom";
 import { useOrders, useCampaigns } from "@/hooks/useSupabaseQuery";
 import { formatCurrency } from "@/lib/mockData";
-import { Camera } from "lucide-react";
+
 import TransactionHistory from "@/components/profile/TransactionHistory";
 
 export default function ProfilePage() {
