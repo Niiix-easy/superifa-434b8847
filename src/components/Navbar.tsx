@@ -129,6 +129,13 @@ const Navbar = () => {
         <div className="hidden md:flex items-center gap-3">
           {user ? (
             <>
+              {isAdmin && (
+                <Link to="/admin">
+                  <Button variant="outline" size="sm" className="gap-1.5 border-primary/30 text-primary hover:bg-primary/10">
+                    <ShieldCheck className="w-3.5 h-3.5" /> Admin
+                  </Button>
+                </Link>
+              )}
               <Link to="/meus-titulos">
                 <Button variant="ghost" size="sm">🎫 Meus Títulos</Button>
               </Link>
