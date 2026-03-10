@@ -88,9 +88,9 @@ export default function TransactionHistory({ orders, campaigns }: TransactionHis
 
       <TransactionFilters
         statusFilter={statusFilter}
-        onStatusChange={setStatusFilter}
+        onStatusChange={handleStatusChange}
         periodFilter={periodFilter}
-        onPeriodChange={setPeriodFilter}
+        onPeriodChange={handlePeriodChange}
       />
 
       {!orders || orders.length === 0 ? (
