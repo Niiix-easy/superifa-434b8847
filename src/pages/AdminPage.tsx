@@ -1316,6 +1316,13 @@ function AdminAffiliates() {
   const { data: affiliates, isLoading } = useAllAffiliates();
   const queryClient = useQueryClient();
   const { toast } = useToast();
+  const [payouts, setPayouts] = useState<any[]>([]);
+  const [viewTab, setViewTab] = useState<"affiliates" | "payouts">("affiliates");
+
+  useEffect(() => {
+    supabase.from("commission_payouts" as any).select("*").order("created_at", { ascending: false })
+      .then(({ data }) => setPayouts((data as any[]) || []));
+  }, []);
 
   async function toggleActive(id: string, currentActive: boolean) {
     const { error } = await supabase.from("affiliates").update({ is_active: !currentActive }).eq("id", id);
@@ -1332,9 +1339,32 @@ function AdminAffiliates() {
     queryClient.invalidateQueries({ queryKey: ["all_affiliates"] });
   }
 
+  async function updatePayoutStatus(payoutId: string, status: string, affiliateId: string, amount: number) {
+    const { error } = await supabase.from("commission_payouts" as any).update({
+      status,
+      ...(status === "paid" ? { paid_at: new Date().toISOString() } : {}),
+    } as any).eq("id", payoutId);
+    if (error) { toast({ title: "Erro", description: error.message, variant: "destructive" }); return; }
+
+    // If paid, deduct from pending_payout
+    if (status === "paid") {
+      await supabase.from("affiliates").update({
+        pending_payout: Math.max(0, Number((affiliates?.find(a => a.id === affiliateId)?.pending_payout || 0)) - amount)
+      }).eq("id", affiliateId);
+      queryClient.invalidateQueries({ queryKey: ["all_affiliates"] });
+    }
+
+    toast({ title: "Sucesso", description: `Saque ${status === "paid" ? "confirmado" : "recusado"}` });
+    const { data } = await supabase.from("commission_payouts" as any).select("*").order("created_at", { ascending: false });
+    setPayouts((data as any[]) || []);
+  }
+
   const totalSales = affiliates?.reduce((s, a) => s + a.total_sales, 0) || 0;
   const totalCommission = affiliates?.reduce((s, a) => s + Number(a.total_commission), 0) || 0;
   const totalClicks = affiliates?.reduce((s, a) => s + a.total_clicks, 0) || 0;
+  const pendingPayouts = payouts.filter(p => p.status === "pending");
+
+  const getAffiliateCode = (affId: string) => affiliates?.find(a => a.id === affId)?.code || "—";
 
   return (
     <div className="fade-in">
@@ -1345,7 +1375,7 @@ function AdminAffiliates() {
           { value: String(affiliates?.length || 0), label: "Total afiliados", icon: "👥", color: "text-primary" },
           { value: String(totalSales), label: "Vendas totais", icon: "🛒", color: "text-[hsl(var(--green))]" },
           { value: formatCurrency(totalCommission), label: "Comissão total", icon: "💰", color: "text-[hsl(var(--gold))]" },
-          { value: String(totalClicks), label: "Cliques totais", icon: "👆", color: "text-muted-foreground" },
+          { value: String(pendingPayouts.length), label: "Saques pendentes", icon: "💸", color: "text-destructive" },
         ].map((s, i) => (
           <div key={i} className="bg-card border border-border rounded-2xl p-4">
             <div className="flex items-baseline gap-2">
@@ -1357,50 +1387,107 @@ function AdminAffiliates() {
         ))}
       </div>
 
-      <div className="overflow-x-auto rounded-2xl border border-border">
-        <table className="w-full border-collapse">
-          <thead className="bg-secondary">
-            <tr>
-              <th className="px-3.5 py-2.5 text-left text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Código</th>
-              <th className="px-3.5 py-2.5 text-left text-[11px] font-bold text-muted-foreground uppercase tracking-wider">PIX</th>
-              <th className="px-3.5 py-2.5 text-left text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Vendas</th>
-              <th className="px-3.5 py-2.5 text-left text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Comissão</th>
-              <th className="px-3.5 py-2.5 text-left text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Pendente</th>
-              <th className="px-3.5 py-2.5 text-left text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Cliques</th>
-              <th className="px-3.5 py-2.5 text-left text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Status</th>
-              <th className="px-3.5 py-2.5 text-left text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Ações</th>
-            </tr>
-          </thead>
-          <tbody>
-            {(affiliates || []).map(a => (
-              <tr key={a.id} className="border-t border-border hover:bg-secondary/50">
-                <td className="px-3.5 py-3 font-mono text-sm font-bold text-primary">{a.code}</td>
-                <td className="px-3.5 py-3 text-xs text-muted-foreground">{a.pix_key}</td>
-                <td className="px-3.5 py-3 font-semibold">{a.total_sales}</td>
-                <td className="px-3.5 py-3 font-semibold text-[hsl(var(--green))]">{formatCurrency(Number(a.total_commission))}</td>
-                <td className="px-3.5 py-3 text-[hsl(var(--gold))]">{formatCurrency(Number(a.pending_payout))}</td>
-                <td className="px-3.5 py-3">{a.total_clicks}</td>
-                <td className="px-3.5 py-3">
-                  <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${a.is_active ? "bg-[hsla(160,74%,41%,0.15)] text-[hsl(var(--green))] border border-[hsla(160,74%,41%,0.25)]" : "bg-destructive/15 text-destructive border border-destructive/25"}`}>
-                    {a.is_active ? "Ativo" : "Inativo"}
-                  </span>
-                </td>
-                <td className="px-3.5 py-3">
-                  <div className="flex gap-1">
-                    <button onClick={() => toggleActive(a.id, a.is_active)} className={`px-2 py-1 rounded-lg text-[11px] font-semibold transition-all ${a.is_active ? "text-destructive hover:bg-destructive/10" : "text-[hsl(var(--green))] hover:bg-[hsla(160,74%,41%,0.1)]"}`}>
-                      {a.is_active ? "⏸ Desativar" : "▶ Ativar"}
-                    </button>
-                    <button onClick={() => resetStats(a.id)} className="px-2 py-1 rounded-lg text-[11px] font-semibold text-muted-foreground hover:bg-secondary transition-all">🔄 Zerar</button>
-                  </div>
-                </td>
-              </tr>
-            ))}
-            {(!affiliates || affiliates.length === 0) && (
-              <tr><td colSpan={8} className="px-3.5 py-8 text-center text-muted-foreground text-sm">Nenhum afiliado cadastrado</td></tr>
-            )}
-          </tbody>
-        </table>
+      <div className="flex gap-1 p-1 bg-secondary rounded-xl border border-border mb-4">
+        <button onClick={() => setViewTab("affiliates")} className={`flex-1 py-2 px-3 rounded-lg font-['Syne'] font-semibold text-xs text-center transition-all ${viewTab === "affiliates" ? "bg-card text-foreground border border-border" : "text-muted-foreground"}`}>
+          👥 Afiliados ({affiliates?.length || 0})
+        </button>
+        <button onClick={() => setViewTab("payouts")} className={`flex-1 py-2 px-3 rounded-lg font-['Syne'] font-semibold text-xs text-center transition-all ${viewTab === "payouts" ? "bg-card text-foreground border border-border" : "text-muted-foreground"}`}>
+          💸 Saques ({payouts.length}){pendingPayouts.length > 0 && <span className="ml-1 px-1.5 py-0.5 rounded-full bg-destructive text-destructive-foreground text-[10px]">{pendingPayouts.length}</span>}
+        </button>
       </div>
+
+      {viewTab === "affiliates" && (
+        <div className="overflow-x-auto rounded-2xl border border-border">
+          <table className="w-full border-collapse">
+            <thead className="bg-secondary">
+              <tr>
+                <th className="px-3.5 py-2.5 text-left text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Código</th>
+                <th className="px-3.5 py-2.5 text-left text-[11px] font-bold text-muted-foreground uppercase tracking-wider">PIX</th>
+                <th className="px-3.5 py-2.5 text-left text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Vendas</th>
+                <th className="px-3.5 py-2.5 text-left text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Comissão</th>
+                <th className="px-3.5 py-2.5 text-left text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Pendente</th>
+                <th className="px-3.5 py-2.5 text-left text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Cliques</th>
+                <th className="px-3.5 py-2.5 text-left text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Status</th>
+                <th className="px-3.5 py-2.5 text-left text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Ações</th>
+              </tr>
+            </thead>
+            <tbody>
+              {(affiliates || []).map(a => (
+                <tr key={a.id} className="border-t border-border hover:bg-secondary/50">
+                  <td className="px-3.5 py-3 font-mono text-sm font-bold text-primary">{a.code}</td>
+                  <td className="px-3.5 py-3 text-xs text-muted-foreground">{a.pix_key}</td>
+                  <td className="px-3.5 py-3 font-semibold">{a.total_sales}</td>
+                  <td className="px-3.5 py-3 font-semibold text-[hsl(var(--green))]">{formatCurrency(Number(a.total_commission))}</td>
+                  <td className="px-3.5 py-3 text-[hsl(var(--gold))]">{formatCurrency(Number(a.pending_payout))}</td>
+                  <td className="px-3.5 py-3">{a.total_clicks}</td>
+                  <td className="px-3.5 py-3">
+                    <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${a.is_active ? "bg-[hsla(160,74%,41%,0.15)] text-[hsl(var(--green))] border border-[hsla(160,74%,41%,0.25)]" : "bg-destructive/15 text-destructive border border-destructive/25"}`}>
+                      {a.is_active ? "Ativo" : "Inativo"}
+                    </span>
+                  </td>
+                  <td className="px-3.5 py-3">
+                    <div className="flex gap-1">
+                      <button onClick={() => toggleActive(a.id, a.is_active)} className={`px-2 py-1 rounded-lg text-[11px] font-semibold transition-all ${a.is_active ? "text-destructive hover:bg-destructive/10" : "text-[hsl(var(--green))] hover:bg-[hsla(160,74%,41%,0.1)]"}`}>
+                        {a.is_active ? "⏸ Desativar" : "▶ Ativar"}
+                      </button>
+                      <button onClick={() => resetStats(a.id)} className="px-2 py-1 rounded-lg text-[11px] font-semibold text-muted-foreground hover:bg-secondary transition-all">🔄 Zerar</button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+              {(!affiliates || affiliates.length === 0) && (
+                <tr><td colSpan={8} className="px-3.5 py-8 text-center text-muted-foreground text-sm">Nenhum afiliado cadastrado</td></tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {viewTab === "payouts" && (
+        <div className="overflow-x-auto rounded-2xl border border-border">
+          <table className="w-full border-collapse">
+            <thead className="bg-secondary">
+              <tr>
+                <th className="px-3.5 py-2.5 text-left text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Afiliado</th>
+                <th className="px-3.5 py-2.5 text-left text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Valor</th>
+                <th className="px-3.5 py-2.5 text-left text-[11px] font-bold text-muted-foreground uppercase tracking-wider">PIX</th>
+                <th className="px-3.5 py-2.5 text-left text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Status</th>
+                <th className="px-3.5 py-2.5 text-left text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Data</th>
+                <th className="px-3.5 py-2.5 text-left text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Ações</th>
+              </tr>
+            </thead>
+            <tbody>
+              {payouts.map((p: any) => (
+                <tr key={p.id} className="border-t border-border hover:bg-secondary/50">
+                  <td className="px-3.5 py-3 font-mono text-sm font-bold text-primary">{getAffiliateCode(p.affiliate_id)}</td>
+                  <td className="px-3.5 py-3 font-semibold">{formatCurrency(Number(p.amount))}</td>
+                  <td className="px-3.5 py-3 text-xs text-muted-foreground">{p.pix_key}</td>
+                  <td className="px-3.5 py-3">
+                    <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${p.status === "paid" ? "bg-[hsla(160,74%,41%,0.15)] text-[hsl(var(--green))] border border-[hsla(160,74%,41%,0.25)]" : p.status === "pending" ? "bg-[hsla(38,92%,50%,0.15)] text-[hsl(var(--gold))] border border-[hsla(38,92%,50%,0.25)]" : "bg-destructive/15 text-destructive border border-destructive/25"}`}>
+                      {p.status === "paid" ? "✅ Pago" : p.status === "pending" ? "⏳ Pendente" : "❌ Recusado"}
+                    </span>
+                  </td>
+                  <td className="px-3.5 py-3 text-xs text-muted-foreground">{new Date(p.created_at).toLocaleDateString("pt-BR")}</td>
+                  <td className="px-3.5 py-3">
+                    {p.status === "pending" && (
+                      <div className="flex gap-1">
+                        <button onClick={() => updatePayoutStatus(p.id, "paid", p.affiliate_id, Number(p.amount))}
+                          className="px-2 py-1 rounded-lg text-[11px] font-semibold text-[hsl(var(--green))] hover:bg-[hsla(160,74%,41%,0.1)] transition-all">✅ Pagar</button>
+                        <button onClick={() => updatePayoutStatus(p.id, "rejected", p.affiliate_id, Number(p.amount))}
+                          className="px-2 py-1 rounded-lg text-[11px] font-semibold text-destructive hover:bg-destructive/10 transition-all">❌ Recusar</button>
+                      </div>
+                    )}
+                    {p.status !== "pending" && <span className="text-[11px] text-muted-foreground px-2">—</span>}
+                  </td>
+                </tr>
+              ))}
+              {payouts.length === 0 && (
+                <tr><td colSpan={6} className="px-3.5 py-8 text-center text-muted-foreground text-sm">Nenhum saque solicitado</td></tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      )}
     </div>
   );
 }
