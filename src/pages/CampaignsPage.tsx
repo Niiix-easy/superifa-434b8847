@@ -1,15 +1,141 @@
-import { Link, useNavigate } from "react-router-dom";
+import { useState } from "react";
+import { Link } from "react-router-dom";
 import { useCampaigns } from "@/hooks/useSupabaseQuery";
 import { formatCurrency } from "@/lib/mockData";
 import { useAuth } from "@/context/AuthContext";
 import { Button } from "@/components/ui/button";
-import { Plus } from "lucide-react";
+import { Plus, ArrowLeft } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { useQueryClient } from "@tanstack/react-query";
+import { useToast } from "@/hooks/use-toast";
+
+const emptyForm = {
+  title: "", slug: "", description: "", status: "active",
+  price_per_ticket: 1, meta_numeros: 10000, close_mode: "MANUAL",
+  closes_at: "", apuracao_final: true, cover_url: "",
+};
 
 export default function CampaignsPage() {
   const { data: campaigns, isLoading } = useCampaigns();
   const { isAdmin } = useAuth();
-  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
   const activeCampaigns = campaigns?.filter(c => c.status === "active") || [];
+
+  const [showForm, setShowForm] = useState(false);
+  const [form, setForm] = useState(emptyForm);
+  const [saving, setSaving] = useState(false);
+
+  function handleTitleChange(title: string) {
+    setForm(prev => ({ ...prev, title }));
+    const slug = title.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
+    setForm(prev => ({ ...prev, slug }));
+  }
+
+  async function handleSave() {
+    if (!form.title || !form.slug) {
+      toast({ title: "Erro", description: "Título e slug são obrigatórios.", variant: "destructive" });
+      return;
+    }
+    setSaving(true);
+    const payload = {
+      title: form.title, slug: form.slug, description: form.description || null,
+      status: form.status, price_per_ticket: Number(form.price_per_ticket),
+      meta_numeros: Number(form.meta_numeros), close_mode: form.close_mode,
+      closes_at: form.closes_at || null, apuracao_final: form.apuracao_final,
+      cover_url: form.cover_url || null,
+    };
+    const { error } = await supabase.from("campaigns").insert(payload);
+    setSaving(false);
+    if (error) {
+      toast({ title: "Erro", description: error.message, variant: "destructive" });
+      return;
+    }
+    toast({ title: "Sucesso", description: "Campanha criada!" });
+    queryClient.invalidateQueries({ queryKey: ["campaigns"] });
+    setShowForm(false);
+    setForm(emptyForm);
+  }
+
+  if (showForm && isAdmin) {
+    return (
+      <div className="fade-in max-w-[600px] mx-auto">
+        <button onClick={() => setShowForm(false)} className="text-sm text-muted-foreground hover:text-foreground mb-4 flex items-center gap-1">
+          <ArrowLeft className="w-3.5 h-3.5" /> Voltar
+        </button>
+        <h1 className="font-['Syne'] font-extrabold text-xl mb-5">➕ Nova Campanha</h1>
+        <div className="grid gap-3">
+          <div>
+            <label className="text-xs text-muted-foreground font-medium">Título *</label>
+            <input value={form.title} onChange={e => handleTitleChange(e.target.value)}
+              className="w-full mt-1 px-3 py-2.5 rounded-xl border border-border bg-secondary text-foreground text-sm outline-none focus:border-primary" placeholder="Ex: Rifa Premium 2025 🏆" />
+          </div>
+          <div>
+            <label className="text-xs text-muted-foreground font-medium">Slug *</label>
+            <input value={form.slug} onChange={e => setForm(prev => ({ ...prev, slug: e.target.value }))}
+              className="w-full mt-1 px-3 py-2.5 rounded-xl border border-border bg-secondary text-foreground text-sm outline-none focus:border-primary" placeholder="rifa-premium-2025" />
+          </div>
+          <div>
+            <label className="text-xs text-muted-foreground font-medium">Descrição</label>
+            <textarea value={form.description} onChange={e => setForm(prev => ({ ...prev, description: e.target.value }))} rows={3}
+              className="w-full mt-1 px-3 py-2.5 rounded-xl border border-border bg-secondary text-foreground text-sm outline-none focus:border-primary resize-none" placeholder="Descrição da campanha..." />
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="text-xs text-muted-foreground font-medium">Preço por número (R$)</label>
+              <input type="number" step="0.01" min="0.01" value={form.price_per_ticket} onChange={e => setForm(prev => ({ ...prev, price_per_ticket: Number(e.target.value) }))}
+                className="w-full mt-1 px-3 py-2.5 rounded-xl border border-border bg-secondary text-foreground text-sm outline-none focus:border-primary" />
+            </div>
+            <div>
+              <label className="text-xs text-muted-foreground font-medium">Meta de números</label>
+              <input type="number" min="1" value={form.meta_numeros} onChange={e => setForm(prev => ({ ...prev, meta_numeros: Number(e.target.value) }))}
+                className="w-full mt-1 px-3 py-2.5 rounded-xl border border-border bg-secondary text-foreground text-sm outline-none focus:border-primary" />
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="text-xs text-muted-foreground font-medium">Status</label>
+              <select value={form.status} onChange={e => setForm(prev => ({ ...prev, status: e.target.value }))}
+                className="w-full mt-1 px-3 py-2.5 rounded-xl border border-border bg-secondary text-foreground text-sm outline-none focus:border-primary">
+                <option value="active">Ativo</option>
+                <option value="draft">Rascunho</option>
+                <option value="closed">Encerrado</option>
+              </select>
+            </div>
+            <div>
+              <label className="text-xs text-muted-foreground font-medium">Modo de fechamento</label>
+              <select value={form.close_mode} onChange={e => setForm(prev => ({ ...prev, close_mode: e.target.value }))}
+                className="w-full mt-1 px-3 py-2.5 rounded-xl border border-border bg-secondary text-foreground text-sm outline-none focus:border-primary">
+                <option value="MANUAL">Manual</option>
+                <option value="AUTO">Automático</option>
+              </select>
+            </div>
+          </div>
+          {form.close_mode === "AUTO" && (
+            <div>
+              <label className="text-xs text-muted-foreground font-medium">Data de fechamento</label>
+              <input type="datetime-local" value={form.closes_at} onChange={e => setForm(prev => ({ ...prev, closes_at: e.target.value }))}
+                className="w-full mt-1 px-3 py-2.5 rounded-xl border border-border bg-secondary text-foreground text-sm outline-none focus:border-primary" />
+            </div>
+          )}
+          <div>
+            <label className="text-xs text-muted-foreground font-medium">URL da capa</label>
+            <input value={form.cover_url} onChange={e => setForm(prev => ({ ...prev, cover_url: e.target.value }))}
+              className="w-full mt-1 px-3 py-2.5 rounded-xl border border-border bg-secondary text-foreground text-sm outline-none focus:border-primary" placeholder="https://..." />
+          </div>
+          <label className="flex items-center gap-2 cursor-pointer">
+            <input type="checkbox" checked={form.apuracao_final} onChange={e => setForm(prev => ({ ...prev, apuracao_final: e.target.checked }))}
+              className="w-4 h-4 rounded border-border accent-primary" />
+            <span className="text-sm">Apuração final</span>
+          </label>
+          <div className="flex gap-2 mt-2">
+            <Button onClick={handleSave} disabled={saving} className="flex-1">{saving ? "⟳ Salvando..." : "Criar campanha"}</Button>
+            <Button variant="secondary" onClick={() => setShowForm(false)}>Cancelar</Button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="fade-in">
@@ -19,10 +145,7 @@ export default function CampaignsPage() {
           <p className="text-sm text-muted-foreground mt-1">Escolha uma campanha e participe</p>
         </div>
         {isAdmin && (
-          <Button size="sm" className="gap-1.5" onClick={() => {
-            navigate("/admin");
-            setTimeout(() => window.dispatchEvent(new CustomEvent('admin-open-create-campaign')), 300);
-          }}>
+          <Button size="sm" className="gap-1.5" onClick={() => { setForm(emptyForm); setShowForm(true); }}>
             <Plus className="w-4 h-4" /> Nova Campanha
           </Button>
         )}
