@@ -1,4 +1,3 @@
-import { forwardRef } from "react";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -50,40 +49,40 @@ function AdminLayout({ children }: { children: React.ReactNode }) {
   );
 }
 
-const App = forwardRef<HTMLDivElement>((_props, _ref) => (
-  <QueryClientProvider client={queryClient}>
-    <AuthProvider>
-      <NotificationProvider>
-      <TooltipProvider>
-        <Toaster />
-        <Sonner />
-        <BrowserRouter>
-          <Routes>
-            <Route path="/" element={<AppLayout><HomePage /></AppLayout>} />
-            <Route path="/campanhas" element={<AppLayout><CampaignsPage /></AppLayout>} />
-            <Route path="/campanha/:slug" element={<AppLayout><CampaignDetailPage /></AppLayout>} />
-            <Route path="/comunicados" element={<AppLayout><AnnouncementsPage /></AppLayout>} />
-            <Route path="/comunicado/:slug" element={<AppLayout><AnnouncementDetailPage /></AppLayout>} />
-            <Route path="/ganhadores" element={<AppLayout><WinnersPage /></AppLayout>} />
-            <Route path="/afiliados" element={<AppLayout><AffiliatesPage /></AppLayout>} />
-            <Route path="/meus-titulos" element={<AppLayout><MyTicketsPage /></AppLayout>} />
-            <Route path="/login" element={<AppLayout><LoginPage /></AppLayout>} />
-            <Route path="/register" element={<AppLayout><RegisterPage /></AppLayout>} />
-            <Route path="/forgot-password" element={<AppLayout><ForgotPasswordPage /></AppLayout>} />
-            <Route path="/reset-password" element={<AppLayout><ResetPasswordPage /></AppLayout>} />
-            <Route path="/suporte" element={<AppLayout><SupportPage /></AppLayout>} />
-            <Route path="/termos" element={<AppLayout><TermsPage /></AppLayout>} />
-            <Route path="/perfil" element={<AppLayout><ProfilePage /></AppLayout>} />
-            <Route path="/admin" element={<AdminLayout><AdminPage /></AdminLayout>} />
-            <Route path="*" element={<AppLayout><NotFound /></AppLayout>} />
-          </Routes>
-        </BrowserRouter>
-      </TooltipProvider>
-      </NotificationProvider>
-    </AuthProvider>
-  </QueryClientProvider>
-));
-
-App.displayName = "App";
+function App() {
+  return (
+    <QueryClientProvider client={queryClient}>
+      <AuthProvider>
+        <NotificationProvider>
+        <TooltipProvider>
+          <Toaster />
+          <Sonner />
+          <BrowserRouter>
+            <Routes>
+              <Route path="/" element={<AppLayout><HomePage /></AppLayout>} />
+              <Route path="/campanhas" element={<AppLayout><CampaignsPage /></AppLayout>} />
+              <Route path="/campanha/:slug" element={<AppLayout><CampaignDetailPage /></AppLayout>} />
+              <Route path="/comunicados" element={<AppLayout><AnnouncementsPage /></AppLayout>} />
+              <Route path="/comunicado/:slug" element={<AppLayout><AnnouncementDetailPage /></AppLayout>} />
+              <Route path="/ganhadores" element={<AppLayout><WinnersPage /></AppLayout>} />
+              <Route path="/afiliados" element={<AppLayout><AffiliatesPage /></AppLayout>} />
+              <Route path="/meus-titulos" element={<AppLayout><MyTicketsPage /></AppLayout>} />
+              <Route path="/login" element={<AppLayout><LoginPage /></AppLayout>} />
+              <Route path="/register" element={<AppLayout><RegisterPage /></AppLayout>} />
+              <Route path="/forgot-password" element={<AppLayout><ForgotPasswordPage /></AppLayout>} />
+              <Route path="/reset-password" element={<AppLayout><ResetPasswordPage /></AppLayout>} />
+              <Route path="/suporte" element={<AppLayout><SupportPage /></AppLayout>} />
+              <Route path="/termos" element={<AppLayout><TermsPage /></AppLayout>} />
+              <Route path="/perfil" element={<AppLayout><ProfilePage /></AppLayout>} />
+              <Route path="/admin" element={<AdminLayout><AdminPage /></AdminLayout>} />
+              <Route path="*" element={<AppLayout><NotFound /></AppLayout>} />
+            </Routes>
+          </BrowserRouter>
+        </TooltipProvider>
+        </NotificationProvider>
+      </AuthProvider>
+    </QueryClientProvider>
+  );
+}
 
 export default App;
