@@ -21,7 +21,12 @@ export default function CampaignsPage() {
   const { isAdmin } = useAuth();
   const queryClient = useQueryClient();
   const { toast } = useToast();
-  const activeCampaigns = campaigns?.filter(c => c.status === "active") || [];
+  const [filter, setFilter] = useState<"all" | "active" | "draft" | "closed">("all");
+
+  const filtered = (campaigns || []).filter(c => {
+    if (filter === "all") return true;
+    return c.status === filter;
+  });
 
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState(emptyForm);
