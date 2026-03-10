@@ -1,12 +1,18 @@
 import { Link } from "react-router-dom";
-import { MOCK_CAMPAIGNS, MOCK_WINNERS, formatCurrency } from "@/lib/mockData";
+import { useCampaigns, useWinners } from "@/hooks/useSupabaseQuery";
+import { formatCurrency } from "@/lib/mockData";
 import { Button } from "@/components/ui/button";
 
 export default function HomePage() {
+  const { data: campaigns, isLoading: loadingCampaigns } = useCampaigns();
+  const { data: winners, isLoading: loadingWinners } = useWinners();
+
+  const activeCampaigns = campaigns?.filter(c => c.status === "active") || [];
+
   const stats = [
     { value: "10K+", label: "Números vendidos", icon: "🎫" },
     { value: formatCurrency(50000), label: "Em prêmios", icon: "💰" },
-    { value: "3", label: "Campanhas ativas", icon: "🎯" },
+    { value: String(activeCampaigns.length), label: "Campanhas ativas", icon: "🎯" },
     { value: "100%", label: "Sorteios justos", icon: "✅" },
   ];
 
@@ -48,54 +54,62 @@ export default function HomePage() {
         <Link to="/campanhas"><Button variant="secondary" size="sm">Ver todas</Button></Link>
       </div>
 
-      <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4 mb-10">
-        {MOCK_CAMPAIGNS.filter(c => c.status === "active").map(c => (
-          <Link to={`/campanha/${c.slug}`} key={c.id} className="block group">
-            <div className="bg-card border border-border rounded-2xl overflow-hidden hover:border-primary/50 hover:shadow-[0_0_40px_hsla(255,58%,65%,0.15)] transition-all duration-200 hover:-translate-y-0.5">
-              <div className="h-[120px] bg-gradient-to-br from-secondary to-card flex items-center justify-center text-5xl relative overflow-hidden">
-                <span>🎯</span>
-                <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-background/80" />
-              </div>
-              <div className="p-4">
-                <h3 className="font-['Syne'] font-extrabold text-[15px] mb-1 group-hover:text-primary transition-colors">{c.title}</h3>
-                <p className="text-xs text-muted-foreground line-clamp-2 mb-3">{c.description}</p>
-                <div className="flex items-center justify-between">
-                  <div>
-                    <span className="text-xs text-muted-foreground">A partir de</span>
-                    <div className="font-['Syne'] font-extrabold text-primary">{formatCurrency(c.price_per_ticket)}</div>
+      {loadingCampaigns ? (
+        <div className="text-center py-8 text-muted-foreground">Carregando campanhas...</div>
+      ) : (
+        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4 mb-10">
+          {activeCampaigns.map(c => (
+            <Link to={`/campanha/${c.slug}`} key={c.id} className="block group">
+              <div className="bg-card border border-border rounded-2xl overflow-hidden hover:border-primary/50 hover:shadow-[0_0_40px_hsla(255,58%,65%,0.15)] transition-all duration-200 hover:-translate-y-0.5">
+                <div className="h-[120px] bg-gradient-to-br from-secondary to-card flex items-center justify-center text-5xl relative overflow-hidden">
+                  <span>🎯</span>
+                  <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-background/80" />
+                </div>
+                <div className="p-4">
+                  <h3 className="font-['Syne'] font-extrabold text-[15px] mb-1 group-hover:text-primary transition-colors">{c.title}</h3>
+                  <p className="text-xs text-muted-foreground line-clamp-2 mb-3">{c.description}</p>
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <span className="text-xs text-muted-foreground">A partir de</span>
+                      <div className="font-['Syne'] font-extrabold text-primary">{formatCurrency(c.price_per_ticket)}</div>
+                    </div>
+                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[hsla(160,74%,41%,0.15)] text-[hsl(var(--green))] border border-[hsla(160,74%,41%,0.25)]">
+                      ● Ativa
+                    </span>
                   </div>
-                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[hsla(160,74%,41%,0.15)] text-[hsl(var(--green))] border border-[hsla(160,74%,41%,0.25)]">
-                    ● Ativa
-                  </span>
                 </div>
               </div>
-            </div>
-          </Link>
-        ))}
-      </div>
+            </Link>
+          ))}
+        </div>
+      )}
 
       {/* Winners */}
       <div className="mb-5">
         <h2 className="font-['Syne'] font-extrabold text-xl mb-1">🏆 Últimos Ganhadores</h2>
         <p className="text-sm text-muted-foreground">Veja quem já ganhou na SuperIfa</p>
       </div>
-      <div className="grid gap-3 mb-10">
-        {MOCK_WINNERS.slice(0, 3).map((w, i) => (
-          <div key={i} className="bg-card border border-border rounded-2xl p-4 flex gap-4 items-center fade-in" style={{ animationDelay: `${i * 0.06}s` }}>
-            <span className="text-4xl">🏆</span>
-            <div className="flex-1">
-              <div className="font-['Syne'] font-bold text-[15px]">{w.name}</div>
-              <div className="text-xs text-muted-foreground">{w.campaign}</div>
+      {loadingWinners ? (
+        <div className="text-center py-8 text-muted-foreground">Carregando...</div>
+      ) : (
+        <div className="grid gap-3 mb-10">
+          {(winners || []).slice(0, 3).map((w, i) => (
+            <div key={w.id} className="bg-card border border-border rounded-2xl p-4 flex gap-4 items-center fade-in" style={{ animationDelay: `${i * 0.06}s` }}>
+              <span className="text-4xl">🏆</span>
+              <div className="flex-1">
+                <div className="font-['Syne'] font-bold text-[15px]">{w.name}</div>
+                <div className="text-xs text-muted-foreground">{w.campaign}</div>
+              </div>
+              <div className="text-right">
+                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[hsla(38,92%,50%,0.15)] text-[hsl(var(--gold))] border border-[hsla(38,92%,50%,0.25)]">
+                  {w.prize}
+                </span>
+                <div className="text-[11px] text-muted-foreground mt-1">{w.date}</div>
+              </div>
             </div>
-            <div className="text-right">
-              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[hsla(38,92%,50%,0.15)] text-[hsl(var(--gold))] border border-[hsla(38,92%,50%,0.25)]">
-                {w.prize}
-              </span>
-              <div className="text-[11px] text-muted-foreground mt-1">{w.date}</div>
-            </div>
-          </div>
-        ))}
-      </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

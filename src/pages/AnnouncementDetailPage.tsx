@@ -1,11 +1,14 @@
 import { useParams, Link } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
-import { MOCK_ANNOUNCEMENTS, formatDate } from "@/lib/mockData";
+import { useAnnouncementBySlug } from "@/hooks/useSupabaseQuery";
+import { formatDate } from "@/lib/mockData";
 import { Button } from "@/components/ui/button";
 
 export default function AnnouncementDetailPage() {
   const { slug } = useParams<{ slug: string }>();
-  const a = MOCK_ANNOUNCEMENTS.find(x => x.slug === slug);
+  const { data: a, isLoading } = useAnnouncementBySlug(slug || "");
+
+  if (isLoading) return <div className="text-center py-16 text-muted-foreground">Carregando...</div>;
 
   if (!a) return (
     <div className="text-center py-16">
