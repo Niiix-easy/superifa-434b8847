@@ -50,6 +50,8 @@ function statusBadge(s: string) {
 export default function TransactionHistory({ orders, campaigns }: TransactionHistoryProps) {
   const [statusFilter, setStatusFilter] = useState("all");
   const [periodFilter, setPeriodFilter] = useState("all");
+  const [page, setPage] = useState(1);
+  const perPage = 5;
 
   const getCampaignTitle = (id: string | null) =>
     campaigns?.find((c) => c.id === id)?.title || "—";
