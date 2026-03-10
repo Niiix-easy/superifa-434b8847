@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
 import { Button } from "@/components/ui/button";
+import { Eye, EyeOff } from "lucide-react";
 import { motion } from "framer-motion";
 
 export default function LoginPage() {
@@ -9,6 +10,7 @@ export default function LoginPage() {
   const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [msg, setMsg] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -51,9 +53,18 @@ export default function LoginPage() {
           </div>
           <div>
             <label className="text-xs text-muted-foreground font-medium">Senha</label>
-            <input type="password" value={password} onChange={e => setPassword(e.target.value)} placeholder="••••••"
-              onKeyDown={e => e.key === "Enter" && submit()}
-              className="w-full mt-1 px-3 py-2.5 rounded-xl border border-border bg-secondary text-foreground text-sm outline-none focus:border-primary" />
+            <div className="relative mt-1">
+              <input type={showPassword ? "text" : "password"} value={password} onChange={e => setPassword(e.target.value)} placeholder="••••••"
+                onKeyDown={e => e.key === "Enter" && submit()}
+                className="w-full px-3 py-2.5 pr-10 rounded-xl border border-border bg-secondary text-foreground text-sm outline-none focus:border-primary" />
+              <button
+                type="button"
+                onClick={() => setShowPassword(!showPassword)}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+              >
+                {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              </button>
+            </div>
           </div>
           {msg && <motion.div initial={{ opacity: 0, y: -5 }} animate={{ opacity: 1, y: 0 }} className="bg-destructive/10 border border-destructive/20 text-destructive px-4 py-3 rounded-xl text-sm">{msg}</motion.div>}
           <Button onClick={submit} disabled={loading}>{loading ? "⟳ Entrando..." : "Entrar"}</Button>
