@@ -133,7 +133,9 @@ const Navbar = () => {
                 <Button variant="ghost" size="sm">🎫 Meus Títulos</Button>
               </Link>
               <NotificationBell />
-              <span className="text-xs text-muted-foreground">{profile?.name || user.email}</span>
+              <Link to="/perfil" className="text-xs text-muted-foreground hover:text-foreground transition-colors cursor-pointer">
+                {profile?.name || user.email}
+              </Link>
               <Button variant="outline" size="sm" onClick={handleLogout}>Sair</Button>
             </>
           ) : (
