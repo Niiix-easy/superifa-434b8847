@@ -193,6 +193,7 @@ export default function ProfilePage() {
                   {showNewPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
               </div>
+              <PasswordStrength password={newPassword} />
             </div>
             <div>
               <Label htmlFor="confirmPassword">Confirmar nova senha</Label>
