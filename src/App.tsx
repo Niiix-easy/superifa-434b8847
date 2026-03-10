@@ -3,25 +3,73 @@ import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
-import Index from "./pages/Index";
-import RaffleDetail from "./pages/RaffleDetail";
+import { AuthProvider } from "@/context/AuthContext";
+import Navbar from "@/components/Navbar";
+import Footer from "@/components/Footer";
+import HomePage from "./pages/HomePage";
+import CampaignsPage from "./pages/CampaignsPage";
+import CampaignDetailPage from "./pages/CampaignDetailPage";
+import AnnouncementsPage from "./pages/AnnouncementsPage";
+import AnnouncementDetailPage from "./pages/AnnouncementDetailPage";
+import WinnersPage from "./pages/WinnersPage";
+import AffiliatesPage from "./pages/AffiliatesPage";
+import MyTicketsPage from "./pages/MyTicketsPage";
+import LoginPage from "./pages/LoginPage";
+import RegisterPage from "./pages/RegisterPage";
+import SupportPage from "./pages/SupportPage";
+import TermsPage from "./pages/TermsPage";
+import AdminPage from "./pages/AdminPage";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
 
+function AppLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="flex flex-col min-h-screen">
+      <Navbar />
+      <main className="flex-1 px-4 py-6 max-w-[1100px] mx-auto w-full">
+        {children}
+      </main>
+      <Footer />
+    </div>
+  );
+}
+
+function AdminLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="flex flex-col min-h-screen">
+      <Navbar />
+      {children}
+    </div>
+  );
+}
+
 const App = () => (
   <QueryClientProvider client={queryClient}>
-    <TooltipProvider>
-      <Toaster />
-      <Sonner />
-      <BrowserRouter>
-        <Routes>
-          <Route path="/" element={<Index />} />
-          <Route path="/rifa/:id" element={<RaffleDetail />} />
-          <Route path="*" element={<NotFound />} />
-        </Routes>
-      </BrowserRouter>
-    </TooltipProvider>
+    <AuthProvider>
+      <TooltipProvider>
+        <Toaster />
+        <Sonner />
+        <BrowserRouter>
+          <Routes>
+            <Route path="/" element={<AppLayout><HomePage /></AppLayout>} />
+            <Route path="/campanhas" element={<AppLayout><CampaignsPage /></AppLayout>} />
+            <Route path="/campanha/:slug" element={<AppLayout><CampaignDetailPage /></AppLayout>} />
+            <Route path="/comunicados" element={<AppLayout><AnnouncementsPage /></AppLayout>} />
+            <Route path="/comunicado/:slug" element={<AppLayout><AnnouncementDetailPage /></AppLayout>} />
+            <Route path="/ganhadores" element={<AppLayout><WinnersPage /></AppLayout>} />
+            <Route path="/afiliados" element={<AppLayout><AffiliatesPage /></AppLayout>} />
+            <Route path="/meus-titulos" element={<AppLayout><MyTicketsPage /></AppLayout>} />
+            <Route path="/login" element={<AppLayout><LoginPage /></AppLayout>} />
+            <Route path="/register" element={<AppLayout><RegisterPage /></AppLayout>} />
+            <Route path="/suporte" element={<AppLayout><SupportPage /></AppLayout>} />
+            <Route path="/termos" element={<AppLayout><TermsPage /></AppLayout>} />
+            <Route path="/admin" element={<AdminLayout><AdminPage /></AdminLayout>} />
+            <Route path="*" element={<AppLayout><NotFound /></AppLayout>} />
+          </Routes>
+        </BrowserRouter>
+      </TooltipProvider>
+    </AuthProvider>
   </QueryClientProvider>
 );
 
