@@ -84,7 +84,33 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
       )
       .subscribe();
 
-    return () => { supabase.removeChannel(channel); };
+    // Listen to new campaigns
+    const campaignChannel = supabase
+      .channel('campaign-notifications')
+      .on(
+        'postgres_changes',
+        {
+          event: 'INSERT',
+          schema: 'public',
+          table: 'campaigns',
+        },
+        (payload) => {
+          const campaign = payload.new;
+          if (campaign?.status === 'active') {
+            addNotification({
+              title: "🎯 Nova campanha!",
+              message: `"${campaign.title}" está disponível. Participe agora!`,
+              type: "info",
+            });
+          }
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+      supabase.removeChannel(campaignChannel);
+    };
   }, [user, addNotification]);
 
   const unreadCount = notifications.filter(n => !n.read).length;
