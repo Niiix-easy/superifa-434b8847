@@ -26,7 +26,16 @@ export default function AdminPage() {
   const { user, profile, isAdmin, isReady, logout } = useAuth();
   const navigate = useNavigate();
   const [section, setSection] = useState("dashboard");
+  const [autoOpenCreate, setAutoOpenCreate] = useState(false);
 
+  useEffect(() => {
+    function handler() {
+      setSection("campaigns");
+      setAutoOpenCreate(true);
+    }
+    window.addEventListener("admin-open-create-campaign", handler);
+    return () => window.removeEventListener("admin-open-create-campaign", handler);
+  }, []);
   if (!isReady) return <div className="text-center py-16 text-muted-foreground">Carregando...</div>;
 
   if (!user || !isAdmin) {
