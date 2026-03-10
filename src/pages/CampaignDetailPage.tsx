@@ -186,11 +186,14 @@ function CheckoutSection({ campaign, user }: { campaign: any; user: any }) {
     
     if (error) {
       setMsg({ type: "error", text: error.message });
+      toast({ title: "Erro", description: error.message, variant: "destructive" });
       return;
     }
     setOrderStatus("paid");
     setMsg({ type: "success", text: "✅ Pagamento confirmado! Seus títulos foram registrados." });
+    toast({ title: "✅ Pagamento confirmado!", description: "Seus títulos foram registrados com sucesso. Boa sorte! 🍀" });
     queryClient.invalidateQueries({ queryKey: ["orders"] });
+    queryClient.invalidateQueries({ queryKey: ["all_orders"] });
   }
 
   function copyText(v: string) {
