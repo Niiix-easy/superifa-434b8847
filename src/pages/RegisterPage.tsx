@@ -1,0 +1,52 @@
+import { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { useAuth } from "@/context/AuthContext";
+import { Button } from "@/components/ui/button";
+
+export default function RegisterPage() {
+  const { register } = useAuth();
+  const navigate = useNavigate();
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [msg, setMsg] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  async function submit() {
+    if (!name || !email || !password) { setMsg("Preencha todos os campos."); return; }
+    if (password.length < 6) { setMsg("Senha deve ter ao menos 6 caracteres."); return; }
+    setLoading(true); setMsg("");
+    await register(name, email, password);
+    setLoading(false);
+    navigate("/");
+  }
+
+  return (
+    <div className="max-w-[400px] mx-auto py-10">
+      <div className="bg-card border border-border rounded-2xl p-6 fade-in">
+        <div className="text-center mb-6">
+          <div className="text-4xl mb-2">👤</div>
+          <h1 className="font-['Syne'] font-extrabold text-xl">Criar conta</h1>
+        </div>
+        <div className="grid gap-3">
+          {[
+            { label: "Nome", value: name, set: setName, type: "text", placeholder: "Seu nome completo" },
+            { label: "E-mail", value: email, set: setEmail, type: "email", placeholder: "seu@email.com" },
+            { label: "Senha", value: password, set: setPassword, type: "password", placeholder: "Mínimo 6 caracteres" },
+          ].map(f => (
+            <div key={f.label}>
+              <label className="text-xs text-muted-foreground font-medium">{f.label}</label>
+              <input type={f.type} value={f.value} onChange={e => f.set(e.target.value)} placeholder={f.placeholder}
+                className="w-full mt-1 px-3 py-2.5 rounded-xl border border-border bg-secondary text-foreground text-sm outline-none focus:border-primary" />
+            </div>
+          ))}
+          {msg && <div className="bg-destructive/10 border border-destructive/20 text-destructive px-4 py-3 rounded-xl text-sm">{msg}</div>}
+          <Button onClick={submit} disabled={loading}>{loading ? "⟳ Criando..." : "Criar conta"}</Button>
+          <div className="text-center text-sm text-muted-foreground">
+            Já tem conta? <span className="text-primary cursor-pointer font-medium" onClick={() => navigate("/login")}>Entrar</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
