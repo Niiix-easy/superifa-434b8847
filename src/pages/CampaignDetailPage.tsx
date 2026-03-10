@@ -232,8 +232,19 @@ function CheckoutSection({ campaign, user }: { campaign: any; user: any }) {
             </div>
             <div>
               <label className="text-xs text-muted-foreground font-medium">Cupom de desconto</label>
-              <input value={coupon} onChange={e => setCoupon(e.target.value)} placeholder="ex: GANHE5"
-                className="w-full mt-1 px-3 py-2.5 rounded-xl border border-border bg-secondary text-foreground text-sm outline-none focus:border-primary" />
+              <div className="flex gap-2 mt-1">
+                <input value={coupon} onChange={e => setCoupon(e.target.value)} placeholder="ex: GANHE5"
+                  className="flex-1 px-3 py-2.5 rounded-xl border border-border bg-secondary text-foreground text-sm outline-none focus:border-primary" />
+              </div>
+              {coupon && (
+                <div className={`mt-1.5 px-3 py-2 rounded-lg text-xs ${matchedCoupon
+                  ? "bg-[hsla(160,74%,41%,0.1)] border border-[hsla(160,74%,41%,0.2)] text-[hsl(var(--green))]"
+                  : "bg-destructive/10 border border-destructive/20 text-destructive"}`}>
+                  {matchedCoupon
+                    ? `✅ Cupom "${matchedCoupon.code}" válido! ${matchedCoupon.discount_percent}% de desconto${Number(matchedCoupon.bonus_percent) > 0 ? ` + ${matchedCoupon.bonus_percent}% bônus` : ""}`
+                    : "❌ Cupom inválido, expirado ou sem usos restantes"}
+                </div>
+              )}
             </div>
           </div>
         )}

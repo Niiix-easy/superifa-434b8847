@@ -712,6 +712,213 @@ function AdminCampaigns() {
   );
 }
 
+// ─── WINNERS CRUD ─────────────────────────────────────────────────────────
+function AdminWinners() {
+  const { data: winners } = useWinners();
+  const { data: campaigns } = useCampaigns();
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+  const [showForm, setShowForm] = useState(false);
+  const [editing, setEditing] = useState<any>(null);
+  const [saving, setSaving] = useState(false);
+
+  const emptyForm = { name: "", campaign: "", prize: "", date: new Date().toISOString().slice(0, 10) };
+  const [form, setForm] = useState(emptyForm);
+
+  function openCreate() { setForm(emptyForm); setEditing(null); setShowForm(true); }
+  function openEdit(w: any) {
+    setForm({ name: w.name, campaign: w.campaign, prize: w.prize, date: w.date });
+    setEditing(w); setShowForm(true);
+  }
+
+  async function handleSave() {
+    if (!form.name || !form.campaign || !form.prize || !form.date) {
+      toast({ title: "Erro", description: "Todos os campos são obrigatórios.", variant: "destructive" }); return;
+    }
+    setSaving(true);
+    const payload = { name: form.name, campaign: form.campaign, prize: form.prize, date: form.date };
+    let error;
+    if (editing) {
+      ({ error } = await supabase.from("winners").update(payload).eq("id", editing.id));
+    } else {
+      ({ error } = await supabase.from("winners").insert(payload));
+    }
+    setSaving(false);
+    if (error) { toast({ title: "Erro", description: error.message, variant: "destructive" }); return; }
+    toast({ title: "Sucesso", description: editing ? "Ganhador atualizado!" : "Ganhador registrado!" });
+    queryClient.invalidateQueries({ queryKey: ["winners"] });
+    setShowForm(false);
+  }
+
+  async function handleDelete(id: string) {
+    if (!confirm("Excluir este ganhador?")) return;
+    const { error } = await supabase.from("winners").delete().eq("id", id);
+    if (error) { toast({ title: "Erro", description: error.message, variant: "destructive" }); return; }
+    toast({ title: "Ganhador excluído" });
+    queryClient.invalidateQueries({ queryKey: ["winners"] });
+  }
+
+  if (showForm) {
+    return (
+      <div className="fade-in max-w-[500px]">
+        <button onClick={() => setShowForm(false)} className="text-sm text-muted-foreground hover:text-foreground mb-4 flex items-center gap-1">← Voltar</button>
+        <h1 className="font-['Syne'] font-extrabold text-xl mb-5">{editing ? "✏️ Editar Ganhador" : "➕ Novo Ganhador"}</h1>
+        <div className="grid gap-3">
+          <div>
+            <label className="text-xs text-muted-foreground font-medium">Nome do ganhador *</label>
+            <input value={form.name} onChange={e => setForm(prev => ({ ...prev, name: e.target.value }))}
+              className="w-full mt-1 px-3 py-2.5 rounded-xl border border-border bg-secondary text-foreground text-sm outline-none focus:border-primary" placeholder="João Silva" />
+          </div>
+          <div>
+            <label className="text-xs text-muted-foreground font-medium">Campanha *</label>
+            <select value={form.campaign} onChange={e => setForm(prev => ({ ...prev, campaign: e.target.value }))}
+              className="w-full mt-1 px-3 py-2.5 rounded-xl border border-border bg-secondary text-foreground text-sm outline-none focus:border-primary">
+              <option value="">Selecione...</option>
+              {(campaigns || []).map(c => <option key={c.id} value={c.title}>{c.title}</option>)}
+            </select>
+          </div>
+          <div>
+            <label className="text-xs text-muted-foreground font-medium">Prêmio *</label>
+            <input value={form.prize} onChange={e => setForm(prev => ({ ...prev, prize: e.target.value }))}
+              className="w-full mt-1 px-3 py-2.5 rounded-xl border border-border bg-secondary text-foreground text-sm outline-none focus:border-primary" placeholder="iPhone 15 Pro" />
+          </div>
+          <div>
+            <label className="text-xs text-muted-foreground font-medium">Data *</label>
+            <input type="date" value={form.date} onChange={e => setForm(prev => ({ ...prev, date: e.target.value }))}
+              className="w-full mt-1 px-3 py-2.5 rounded-xl border border-border bg-secondary text-foreground text-sm outline-none focus:border-primary" />
+          </div>
+          <div className="flex gap-2 mt-2">
+            <Button onClick={handleSave} disabled={saving} className="flex-1">{saving ? "⟳ Salvando..." : editing ? "Salvar" : "Registrar ganhador"}</Button>
+            <Button variant="secondary" onClick={() => setShowForm(false)}>Cancelar</Button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="fade-in">
+      <div className="flex items-center justify-between mb-5">
+        <h1 className="font-['Syne'] font-extrabold text-xl">🏆 Ganhadores</h1>
+        <Button onClick={openCreate} size="sm">➕ Novo ganhador</Button>
+      </div>
+      <div className="overflow-x-auto rounded-2xl border border-border">
+        <table className="w-full border-collapse">
+          <thead className="bg-secondary">
+            <tr>
+              <th className="px-3.5 py-2.5 text-left text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Nome</th>
+              <th className="px-3.5 py-2.5 text-left text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Campanha</th>
+              <th className="px-3.5 py-2.5 text-left text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Prêmio</th>
+              <th className="px-3.5 py-2.5 text-left text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Data</th>
+              <th className="px-3.5 py-2.5 text-left text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Ações</th>
+            </tr>
+          </thead>
+          <tbody>
+            {(winners || []).map((w: any) => (
+              <tr key={w.id} className="border-t border-border hover:bg-secondary/50">
+                <td className="px-3.5 py-3 font-semibold text-sm">{w.name}</td>
+                <td className="px-3.5 py-3 text-sm">{w.campaign}</td>
+                <td className="px-3.5 py-3 text-sm">{w.prize}</td>
+                <td className="px-3.5 py-3 text-xs text-muted-foreground">{w.date}</td>
+                <td className="px-3.5 py-3">
+                  <div className="flex gap-1">
+                    <button onClick={() => openEdit(w)} className="px-2 py-1 rounded-lg text-xs text-primary hover:bg-primary/10 transition-all">✏️</button>
+                    <button onClick={() => handleDelete(w.id)} className="px-2 py-1 rounded-lg text-xs text-destructive hover:bg-destructive/10 transition-all">🗑️</button>
+                  </div>
+                </td>
+              </tr>
+            ))}
+            {(!winners || winners.length === 0) && (
+              <tr><td colSpan={5} className="px-3.5 py-8 text-center text-muted-foreground text-sm">Nenhum ganhador registrado</td></tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+// ─── GRAMPOS (Number Reservation/Locking) ─────────────────────────────────
+function AdminGrampos() {
+  const { data: campaigns } = useCampaigns();
+  const { toast } = useToast();
+  const [selectedCampaign, setSelectedCampaign] = useState("");
+  const [numbersInput, setNumbersInput] = useState("");
+  const [grampos, setGrampos] = useState<{campaign: string; numbers: number[]}[]>([]);
+  const [saving, setSaving] = useState(false);
+
+  function addGrampo() {
+    if (!selectedCampaign || !numbersInput.trim()) {
+      toast({ title: "Erro", description: "Selecione uma campanha e informe os números.", variant: "destructive" }); return;
+    }
+    const nums = numbersInput.split(/[,;\s]+/).map(n => parseInt(n.trim())).filter(n => !isNaN(n) && n > 0);
+    if (nums.length === 0) {
+      toast({ title: "Erro", description: "Informe números válidos separados por vírgula.", variant: "destructive" }); return;
+    }
+    const campTitle = campaigns?.find(c => c.id === selectedCampaign)?.title || selectedCampaign;
+    setGrampos(prev => [...prev, { campaign: campTitle, numbers: nums }]);
+    setNumbersInput("");
+    toast({ title: "📌 Grampo adicionado", description: `${nums.length} número(s) reservados para "${campTitle}"` });
+  }
+
+  function removeGrampo(index: number) {
+    setGrampos(prev => prev.filter((_, i) => i !== index));
+    toast({ title: "Grampo removido" });
+  }
+
+  return (
+    <div className="fade-in">
+      <h1 className="font-['Syne'] font-extrabold text-xl mb-2">📌 Grampos</h1>
+      <p className="text-muted-foreground text-xs mb-5">Reserve/bloqueie números específicos em campanhas. Números grampeados ficam indisponíveis para compra.</p>
+
+      <div className="bg-card border border-border rounded-2xl p-5 mb-5 max-w-[600px]">
+        <h2 className="font-['Syne'] font-bold text-sm mb-3">Adicionar grampo</h2>
+        <div className="grid gap-3">
+          <div>
+            <label className="text-xs text-muted-foreground font-medium">Campanha *</label>
+            <select value={selectedCampaign} onChange={e => setSelectedCampaign(e.target.value)}
+              className="w-full mt-1 px-3 py-2.5 rounded-xl border border-border bg-secondary text-foreground text-sm outline-none focus:border-primary">
+              <option value="">Selecione...</option>
+              {(campaigns || []).filter(c => c.status === "active").map(c => <option key={c.id} value={c.id}>{c.title}</option>)}
+            </select>
+          </div>
+          <div>
+            <label className="text-xs text-muted-foreground font-medium">Números (separados por vírgula) *</label>
+            <textarea value={numbersInput} onChange={e => setNumbersInput(e.target.value)} rows={3}
+              className="w-full mt-1 px-3 py-2.5 rounded-xl border border-border bg-secondary text-foreground text-sm outline-none focus:border-primary resize-none font-mono"
+              placeholder="Ex: 100, 200, 300, 1500, 7777" />
+          </div>
+          <Button onClick={addGrampo} size="sm">📌 Grampear números</Button>
+        </div>
+      </div>
+
+      <h2 className="font-['Syne'] font-bold text-sm mb-3">Números grampeados</h2>
+      {grampos.length === 0 ? (
+        <div className="text-center py-8 text-muted-foreground text-sm">Nenhum grampo ativo</div>
+      ) : (
+        <div className="grid gap-3">
+          {grampos.map((g, i) => (
+            <div key={i} className="bg-card border border-border rounded-2xl p-4 flex gap-3 items-start justify-between">
+              <div className="flex-1 min-w-0">
+                <div className="font-['Syne'] font-bold text-sm mb-1">📌 {g.campaign}</div>
+                <div className="flex flex-wrap gap-1.5">
+                  {g.numbers.map(n => (
+                    <span key={n} className="inline-flex items-center px-2 py-0.5 rounded-lg text-[11px] font-mono font-semibold bg-primary/10 text-primary border border-primary/20">
+                      #{n.toString().padStart(4, "0")}
+                    </span>
+                  ))}
+                </div>
+                <div className="text-[11px] text-muted-foreground mt-1.5">{g.numbers.length} número(s) reservados</div>
+              </div>
+              <button onClick={() => removeGrampo(i)} className="px-2 py-1 rounded-lg text-xs text-destructive hover:bg-destructive/10 transition-all shrink-0">🗑️</button>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 // ─── PIX ACCOUNTS ─────────────────────────────────────────────────────────
 function AdminPix() {
   const { data: pixAccounts } = usePixAccounts();
