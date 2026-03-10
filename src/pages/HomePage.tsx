@@ -3,8 +3,10 @@ import { useCampaigns, useWinners } from "@/hooks/useSupabaseQuery";
 import { formatCurrency } from "@/lib/mockData";
 import { Button } from "@/components/ui/button";
 import { motion, type Variants } from "framer-motion";
+import { useSEO } from "@/hooks/useSEO";
 
 export default function HomePage() {
+  useSEO({ title: undefined, description: "A plataforma mais segura para rifas online. Campanhas transparentes, sorteios justos e prêmios incríveis!", canonical: "https://superifa.lovable.app/" });
   const { data: campaigns, isLoading: loadingCampaigns } = useCampaigns();
   const { data: winners, isLoading: loadingWinners } = useWinners();
 

@@ -39,6 +39,12 @@ export default function CampaignDetailPage() {
     );
   }
 
+  useSEO({
+    title: campaign.title,
+    description: campaign.description || `Participe da campanha ${campaign.title} no SuperIfa!`,
+    canonical: `https://superifa.lovable.app/campanha/${campaign.slug}`,
+  });
+
   return (
     <div className="fade-in max-w-[640px] mx-auto">
       <Link to="/campanhas" className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors mb-4">
