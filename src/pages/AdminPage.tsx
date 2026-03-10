@@ -551,7 +551,6 @@ function AdminCampaigns({ autoOpen, onAutoOpened }: { autoOpen?: boolean; onAuto
       onAutoOpened?.();
     }
   }, [autoOpen]);
-  const [saving, setSaving] = useState(false);
 
   const emptyForm = {
     title: "", slug: "", description: "", status: "active",
