@@ -16,6 +16,8 @@ import AffiliatesPage from "./pages/AffiliatesPage";
 import MyTicketsPage from "./pages/MyTicketsPage";
 import LoginPage from "./pages/LoginPage";
 import RegisterPage from "./pages/RegisterPage";
+import ForgotPasswordPage from "./pages/ForgotPasswordPage";
+import ResetPasswordPage from "./pages/ResetPasswordPage";
 import SupportPage from "./pages/SupportPage";
 import TermsPage from "./pages/TermsPage";
 import AdminPage from "./pages/AdminPage";
@@ -63,6 +65,8 @@ const App = () => (
             <Route path="/meus-titulos" element={<AppLayout><MyTicketsPage /></AppLayout>} />
             <Route path="/login" element={<AppLayout><LoginPage /></AppLayout>} />
             <Route path="/register" element={<AppLayout><RegisterPage /></AppLayout>} />
+            <Route path="/forgot-password" element={<AppLayout><ForgotPasswordPage /></AppLayout>} />
+            <Route path="/reset-password" element={<AppLayout><ResetPasswordPage /></AppLayout>} />
             <Route path="/suporte" element={<AppLayout><SupportPage /></AppLayout>} />
             <Route path="/termos" element={<AppLayout><TermsPage /></AppLayout>} />
             <Route path="/admin" element={<AdminLayout><AdminPage /></AdminLayout>} />
