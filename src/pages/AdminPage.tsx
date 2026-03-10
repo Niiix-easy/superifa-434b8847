@@ -89,7 +89,7 @@ export default function AdminPage() {
 
       <div className="flex-1 p-6 overflow-auto pb-20 md:pb-6">
         {section === "dashboard" && <AdminDashboard />}
-        {section === "campaigns" && <AdminCampaigns />}
+        {section === "campaigns" && <AdminCampaigns autoOpen={autoOpenCreate} onAutoOpened={() => setAutoOpenCreate(false)} />}
         {section === "orders" && <AdminOrders />}
         {section === "winners" && <AdminWinners />}
         {section === "announcements" && <AdminAnnouncements />}
