@@ -1,4 +1,6 @@
 import { useState, useMemo } from "react";
+import { Button } from "@/components/ui/button";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Link } from "react-router-dom";
 import { formatCurrency, formatDate } from "@/lib/mockData";
 import TransactionFilters from "./TransactionFilters";
