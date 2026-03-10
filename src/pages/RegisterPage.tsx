@@ -16,9 +16,11 @@ export default function RegisterPage() {
     if (!name || !email || !password) { setMsg("Preencha todos os campos."); return; }
     if (password.length < 6) { setMsg("Senha deve ter ao menos 6 caracteres."); return; }
     setLoading(true); setMsg("");
-    await register(name, email, password);
+    const { error } = await register(name, email, password);
     setLoading(false);
-    navigate("/");
+    if (error) { setMsg(error); return; }
+    setMsg("✅ Conta criada! Verifique seu e-mail para confirmar o cadastro.");
+
   }
 
   return (
