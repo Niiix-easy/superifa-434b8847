@@ -84,8 +84,10 @@ export default function CampaignDetailPage() {
 // ─── CHECKOUT ─────────────────────────────────────────────────────────────
 function CheckoutSection({ campaign, user }: { campaign: any; user: any }) {
   const { data: pixAccounts } = usePixAccounts();
+  const { data: coupons } = useCoupons();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
+  const { toast } = useToast();
   const activePixAccounts = pixAccounts || [];
   
   const [mode, setMode] = useState<"custom" | "quick" | "wheel">("custom");
