@@ -535,12 +535,22 @@ function AdminCoupons() {
 }
 
 // ─── CAMPAIGN CRUD ────────────────────────────────────────────────────────
-function AdminCampaigns() {
+function AdminCampaigns({ autoOpen, onAutoOpened }: { autoOpen?: boolean; onAutoOpened?: () => void }) {
   const { data: campaigns, isLoading } = useCampaigns();
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const [editing, setEditing] = useState<any>(null);
   const [showForm, setShowForm] = useState(false);
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    if (autoOpen && !showForm) {
+      setForm(emptyForm);
+      setEditing(null);
+      setShowForm(true);
+      onAutoOpened?.();
+    }
+  }, [autoOpen]);
   const [saving, setSaving] = useState(false);
 
   const emptyForm = {
