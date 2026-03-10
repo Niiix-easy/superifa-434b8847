@@ -12,6 +12,7 @@ import { useOrders, useCampaigns } from "@/hooks/useSupabaseQuery";
 import { formatCurrency } from "@/lib/mockData";
 
 import TransactionHistory from "@/components/profile/TransactionHistory";
+import PasswordStrength from "@/components/profile/PasswordStrength";
 
 export default function ProfilePage() {
   const { user, profile, logout } = useAuth();
