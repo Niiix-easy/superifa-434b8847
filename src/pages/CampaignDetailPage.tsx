@@ -3,16 +3,19 @@ import { useParams, Link } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/context/AuthContext";
+import { useCampaignBySlug, usePixAccounts } from "@/hooks/useSupabaseQuery";
 import {
-  getCampaignBySlug, formatCurrency, uid,
-  MOCK_PIX_ACCOUNTS, MOCK_QUICK_PACKS, MOCK_WHEEL_PACKAGES, MOCK_PRIZES,
+  formatCurrency, uid,
+  MOCK_QUICK_PACKS, MOCK_WHEEL_PACKAGES, MOCK_PRIZES,
 } from "@/lib/mockData";
 
 export default function CampaignDetailPage() {
   const { slug } = useParams<{ slug: string }>();
-  const campaign = getCampaignBySlug(slug || "");
+  const { data: campaign, isLoading } = useCampaignBySlug(slug || "");
   const { user } = useAuth();
   const [activeTab, setActiveTab] = useState<"checkout" | "wheel">("checkout");
+
+  if (isLoading) return <div className="text-center py-16 text-muted-foreground">Carregando...</div>;
 
   if (!campaign) {
     return (
@@ -54,21 +57,6 @@ export default function CampaignDetailPage() {
             <div className="font-['Syne'] font-bold text-sm">{campaign.close_mode}</div>
           </div>
         </div>
-
-        {(campaign.whatsapp_group_url || campaign.telegram_url) && (
-          <div className="flex gap-2 mt-4 flex-wrap">
-            {campaign.whatsapp_group_url && (
-              <a href={campaign.whatsapp_group_url} target="_blank" rel="noopener noreferrer">
-                <Button variant="secondary" size="sm">💬 Grupo WhatsApp</Button>
-              </a>
-            )}
-            {campaign.telegram_url && (
-              <a href={campaign.telegram_url} target="_blank" rel="noopener noreferrer">
-                <Button variant="secondary" size="sm">✈️ Telegram</Button>
-              </a>
-            )}
-          </div>
-        )}
       </div>
 
       {/* Tabs */}
@@ -92,13 +80,16 @@ export default function CampaignDetailPage() {
 
 // ─── CHECKOUT ─────────────────────────────────────────────────────────────
 function CheckoutSection({ campaign, user }: { campaign: any; user: any }) {
+  const { data: pixAccounts } = usePixAccounts();
+  const activePixAccounts = pixAccounts || [];
+  
   const [mode, setMode] = useState<"custom" | "quick" | "wheel">("custom");
   const [quantity, setQuantity] = useState(100);
   const [selectedQuick, setSelectedQuick] = useState(MOCK_QUICK_PACKS[0].quantity);
   const [selectedWheelPkg, setSelectedWheelPkg] = useState(MOCK_WHEEL_PACKAGES[0].id);
   const [coupon, setCoupon] = useState("");
   const [affiliateCode, setAffiliateCode] = useState("");
-  const [pixAccountId, setPixAccountId] = useState(MOCK_PIX_ACCOUNTS[0].id);
+  const [pixAccountId, setPixAccountId] = useState("");
   const [loading, setLoading] = useState(false);
   const [order, setOrder] = useState<any>(null);
   const [orderStatus, setOrderStatus] = useState<any>(null);
@@ -106,13 +97,19 @@ function CheckoutSection({ campaign, user }: { campaign: any; user: any }) {
   const [, setTick] = useState(0);
 
   useEffect(() => {
+    if (activePixAccounts.length > 0 && !pixAccountId) {
+      const def = activePixAccounts.find(a => a.is_default);
+      setPixAccountId(def?.id || activePixAccounts[0].id);
+    }
+  }, [activePixAccounts, pixAccountId]);
+
+  useEffect(() => {
     if (!order?.reservedUntil || orderStatus?.order?.status === "paid") return;
     const t = setInterval(() => setTick(x => x + 1), 1000);
     return () => clearInterval(t);
   }, [order?.reservedUntil, orderStatus?.order?.status]);
 
-  const pixAccounts = MOCK_PIX_ACCOUNTS.filter(a => a.is_active);
-  const selectedPix = pixAccounts.find(a => a.id === pixAccountId) || pixAccounts[0];
+  const selectedPix = activePixAccounts.find(a => a.id === pixAccountId) || activePixAccounts[0];
   const currentQty = mode === "quick" ? selectedQuick : mode === "wheel"
     ? (MOCK_WHEEL_PACKAGES.find(p => p.id === selectedWheelPkg)?.quantity || 0) : Number(quantity);
   const total = mode === "wheel"
@@ -223,7 +220,7 @@ function CheckoutSection({ campaign, user }: { campaign: any; user: any }) {
             <label className="text-xs text-muted-foreground font-medium">Conta PIX</label>
             <select value={pixAccountId} onChange={e => setPixAccountId(e.target.value)}
               className="w-full mt-1 px-3 py-2.5 rounded-xl border border-border bg-secondary text-foreground text-sm outline-none focus:border-primary">
-              {pixAccounts.map(a => (
+              {activePixAccounts.map(a => (
                 <option key={a.id} value={a.id}>{a.label} — {a.bank_name}{a.is_default ? " ✓" : ""}</option>
               ))}
             </select>
@@ -375,7 +372,6 @@ function WheelSection() {
       <div className="grid md:grid-cols-[auto_1fr] gap-6 items-start">
         <div className="flex flex-col items-center gap-5">
           <div className="relative">
-            {/* Pointer */}
             <div className="absolute -top-2 left-1/2 -translate-x-1/2 w-0 h-0 z-10" style={{
               borderLeft: "10px solid transparent", borderRight: "10px solid transparent",
               borderTop: "24px solid hsl(var(--gold))", filter: "drop-shadow(0 2px 4px rgba(0,0,0,0.5))"
