@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from "react";
+import { useSEO } from "@/hooks/useSEO";
 import { useParams, Link, useNavigate } from "react-router-dom";
 import { ArrowLeft, Minus, Plus, ChevronLeft, ChevronRight } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
@@ -37,6 +38,12 @@ export default function CampaignDetailPage() {
       </div>
     );
   }
+
+  useSEO({
+    title: campaign.title,
+    description: campaign.description || `Participe da campanha ${campaign.title} no SuperIfa!`,
+    canonical: `https://superifa.lovable.app/campanha/${campaign.slug}`,
+  });
 
   return (
     <div className="fade-in max-w-[640px] mx-auto">
