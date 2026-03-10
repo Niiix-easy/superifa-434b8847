@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from "react";
+import { Eye, EyeOff, Camera, KeyRound } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -9,7 +10,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Link } from "react-router-dom";
 import { useOrders, useCampaigns } from "@/hooks/useSupabaseQuery";
 import { formatCurrency } from "@/lib/mockData";
-import { Camera } from "lucide-react";
+
 import TransactionHistory from "@/components/profile/TransactionHistory";
 
 export default function ProfilePage() {
@@ -21,6 +22,11 @@ export default function ProfilePage() {
   const [saving, setSaving] = useState(false);
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [changingPassword, setChangingPassword] = useState(false);
+  const [showPasswordSection, setShowPasswordSection] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -88,6 +94,29 @@ export default function ProfilePage() {
     }
   };
 
+  const handleChangePassword = async () => {
+    if (newPassword.length < 6) {
+      toast({ title: "Senha muito curta", description: "Mínimo 6 caracteres", variant: "destructive" });
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      toast({ title: "Senhas não coincidem", description: "Confirme a nova senha corretamente", variant: "destructive" });
+      return;
+    }
+    setChangingPassword(true);
+    const { error } = await supabase.auth.updateUser({ password: newPassword });
+    setChangingPassword(false);
+    if (error) {
+      toast({ title: "Erro ao alterar senha", description: error.message, variant: "destructive" });
+    } else {
+      toast({ title: "✅ Senha alterada com sucesso!" });
+      setCurrentPassword("");
+      setNewPassword("");
+      setConfirmPassword("");
+      setShowPasswordSection(false);
+    }
+  };
+
   return (
     <div className="fade-in max-w-2xl mx-auto">
       <h1 className="font-['Syne'] font-extrabold text-xl mb-6">👤 Meu Perfil</h1>
@@ -129,6 +158,54 @@ export default function ProfilePage() {
             {saving ? "Salvando..." : "💾 Salvar alterações"}
           </Button>
         </div>
+      </div>
+
+      {/* Change Password */}
+      <div className="bg-card border border-border rounded-2xl p-6 mb-6">
+        <button
+          onClick={() => setShowPasswordSection(!showPasswordSection)}
+          className="flex items-center gap-2 w-full text-left"
+        >
+          <KeyRound className="w-4 h-4 text-primary" />
+          <span className="font-['Syne'] font-extrabold text-base">🔑 Alterar Senha</span>
+          <span className="ml-auto text-xs text-muted-foreground">{showPasswordSection ? "▲" : "▼"}</span>
+        </button>
+        {showPasswordSection && (
+          <div className="space-y-4 mt-4">
+            <div>
+              <Label htmlFor="newPassword">Nova senha</Label>
+              <Input
+                id="newPassword"
+                type="password"
+                value={newPassword}
+                onChange={e => setNewPassword(e.target.value)}
+                placeholder="Mínimo 6 caracteres"
+                className="mt-1.5"
+              />
+            </div>
+            <div>
+              <Label htmlFor="confirmPassword">Confirmar nova senha</Label>
+              <Input
+                id="confirmPassword"
+                type="password"
+                value={confirmPassword}
+                onChange={e => setConfirmPassword(e.target.value)}
+                placeholder="Repita a nova senha"
+                className="mt-1.5"
+              />
+            </div>
+            {newPassword && confirmPassword && newPassword !== confirmPassword && (
+              <p className="text-xs text-destructive">As senhas não coincidem</p>
+            )}
+            <Button
+              onClick={handleChangePassword}
+              disabled={changingPassword || !newPassword || !confirmPassword || newPassword !== confirmPassword}
+              className="w-full"
+            >
+              {changingPassword ? "Alterando..." : "🔒 Alterar Senha"}
+            </Button>
+          </div>
+        )}
       </div>
 
       {/* Stats */}
