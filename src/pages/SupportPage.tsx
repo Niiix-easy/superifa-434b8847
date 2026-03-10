@@ -7,7 +7,7 @@ export default function SupportPage() {
         <div className="grid gap-3">
           {[
             { title: "WhatsApp", desc: "Atendimento rápido via WhatsApp", icon: "💬" },
-            { title: "E-mail", desc: "contato@superifa.com.br", icon: "📧" },
+            { title: "E-mail", desc: "neersoftwarebr@gmail.com", icon: "📧" },
             { title: "Telegram", desc: "@SuperIfa", icon: "✈️" },
           ].map(c => (
             <div key={c.title} className="bg-secondary border border-border rounded-xl p-3.5 flex gap-3 items-center">
