@@ -694,7 +694,7 @@ function AdminCampaigns({ autoOpen, onAutoOpened }: { autoOpen?: boolean; onAuto
     <div className="fade-in">
       <div className="flex items-center justify-between mb-5">
         <h1 className="font-['Syne'] font-extrabold text-xl">Campanhas</h1>
-        <Button onClick={openCreate} size="lg" className="gap-2 bg-gradient-to-r from-primary to-[hsl(var(--primary)/0.7)] shadow-[0_0_20px_hsla(255,58%,65%,0.35)] hover:shadow-[0_0_30px_hsla(255,58%,65%,0.5)] hover:scale-105 transition-all duration-200 text-base font-bold px-6 animate-pulse hover:animate-none">
+        <Button onClick={openCreate} size="lg" className="gap-2 bg-gradient-to-r from-primary to-[hsl(var(--primary)/0.7)] hover:scale-105 transition-all duration-200 text-base font-bold px-6">
           ➕ Nova campanha
         </Button>
       </div>
