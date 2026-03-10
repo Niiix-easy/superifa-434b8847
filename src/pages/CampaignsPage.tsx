@@ -119,9 +119,63 @@ export default function CampaignsPage() {
             </div>
           )}
           <div>
-            <label className="text-xs text-muted-foreground font-medium">URL da capa</label>
-            <input value={form.cover_url} onChange={e => setForm(prev => ({ ...prev, cover_url: e.target.value }))}
-              className="w-full mt-1 px-3 py-2.5 rounded-xl border border-border bg-secondary text-foreground text-sm outline-none focus:border-primary" placeholder="https://..." />
+            <label className="text-xs text-muted-foreground font-medium">Mídias (imagens e vídeos)</label>
+            <p className="text-[10px] text-muted-foreground mb-2">Adicione URLs separadas por vírgula. Suporta imagens e YouTube.</p>
+            <div className="flex gap-2 mb-2">
+              <input
+                id="campaign-media-input"
+                className="flex-1 px-3 py-2.5 rounded-xl border border-border bg-secondary text-foreground text-sm outline-none focus:border-primary"
+                placeholder="https://... (imagem ou vídeo)"
+                onKeyDown={e => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    const input = e.currentTarget;
+                    const url = input.value.trim();
+                    if (!url) return;
+                    const current = form.cover_url ? form.cover_url.split(",").map(u => u.trim()).filter(Boolean) : [];
+                    current.push(url);
+                    setForm(prev => ({ ...prev, cover_url: current.join(", ") }));
+                    input.value = "";
+                  }
+                }}
+              />
+              <Button type="button" size="sm" variant="secondary" onClick={() => {
+                const input = document.getElementById("campaign-media-input") as HTMLInputElement;
+                const url = input?.value.trim();
+                if (!url) return;
+                const current = form.cover_url ? form.cover_url.split(",").map(u => u.trim()).filter(Boolean) : [];
+                current.push(url);
+                setForm(prev => ({ ...prev, cover_url: current.join(", ") }));
+                if (input) input.value = "";
+              }}>+ Adicionar</Button>
+            </div>
+            {(() => {
+              const urls = form.cover_url ? form.cover_url.split(",").map(u => u.trim()).filter(Boolean) : [];
+              if (urls.length === 0) return <div className="text-xs text-muted-foreground py-3 text-center border border-dashed border-border rounded-xl">Nenhuma mídia adicionada</div>;
+              return (
+                <div className="grid grid-cols-3 gap-2">
+                  {urls.map((url, idx) => {
+                    const isYoutube = url.includes("youtube.com") || url.includes("youtu.be");
+                    return (
+                      <div key={idx} className="relative group rounded-xl overflow-hidden border border-border bg-secondary aspect-video">
+                        {isYoutube ? (
+                          <div className="w-full h-full flex items-center justify-center bg-card">
+                            <span className="text-2xl">▶️</span>
+                          </div>
+                        ) : (
+                          <img src={url} alt={`Mídia ${idx + 1}`} className="w-full h-full object-cover" />
+                        )}
+                        <button type="button" onClick={() => {
+                          const current = form.cover_url.split(",").map(u => u.trim()).filter(Boolean);
+                          current.splice(idx, 1);
+                          setForm(prev => ({ ...prev, cover_url: current.join(", ") }));
+                        }} className="absolute top-1 right-1 w-5 h-5 rounded-full bg-destructive text-destructive-foreground text-[10px] flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">✕</button>
+                      </div>
+                    );
+                  })}
+                </div>
+              );
+            })()}
           </div>
           <label className="flex items-center gap-2 cursor-pointer">
             <input type="checkbox" checked={form.apuracao_final} onChange={e => setForm(prev => ({ ...prev, apuracao_final: e.target.checked }))}
