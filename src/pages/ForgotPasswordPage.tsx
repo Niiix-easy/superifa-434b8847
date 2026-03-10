@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
+import { motion } from "framer-motion";
 
 export default function ForgotPasswordPage() {
   const navigate = useNavigate();
@@ -24,15 +25,30 @@ export default function ForgotPasswordPage() {
 
   return (
     <div className="max-w-[400px] mx-auto py-10">
-      <div className="bg-card border border-border rounded-2xl p-6 fade-in">
-        <div className="text-center mb-6">
+      <motion.div
+        initial={{ opacity: 0, y: 24, scale: 0.97 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+        className="bg-card border border-border rounded-2xl p-6"
+      >
+        <motion.div
+          initial={{ opacity: 0, scale: 0.8 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ duration: 0.4, delay: 0.15 }}
+          className="text-center mb-6"
+        >
           <div className="text-4xl mb-2">🔑</div>
           <h1 className="font-['Syne'] font-extrabold text-xl">Recuperar senha</h1>
           <p className="text-sm text-muted-foreground mt-2">
             Digite seu e-mail e enviaremos um link para redefinir sua senha.
           </p>
-        </div>
-        <div className="grid gap-3">
+        </motion.div>
+        <motion.div
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.4, delay: 0.25 }}
+          className="grid gap-3"
+        >
           <div>
             <label className="text-xs text-muted-foreground font-medium">E-mail</label>
             <input
@@ -45,9 +61,10 @@ export default function ForgotPasswordPage() {
             />
           </div>
           {msg && (
-            <div className={`${success ? "bg-primary/10 border-primary/20 text-primary" : "bg-destructive/10 border-destructive/20 text-destructive"} border px-4 py-3 rounded-xl text-sm`}>
+            <motion.div initial={{ opacity: 0, y: -5 }} animate={{ opacity: 1, y: 0 }}
+              className={`${success ? "bg-primary/10 border-primary/20 text-primary" : "bg-destructive/10 border-destructive/20 text-destructive"} border px-4 py-3 rounded-xl text-sm`}>
               {msg}
-            </div>
+            </motion.div>
           )}
           <Button onClick={submit} disabled={loading || success}>
             {loading ? "⟳ Enviando..." : "Enviar link de recuperação"}
@@ -58,8 +75,8 @@ export default function ForgotPasswordPage() {
               Entrar
             </span>
           </div>
-        </div>
-      </div>
+        </motion.div>
+      </motion.div>
     </div>
   );
 }
