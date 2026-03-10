@@ -84,6 +84,64 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
       )
       .subscribe();
 
+    // Listen to payout status changes
+    const payoutChannel = supabase
+      .channel('payout-notifications')
+      .on(
+        'postgres_changes',
+        {
+          event: 'UPDATE',
+          schema: 'public',
+          table: 'commission_payouts',
+        },
+        async (payload) => {
+          const newStatus = payload.new?.status;
+          const oldStatus = payload.old?.status;
+          if (newStatus === oldStatus) return;
+          // Check if this payout belongs to the current user's affiliate
+          const { data: aff } = await supabase.from("affiliates").select("user_id").eq("id", payload.new.affiliate_id).maybeSingle();
+          if (aff?.user_id !== user.id) return;
+          
+          if (newStatus === "paid") {
+            addNotification({
+              title: "💸 Saque aprovado!",
+              message: `Seu saque de R$ ${Number(payload.new.amount).toFixed(2)} foi aprovado e enviado para seu PIX.`,
+              type: "success",
+            });
+          } else if (newStatus === "rejected") {
+            addNotification({
+              title: "❌ Saque recusado",
+              message: `Seu saque de R$ ${Number(payload.new.amount).toFixed(2)} foi recusado pelo administrador.`,
+              type: "error",
+            });
+          }
+        }
+      )
+      .subscribe();
+
+    // Listen to new payout requests (for admins)
+    const payoutRequestChannel = supabase
+      .channel('payout-request-notifications')
+      .on(
+        'postgres_changes',
+        {
+          event: 'INSERT',
+          schema: 'public',
+          table: 'commission_payouts',
+        },
+        async (payload) => {
+          // Check if current user is admin
+          const { data: role } = await supabase.from("user_roles").select("role").eq("user_id", user.id).eq("role", "admin").maybeSingle();
+          if (!role) return;
+          addNotification({
+            title: "💰 Novo saque solicitado!",
+            message: `Um afiliado solicitou saque de R$ ${Number(payload.new.amount).toFixed(2)}.`,
+            type: "warning",
+          });
+        }
+      )
+      .subscribe();
+
     // Listen to new campaigns
     const campaignChannel = supabase
       .channel('campaign-notifications')
@@ -109,6 +167,8 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
 
     return () => {
       supabase.removeChannel(channel);
+      supabase.removeChannel(payoutChannel);
+      supabase.removeChannel(payoutRequestChannel);
       supabase.removeChannel(campaignChannel);
     };
   }, [user, addNotification]);
