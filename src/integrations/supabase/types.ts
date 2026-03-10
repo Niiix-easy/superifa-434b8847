@@ -14,6 +14,45 @@ export type Database = {
   }
   public: {
     Tables: {
+      affiliates: {
+        Row: {
+          code: string
+          created_at: string
+          id: string
+          is_active: boolean
+          pending_payout: number
+          pix_key: string
+          total_clicks: number
+          total_commission: number
+          total_sales: number
+          user_id: string
+        }
+        Insert: {
+          code: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          pending_payout?: number
+          pix_key: string
+          total_clicks?: number
+          total_commission?: number
+          total_sales?: number
+          user_id: string
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          pending_payout?: number
+          pix_key?: string
+          total_clicks?: number
+          total_commission?: number
+          total_sales?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
       announcements: {
         Row: {
           body: string

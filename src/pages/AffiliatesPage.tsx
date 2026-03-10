@@ -1,16 +1,22 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { formatCurrency } from "@/lib/mockData";
 import { Button } from "@/components/ui/button";
 import { Link } from "react-router-dom";
+import { supabase } from "@/integrations/supabase/client";
+import { useToast } from "@/hooks/use-toast";
+import { useSEO } from "@/hooks/useSEO";
 
 export default function AffiliatesPage() {
+  useSEO({ title: "Afiliados", description: "Programa de afiliados SuperIfa. Indique, venda e receba comissão no PIX." });
   const { user } = useAuth();
+  const { toast } = useToast();
   const [activeTab, setActiveTab] = useState<"info" | "register" | "dashboard">("info");
   const [affiliateCode, setAffiliateCode] = useState("");
   const [pixKey, setPixKey] = useState("");
-  const [registered, setRegistered] = useState(false);
-  const [myCode, setMyCode] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [affiliate, setAffiliate] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
   const [copiedLink, setCopiedLink] = useState(false);
 
   const tiers = [
@@ -20,20 +26,55 @@ export default function AffiliatesPage() {
     { min: 100, max: null, percent: 10, label: "100+ vendas" },
   ];
 
-  const mockStats = { totalSales: 37, totalComission: 148.50, pendingPayout: 48.50, clicks: 214 };
+  // Load existing affiliate data
+  useEffect(() => {
+    async function load() {
+      if (!user) { setLoading(false); return; }
+      const { data } = await supabase
+        .from("affiliates")
+        .select("*")
+        .eq("user_id", user.id)
+        .maybeSingle();
+      if (data) {
+        setAffiliate(data);
+        setActiveTab("dashboard");
+      }
+      setLoading(false);
+    }
+    load();
+  }, [user]);
 
-  function register() {
-    if (!affiliateCode.trim() || affiliateCode.length < 3 || !pixKey.trim()) return;
-    setMyCode(affiliateCode.toUpperCase().replace(/[^A-Z0-9]/g, ""));
-    setRegistered(true);
+  async function register() {
+    if (!user || !affiliateCode.trim() || affiliateCode.length < 3 || !pixKey.trim()) return;
+    setSaving(true);
+    const code = affiliateCode.toUpperCase().replace(/[^A-Z0-9]/g, "");
+    const { data, error } = await supabase
+      .from("affiliates")
+      .insert({ user_id: user.id, code, pix_key: pixKey })
+      .select()
+      .single();
+    setSaving(false);
+    if (error) {
+      toast({
+        title: "Erro",
+        description: error.message.includes("unique") ? "Este código já está em uso. Escolha outro." : error.message,
+        variant: "destructive",
+      });
+      return;
+    }
+    setAffiliate(data);
     setActiveTab("dashboard");
+    toast({ title: "🎉 Cadastro realizado!", description: `Seu código de afiliado é ${code}` });
   }
 
   function copyLink() {
-    navigator.clipboard.writeText(`https://superifa.lovable.app/campanhas?ref=${myCode || "SEUCODIGO"}`).catch(() => {});
+    const code = affiliate?.code || "SEUCODIGO";
+    navigator.clipboard.writeText(`https://superifa.lovable.app/campanhas?ref=${code}`).catch(() => {});
     setCopiedLink(true);
     setTimeout(() => setCopiedLink(false), 2000);
   }
+
+  if (loading) return <div className="text-center py-16 text-muted-foreground">Carregando...</div>;
 
   return (
     <div className="fade-in">
@@ -46,7 +87,7 @@ export default function AffiliatesPage() {
         {[
           { id: "info" as const, label: "ℹ️ Como funciona" },
           { id: "register" as const, label: "📝 Cadastro" },
-          ...((registered || myCode) ? [{ id: "dashboard" as const, label: "📊 Meu painel" }] : []),
+          ...(affiliate ? [{ id: "dashboard" as const, label: "📊 Meu painel" }] : []),
         ].map(t => (
           <button key={t.id} onClick={() => setActiveTab(t.id)}
             className={`flex-1 py-2 px-3 rounded-lg font-['Syne'] font-semibold text-xs text-center transition-all ${activeTab === t.id ? "bg-secondary text-foreground border border-border" : "text-muted-foreground"}`}>
@@ -112,35 +153,44 @@ export default function AffiliatesPage() {
                 Para se cadastrar, <Link to="/login" className="font-bold underline">faça login</Link> ou <Link to="/register" className="font-bold underline">crie uma conta</Link>.
               </div>
             )}
-            <div className="grid gap-3">
-              <div>
-                <label className="text-xs text-muted-foreground font-medium">Seu código de afiliado</label>
-                <input value={affiliateCode} onChange={e => setAffiliateCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""))}
-                  placeholder="ex: JOAO10" maxLength={20}
-                  className="w-full mt-1 px-3 py-2.5 rounded-xl border border-border bg-secondary text-foreground text-sm outline-none focus:border-primary" />
+            {affiliate ? (
+              <div className="bg-[hsla(160,74%,41%,0.1)] border border-[hsla(160,74%,41%,0.2)] text-[hsl(var(--green))] px-4 py-3 rounded-xl text-sm">
+                ✅ Você já é afiliado! Código: <strong>{affiliate.code}</strong>
+                <Button size="sm" variant="secondary" className="mt-2 w-full" onClick={() => setActiveTab("dashboard")}>Ver meu painel</Button>
               </div>
-              <div>
-                <label className="text-xs text-muted-foreground font-medium">Chave PIX para comissões</label>
-                <input value={pixKey} onChange={e => setPixKey(e.target.value)} placeholder="Sua chave PIX"
-                  className="w-full mt-1 px-3 py-2.5 rounded-xl border border-border bg-secondary text-foreground text-sm outline-none focus:border-primary" />
+            ) : (
+              <div className="grid gap-3">
+                <div>
+                  <label className="text-xs text-muted-foreground font-medium">Seu código de afiliado</label>
+                  <input value={affiliateCode} onChange={e => setAffiliateCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""))}
+                    placeholder="ex: JOAO10" maxLength={20} disabled={!user}
+                    className="w-full mt-1 px-3 py-2.5 rounded-xl border border-border bg-secondary text-foreground text-sm outline-none focus:border-primary disabled:opacity-50" />
+                </div>
+                <div>
+                  <label className="text-xs text-muted-foreground font-medium">Chave PIX para comissões</label>
+                  <input value={pixKey} onChange={e => setPixKey(e.target.value)} placeholder="Sua chave PIX" disabled={!user}
+                    className="w-full mt-1 px-3 py-2.5 rounded-xl border border-border bg-secondary text-foreground text-sm outline-none focus:border-primary disabled:opacity-50" />
+                </div>
+                <Button onClick={register} disabled={!user || affiliateCode.length < 3 || !pixKey.trim() || saving}>
+                  {saving ? "⟳ Salvando..." : "✅ Cadastrar como afiliado"}
+                </Button>
               </div>
-              <Button onClick={register} disabled={affiliateCode.length < 3 || !pixKey.trim()}>✅ Cadastrar como afiliado</Button>
-            </div>
+            )}
           </div>
         </div>
       )}
 
-      {activeTab === "dashboard" && myCode && (
+      {activeTab === "dashboard" && affiliate && (
         <div className="grid gap-4 fade-in">
           <div className="bg-[hsla(160,74%,41%,0.1)] border border-[hsla(160,74%,41%,0.2)] text-[hsl(var(--green))] px-4 py-3 rounded-xl text-sm">
-            🎉 Código: <strong>{myCode}</strong>
+            🎉 Código: <strong>{affiliate.code}</strong>
           </div>
 
           <div className="p-4 bg-secondary rounded-2xl border border-border">
             <div className="text-xs text-muted-foreground mb-1.5">🔗 Seu link de afiliado</div>
             <div className="flex gap-2.5 items-center">
               <div className="flex-1 font-mono text-xs p-2 bg-card rounded-lg border border-border break-all">
-                https://superifa.lovable.app/campanhas?ref={myCode}
+                https://superifa.lovable.app/campanhas?ref={affiliate.code}
               </div>
               <Button variant="secondary" size="sm" onClick={copyLink}>{copiedLink ? "✅ Copiado!" : "📋 Copiar"}</Button>
             </div>
@@ -148,10 +198,10 @@ export default function AffiliatesPage() {
 
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
             {[
-              { label: "Vendas totais", value: mockStats.totalSales, icon: "🛒", color: "text-primary" },
-              { label: "Comissão total", value: formatCurrency(mockStats.totalComission), icon: "💰", color: "text-[hsl(var(--green))]" },
-              { label: "Aguardando saque", value: formatCurrency(mockStats.pendingPayout), icon: "⏳", color: "text-[hsl(var(--gold))]" },
-              { label: "Cliques no link", value: mockStats.clicks, icon: "👆", color: "text-muted-foreground" },
+              { label: "Vendas totais", value: affiliate.total_sales, icon: "🛒", color: "text-primary" },
+              { label: "Comissão total", value: formatCurrency(Number(affiliate.total_commission)), icon: "💰", color: "text-[hsl(var(--green))]" },
+              { label: "Aguardando saque", value: formatCurrency(Number(affiliate.pending_payout)), icon: "⏳", color: "text-[hsl(var(--gold))]" },
+              { label: "Cliques no link", value: affiliate.total_clicks, icon: "👆", color: "text-muted-foreground" },
             ].map((s, i) => (
               <div key={i} className="bg-card border border-border rounded-2xl p-4">
                 <div className="flex items-baseline gap-2">
