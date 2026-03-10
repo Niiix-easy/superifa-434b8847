@@ -81,8 +81,10 @@ export default function AdminPage() {
         {section === "dashboard" && <AdminDashboard />}
         {section === "campaigns" && <AdminCampaigns />}
         {section === "orders" && <AdminOrders />}
+        {section === "winners" && <AdminWinners />}
         {section === "announcements" && <AdminAnnouncements />}
         {section === "coupons" && <AdminCoupons />}
+        {section === "grampos" && <AdminGrampos />}
         {section === "pix" && <AdminPix />}
       </div>
     </div>
