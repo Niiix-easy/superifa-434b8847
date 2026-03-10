@@ -21,7 +21,12 @@ export default function CampaignsPage() {
   const { isAdmin } = useAuth();
   const queryClient = useQueryClient();
   const { toast } = useToast();
-  const activeCampaigns = campaigns?.filter(c => c.status === "active") || [];
+  const [filter, setFilter] = useState<"all" | "active" | "draft" | "closed">("all");
+
+  const filtered = (campaigns || []).filter(c => {
+    if (filter === "all") return true;
+    return c.status === filter;
+  });
 
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState(emptyForm);
@@ -168,7 +173,7 @@ export default function CampaignsPage() {
 
   return (
     <div className="fade-in">
-      <div className="flex items-center justify-between mb-6">
+      <div className="flex items-center justify-between mb-4">
         <div>
           <h1 className="font-['Syne'] font-extrabold text-xl">🎯 Campanhas</h1>
           <p className="text-sm text-muted-foreground mt-1">Escolha uma campanha e participe</p>
@@ -180,36 +185,65 @@ export default function CampaignsPage() {
         )}
       </div>
 
+      {/* Filtros */}
+      <div className="flex gap-1 p-1 bg-secondary rounded-xl border border-border mb-4 flex-wrap">
+        {([
+          { key: "all", label: "Todas" },
+          { key: "active", label: "Ativas" },
+          { key: "draft", label: "Rascunhos" },
+          { key: "closed", label: "Encerradas" },
+        ] as const).map(f => (
+          <button key={f.key} onClick={() => setFilter(f.key)}
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${filter === f.key ? "bg-card text-foreground border border-border" : "text-muted-foreground"}`}>
+            {f.label} ({(campaigns || []).filter(c => f.key === "all" ? true : c.status === f.key).length})
+          </button>
+        ))}
+      </div>
+
       {isLoading ? (
         <div className="text-center py-8 text-muted-foreground">Carregando campanhas...</div>
+      ) : filtered.length === 0 ? (
+        <div className="text-center py-8 text-muted-foreground text-sm">Nenhuma campanha encontrada</div>
       ) : (
         <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {activeCampaigns.map((c, i) => (
-            <Link to={`/campanha/${c.slug}`} key={c.id} className="block group">
-              <div
-                className="bg-card border border-border rounded-2xl overflow-hidden hover:border-primary/50 hover:shadow-[0_0_40px_hsla(255,58%,65%,0.15)] transition-all duration-200 hover:-translate-y-0.5 fade-in"
-                style={{ animationDelay: `${i * 0.06}s` }}
-              >
-                <div className="h-[120px] bg-gradient-to-br from-secondary to-card flex items-center justify-center text-5xl relative overflow-hidden">
-                  <span>🎯</span>
-                  <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-background/80" />
-                </div>
-                <div className="p-4">
-                  <h3 className="font-['Syne'] font-extrabold text-[15px] mb-1 group-hover:text-primary transition-colors">{c.title}</h3>
-                  <p className="text-xs text-muted-foreground line-clamp-2 mb-3 leading-relaxed">{c.description}</p>
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <span className="text-xs text-muted-foreground">A partir de</span>
-                      <div className="font-['Syne'] font-extrabold text-primary text-lg">{formatCurrency(c.price_per_ticket)}</div>
+          {filtered.map((c, i) => {
+            const statusConfig = c.status === "active"
+              ? { badge: "● Ativa", cls: "bg-[hsla(160,74%,41%,0.15)] text-[hsl(var(--green))] border-[hsla(160,74%,41%,0.25)]" }
+              : c.status === "draft"
+              ? { badge: "◌ Rascunho", cls: "bg-[hsla(38,92%,50%,0.15)] text-[hsl(var(--gold))] border-[hsla(38,92%,50%,0.25)]" }
+              : { badge: "✕ Encerrada", cls: "bg-destructive/15 text-destructive border-destructive/25" };
+
+            return (
+              <Link to={`/campanha/${c.slug}`} key={c.id} className="block group">
+                <div
+                  className="bg-card border border-border rounded-2xl overflow-hidden hover:border-primary/50 hover:shadow-[0_0_40px_hsla(255,58%,65%,0.15)] transition-all duration-200 hover:-translate-y-0.5 fade-in"
+                  style={{ animationDelay: `${i * 0.06}s` }}
+                >
+                  <div className="h-[120px] bg-gradient-to-br from-secondary to-card flex items-center justify-center text-5xl relative overflow-hidden">
+                    {c.cover_url ? (
+                      <img src={c.cover_url.split(",")[0].trim()} alt={c.title} className="w-full h-full object-cover" />
+                    ) : (
+                      <span>🎯</span>
+                    )}
+                    <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-background/80" />
+                  </div>
+                  <div className="p-4">
+                    <h3 className="font-['Syne'] font-extrabold text-[15px] mb-1 group-hover:text-primary transition-colors">{c.title}</h3>
+                    <p className="text-xs text-muted-foreground line-clamp-2 mb-3 leading-relaxed">{c.description}</p>
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <span className="text-xs text-muted-foreground">A partir de</span>
+                        <div className="font-['Syne'] font-extrabold text-primary text-lg">{formatCurrency(c.price_per_ticket)}</div>
+                      </div>
+                      <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${statusConfig.cls}`}>
+                        {statusConfig.badge}
+                      </span>
                     </div>
-                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[hsla(160,74%,41%,0.15)] text-[hsl(var(--green))] border border-[hsla(160,74%,41%,0.25)]">
-                      ● Ativa
-                    </span>
                   </div>
                 </div>
-              </div>
-            </Link>
-          ))}
+              </Link>
+            );
+          })}
         </div>
       )}
     </div>
