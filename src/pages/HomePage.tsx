@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import { useCampaigns, useWinners } from "@/hooks/useSupabaseQuery";
 import { formatCurrency } from "@/lib/mockData";
 import { Button } from "@/components/ui/button";
-import { motion } from "framer-motion";
+import { motion, type Variants } from "framer-motion";
 
 export default function HomePage() {
   const { data: campaigns, isLoading: loadingCampaigns } = useCampaigns();
@@ -17,13 +17,13 @@ export default function HomePage() {
     { value: "100%", label: "Sorteios justos", icon: "✅" },
   ];
 
-  const containerVariants = {
+  const containerVariants: Variants = {
     hidden: { opacity: 0 },
     visible: { opacity: 1, transition: { staggerChildren: 0.08 } },
   };
-  const itemVariants = {
+  const itemVariants: Variants = {
     hidden: { opacity: 0, y: 20 },
-    visible: { opacity: 1, y: 0, transition: { duration: 0.5, ease: "easeOut" } },
+    visible: { opacity: 1, y: 0, transition: { duration: 0.5, ease: [0.25, 0.46, 0.45, 0.94] } },
   };
 
   return (
@@ -77,55 +77,70 @@ export default function HomePage() {
       </div>
 
       {/* Active campaigns */}
-      <div className="flex items-center justify-between mb-5">
+      <motion.div variants={itemVariants} className="flex items-center justify-between mb-5">
         <div>
           <h2 className="font-['Syne'] font-extrabold text-xl">🎯 Campanhas Ativas</h2>
           <p className="text-sm text-muted-foreground mt-0.5">Escolha uma campanha e participe agora</p>
         </div>
         <Link to="/campanhas"><Button variant="secondary" size="sm">Ver todas</Button></Link>
-      </div>
+      </motion.div>
 
       {loadingCampaigns ? (
         <div className="text-center py-8 text-muted-foreground">Carregando campanhas...</div>
       ) : (
         <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4 mb-10">
-          {activeCampaigns.map(c => (
-            <Link to={`/campanha/${c.slug}`} key={c.id} className="block group">
-              <div className="bg-card border border-border rounded-2xl overflow-hidden hover:border-primary/50 hover:shadow-[0_0_40px_hsla(255,58%,65%,0.15)] transition-all duration-200 hover:-translate-y-0.5">
-                <div className="h-[120px] bg-gradient-to-br from-secondary to-card flex items-center justify-center text-5xl relative overflow-hidden">
-                  <span>🎯</span>
-                  <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-background/80" />
-                </div>
-                <div className="p-4">
-                  <h3 className="font-['Syne'] font-extrabold text-[15px] mb-1 group-hover:text-primary transition-colors">{c.title}</h3>
-                  <p className="text-xs text-muted-foreground line-clamp-2 mb-3">{c.description}</p>
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <span className="text-xs text-muted-foreground">A partir de</span>
-                      <div className="font-['Syne'] font-extrabold text-primary">{formatCurrency(c.price_per_ticket)}</div>
+          {activeCampaigns.map((c, i) => (
+            <motion.div
+              key={c.id}
+              initial={{ opacity: 0, y: 25 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.45, delay: i * 0.08, ease: [0.25, 0.46, 0.45, 0.94] }}
+              whileHover={{ y: -6, scale: 1.02 }}
+            >
+              <Link to={`/campanha/${c.slug}`} className="block group">
+                <div className="bg-card border border-border rounded-2xl overflow-hidden hover:border-primary/50 hover:shadow-[0_0_40px_hsla(255,58%,65%,0.15)] transition-colors duration-200">
+                  <div className="h-[120px] bg-gradient-to-br from-secondary to-card flex items-center justify-center text-5xl relative overflow-hidden">
+                    <span>🎯</span>
+                    <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-background/80" />
+                  </div>
+                  <div className="p-4">
+                    <h3 className="font-['Syne'] font-extrabold text-[15px] mb-1 group-hover:text-primary transition-colors">{c.title}</h3>
+                    <p className="text-xs text-muted-foreground line-clamp-2 mb-3">{c.description}</p>
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <span className="text-xs text-muted-foreground">A partir de</span>
+                        <div className="font-['Syne'] font-extrabold text-primary">{formatCurrency(c.price_per_ticket)}</div>
+                      </div>
+                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[hsla(160,74%,41%,0.15)] text-[hsl(var(--green))] border border-[hsla(160,74%,41%,0.25)]">
+                        ● Ativa
+                      </span>
                     </div>
-                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[hsla(160,74%,41%,0.15)] text-[hsl(var(--green))] border border-[hsla(160,74%,41%,0.25)]">
-                      ● Ativa
-                    </span>
                   </div>
                 </div>
-              </div>
-            </Link>
+              </Link>
+            </motion.div>
           ))}
         </div>
       )}
 
       {/* Winners */}
-      <div className="mb-5">
+      <motion.div variants={itemVariants} className="mb-5">
         <h2 className="font-['Syne'] font-extrabold text-xl mb-1">🏆 Últimos Ganhadores</h2>
         <p className="text-sm text-muted-foreground">Veja quem já ganhou na SuperIfa</p>
-      </div>
+      </motion.div>
       {loadingWinners ? (
         <div className="text-center py-8 text-muted-foreground">Carregando...</div>
       ) : (
         <div className="grid gap-3 mb-10">
           {(winners || []).slice(0, 3).map((w, i) => (
-            <div key={w.id} className="bg-card border border-border rounded-2xl p-4 flex gap-4 items-center fade-in" style={{ animationDelay: `${i * 0.06}s` }}>
+            <motion.div
+              key={w.id}
+              initial={{ opacity: 0, x: -20 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ duration: 0.4, delay: i * 0.1 }}
+              whileHover={{ x: 4 }}
+              className="bg-card border border-border rounded-2xl p-4 flex gap-4 items-center"
+            >
               <span className="text-4xl">🏆</span>
               <div className="flex-1">
                 <div className="font-['Syne'] font-bold text-[15px]">{w.name}</div>
@@ -137,7 +152,7 @@ export default function HomePage() {
                 </span>
                 <div className="text-[11px] text-muted-foreground mt-1">{w.date}</div>
               </div>
-            </div>
+            </motion.div>
           ))}
         </div>
       )}
