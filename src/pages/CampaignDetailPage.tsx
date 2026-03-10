@@ -155,7 +155,14 @@ function CheckoutSection({ campaign, user }: { campaign: any; user: any }) {
     setLoading(false);
     if (error) {
       setMsg({ type: "error", text: error.message });
+      toast({ title: "Erro no pedido", description: error.message, variant: "destructive" });
       return;
+    }
+    
+    // Increment coupon usage if matched
+    if (matchedCoupon) {
+      await supabase.from("coupons").update({ current_uses: matchedCoupon.current_uses + 1 }).eq("id", matchedCoupon.id);
+      queryClient.invalidateQueries({ queryKey: ["coupons"] });
     }
     
     const txid = `TX${data.id.slice(0, 12).toUpperCase()}`;
@@ -167,6 +174,7 @@ function CheckoutSection({ campaign, user }: { campaign: any; user: any }) {
     });
     setOrderStatus("pending");
     setMsg({ type: "success", text: "Pedido criado! Realize o pagamento via PIX." });
+    toast({ title: "🎫 Pedido criado!", description: "Realize o pagamento via PIX para confirmar seus números." });
     queryClient.invalidateQueries({ queryKey: ["orders"] });
   }
 
