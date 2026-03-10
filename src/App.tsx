@@ -48,7 +48,7 @@ function AdminLayout({ children }: { children: React.ReactNode }) {
   );
 }
 
-const App = () => (
+const App = forwardRef<HTMLDivElement>((_props, _ref) => (
   <QueryClientProvider client={queryClient}>
     <AuthProvider>
       <TooltipProvider>
@@ -77,6 +77,8 @@ const App = () => (
       </TooltipProvider>
     </AuthProvider>
   </QueryClientProvider>
-);
+));
+
+App.displayName = "App";
 
 export default App;
