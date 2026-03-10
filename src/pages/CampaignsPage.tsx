@@ -33,7 +33,7 @@ export default function CampaignsPage() {
     const tracked = sessionStorage.getItem(`ref_tracked_${ref}`);
     if (tracked) return;
     sessionStorage.setItem(`ref_tracked_${ref}`, "1");
-    supabase.rpc("increment_affiliate_clicks", { affiliate_code: ref }).then(() => {});
+    supabase.rpc("increment_affiliate_clicks" as any, { affiliate_code: ref }).then(() => {});
   }, [searchParams]);
 
   const filtered = (campaigns || []).filter(c => {
