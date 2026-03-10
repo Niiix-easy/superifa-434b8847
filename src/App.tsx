@@ -1,3 +1,4 @@
+import { forwardRef } from "react";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -22,7 +23,7 @@ import SupportPage from "./pages/SupportPage";
 import TermsPage from "./pages/TermsPage";
 import AdminPage from "./pages/AdminPage";
 import NotFound from "./pages/NotFound";
-import { useAuth } from "@/context/AuthContext";
+
 
 const queryClient = new QueryClient();
 
@@ -47,7 +48,7 @@ function AdminLayout({ children }: { children: React.ReactNode }) {
   );
 }
 
-const App = () => (
+const App = forwardRef<HTMLDivElement>((_props, _ref) => (
   <QueryClientProvider client={queryClient}>
     <AuthProvider>
       <TooltipProvider>
@@ -76,6 +77,8 @@ const App = () => (
       </TooltipProvider>
     </AuthProvider>
   </QueryClientProvider>
-);
+));
+
+App.displayName = "App";
 
 export default App;
