@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
 import { useCampaigns, usePixAccounts, useAllOrders, useAnnouncements, useCoupons, useWinners, useNumberReservations, useOrdersByCampaign } from "@/hooks/useSupabaseQuery";
@@ -26,7 +26,16 @@ export default function AdminPage() {
   const { user, profile, isAdmin, isReady, logout } = useAuth();
   const navigate = useNavigate();
   const [section, setSection] = useState("dashboard");
+  const [autoOpenCreate, setAutoOpenCreate] = useState(false);
 
+  useEffect(() => {
+    function handler() {
+      setSection("campaigns");
+      setAutoOpenCreate(true);
+    }
+    window.addEventListener("admin-open-create-campaign", handler);
+    return () => window.removeEventListener("admin-open-create-campaign", handler);
+  }, []);
   if (!isReady) return <div className="text-center py-16 text-muted-foreground">Carregando...</div>;
 
   if (!user || !isAdmin) {
@@ -80,7 +89,7 @@ export default function AdminPage() {
 
       <div className="flex-1 p-6 overflow-auto pb-20 md:pb-6">
         {section === "dashboard" && <AdminDashboard />}
-        {section === "campaigns" && <AdminCampaigns />}
+        {section === "campaigns" && <AdminCampaigns autoOpen={autoOpenCreate} onAutoOpened={() => setAutoOpenCreate(false)} />}
         {section === "orders" && <AdminOrders />}
         {section === "winners" && <AdminWinners />}
         {section === "announcements" && <AdminAnnouncements />}
@@ -112,7 +121,12 @@ function AdminDashboard() {
 
   return (
     <div className="fade-in">
-      <h1 className="font-['Syne'] font-extrabold text-xl mb-5">📊 Dashboard</h1>
+      <div className="flex items-center justify-between mb-5">
+        <h1 className="font-['Syne'] font-extrabold text-xl">📊 Dashboard</h1>
+        <Button onClick={() => window.dispatchEvent(new CustomEvent('admin-open-create-campaign'))} size="sm" className="gap-1.5">
+          ➕ Nova Campanha
+        </Button>
+      </div>
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
         {stats.map((s, i) => (
           <div key={i} className="bg-card border border-border rounded-2xl p-4">
@@ -521,13 +535,22 @@ function AdminCoupons() {
 }
 
 // ─── CAMPAIGN CRUD ────────────────────────────────────────────────────────
-function AdminCampaigns() {
+function AdminCampaigns({ autoOpen, onAutoOpened }: { autoOpen?: boolean; onAutoOpened?: () => void }) {
   const { data: campaigns, isLoading } = useCampaigns();
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const [editing, setEditing] = useState<any>(null);
   const [showForm, setShowForm] = useState(false);
   const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    if (autoOpen && !showForm) {
+      setForm(emptyForm);
+      setEditing(null);
+      setShowForm(true);
+      onAutoOpened?.();
+    }
+  }, [autoOpen]);
 
   const emptyForm = {
     title: "", slug: "", description: "", status: "active",
