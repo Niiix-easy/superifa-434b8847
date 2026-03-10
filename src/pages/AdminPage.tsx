@@ -13,8 +13,10 @@ const ADMIN_NAV = [
   { group: "Gestão" },
   { id: "campaigns", label: "Campanhas", icon: "🎯" },
   { id: "orders", label: "Pedidos", icon: "🛒" },
+  { id: "winners", label: "Ganhadores", icon: "🏆" },
   { id: "announcements", label: "Comunicados", icon: "📢" },
   { id: "coupons", label: "Cupons", icon: "🏷️" },
+  { id: "grampos", label: "Grampos", icon: "📌" },
   { group: "Configurações" },
   { id: "pix", label: "Contas PIX", icon: "💚" },
 ];
