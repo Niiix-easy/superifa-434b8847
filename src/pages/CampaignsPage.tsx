@@ -1,0 +1,42 @@
+import { Link } from "react-router-dom";
+import { MOCK_CAMPAIGNS, formatCurrency } from "@/lib/mockData";
+
+export default function CampaignsPage() {
+  return (
+    <div className="fade-in">
+      <div className="mb-6">
+        <h1 className="font-['Syne'] font-extrabold text-xl">🎯 Campanhas</h1>
+        <p className="text-sm text-muted-foreground mt-1">Escolha uma campanha e participe</p>
+      </div>
+
+      <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+        {MOCK_CAMPAIGNS.filter(c => c.status === "active").map((c, i) => (
+          <Link to={`/campanha/${c.slug}`} key={c.id} className="block group">
+            <div
+              className="bg-card border border-border rounded-2xl overflow-hidden hover:border-primary/50 hover:shadow-[0_0_40px_hsla(255,58%,65%,0.15)] transition-all duration-200 hover:-translate-y-0.5 fade-in"
+              style={{ animationDelay: `${i * 0.06}s` }}
+            >
+              <div className="h-[120px] bg-gradient-to-br from-secondary to-card flex items-center justify-center text-5xl relative overflow-hidden">
+                <span>🎯</span>
+                <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-background/80" />
+              </div>
+              <div className="p-4">
+                <h3 className="font-['Syne'] font-extrabold text-[15px] mb-1 group-hover:text-primary transition-colors">{c.title}</h3>
+                <p className="text-xs text-muted-foreground line-clamp-2 mb-3 leading-relaxed">{c.description}</p>
+                <div className="flex items-center justify-between">
+                  <div>
+                    <span className="text-xs text-muted-foreground">A partir de</span>
+                    <div className="font-['Syne'] font-extrabold text-primary text-lg">{formatCurrency(c.price_per_ticket)}</div>
+                  </div>
+                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[hsla(160,74%,41%,0.15)] text-[hsl(var(--green))] border border-[hsla(160,74%,41%,0.25)]">
+                    ● Ativa
+                  </span>
+                </div>
+              </div>
+            </div>
+          </Link>
+        ))}
+      </div>
+    </div>
+  );
+}
