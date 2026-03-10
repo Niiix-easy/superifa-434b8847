@@ -98,36 +98,65 @@ export default function CampaignDetailPage() {
 
 // ─── BANNER WITH CAROUSEL ────────────────────────────────────────────────
 function CampaignBanner({ campaign }: { campaign: any }) {
-  // Support multiple images via comma-separated cover_url
-  const images: string[] = campaign.cover_url
+  const mediaItems: string[] = campaign.cover_url
     ? campaign.cover_url.split(",").map((u: string) => u.trim()).filter(Boolean)
     : [];
   const [current, setCurrent] = useState(0);
-  const hasImages = images.length > 0;
-  const total = Math.max(images.length, 1);
+  const hasMedia = mediaItems.length > 0;
+  const total = Math.max(mediaItems.length, 1);
 
   const prev = () => setCurrent(c => (c - 1 + total) % total);
   const next = () => setCurrent(c => (c + 1) % total);
 
-  // Auto-advance every 5s
+  function getYoutubeId(url: string): string | null {
+    const match = url.match(/(?:youtube\.com\/(?:watch\?v=|embed\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
+    return match ? match[1] : null;
+  }
+
+  // Auto-advance every 5s (only for non-video items)
   useEffect(() => {
-    if (images.length <= 1) return;
+    if (mediaItems.length <= 1) return;
+    const currentUrl = mediaItems[current];
+    const isVideo = currentUrl && (currentUrl.includes("youtube.com") || currentUrl.includes("youtu.be"));
+    if (isVideo) return; // Don't auto-advance on videos
     const timer = setInterval(next, 5000);
     return () => clearInterval(timer);
-  }, [images.length]);
+  }, [mediaItems.length, current]);
 
   return (
     <div className="relative rounded-2xl overflow-hidden mb-3 group">
-      {hasImages ? (
+      {hasMedia ? (
         <div className="relative w-full h-[220px] md:h-[300px]">
-          {images.map((url, i) => (
-            <img
-              key={i}
-              src={url}
-              alt={`${campaign.title} ${i + 1}`}
-              className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-500 ${i === current ? "opacity-100" : "opacity-0"}`}
-            />
-          ))}
+          {mediaItems.map((url, i) => {
+            const ytId = getYoutubeId(url);
+            if (ytId) {
+              return (
+                <div key={i} className={`absolute inset-0 w-full h-full transition-opacity duration-500 ${i === current ? "opacity-100 z-10" : "opacity-0 z-0"}`}>
+                  {i === current ? (
+                    <iframe
+                      src={`https://www.youtube.com/embed/${ytId}?rel=0`}
+                      className="w-full h-full"
+                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                      allowFullScreen
+                      title={`Video ${i + 1}`}
+                    />
+                  ) : (
+                    <div className="w-full h-full bg-card flex items-center justify-center">
+                      <span className="text-4xl">▶️</span>
+                    </div>
+                  )}
+                </div>
+              );
+            }
+            return (
+              <img
+                key={i}
+                src={url}
+                alt={`${campaign.title} ${i + 1}`}
+                className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-500 ${i === current ? "opacity-100" : "opacity-0"}`}
+              />
+            );
+          })}
         </div>
       ) : (
         <div className="w-full h-[220px] md:h-[300px] flex items-center justify-center text-7xl"
@@ -137,25 +166,25 @@ function CampaignBanner({ campaign }: { campaign: any }) {
       )}
 
       {/* Carousel controls */}
-      {images.length > 1 && (
+      {mediaItems.length > 1 && (
         <>
           <button onClick={prev}
-            className="absolute left-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-background/60 backdrop-blur-sm flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity hover:bg-background/80">
+            className="absolute left-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-background/60 backdrop-blur-sm flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity hover:bg-background/80 z-20">
             <ChevronLeft className="w-4 h-4" />
           </button>
           <button onClick={next}
-            className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-background/60 backdrop-blur-sm flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity hover:bg-background/80">
+            className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-background/60 backdrop-blur-sm flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity hover:bg-background/80 z-20">
             <ChevronRight className="w-4 h-4" />
           </button>
 
           {/* Counter */}
-          <div className="absolute top-3 right-3 px-2.5 py-1 rounded-full bg-background/60 backdrop-blur-sm text-[11px] font-bold">
-            {current + 1}/{images.length}
+          <div className="absolute top-3 right-3 px-2.5 py-1 rounded-full bg-background/60 backdrop-blur-sm text-[11px] font-bold z-20">
+            {current + 1}/{mediaItems.length}
           </div>
 
           {/* Dots */}
-          <div className="absolute bottom-12 left-1/2 -translate-x-1/2 flex gap-1.5">
-            {images.map((_, i) => (
+          <div className="absolute bottom-12 left-1/2 -translate-x-1/2 flex gap-1.5 z-20">
+            {mediaItems.map((_, i) => (
               <button key={i} onClick={() => setCurrent(i)}
                 className={`w-2 h-2 rounded-full transition-all ${i === current ? "bg-primary w-5" : "bg-foreground/40"}`} />
             ))}
@@ -163,8 +192,8 @@ function CampaignBanner({ campaign }: { campaign: any }) {
         </>
       )}
 
-      <div className="absolute inset-0 bg-gradient-to-t from-background via-background/40 to-transparent pointer-events-none" />
-      <div className="absolute bottom-0 left-0 right-0 p-4">
+      <div className="absolute inset-0 bg-gradient-to-t from-background via-background/40 to-transparent pointer-events-none z-10" />
+      <div className="absolute bottom-0 left-0 right-0 p-4 z-20">
         <h1 className="font-['Syne'] font-extrabold text-xl md:text-2xl text-foreground drop-shadow-lg">
           {campaign.title}
         </h1>
