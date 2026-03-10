@@ -1,8 +1,10 @@
+import { Ticket } from "lucide-react";
+
 const Footer = () => {
   const links = {
-    Produto: ["Recursos", "Preços", "Integrações", "Changelog"],
-    Empresa: ["Sobre", "Blog", "Carreiras", "Contato"],
-    Legal: ["Privacidade", "Termos", "Cookies"],
+    Plataforma: ["Rifas ativas", "Como funciona", "Ganhadores", "Criar rifa"],
+    Suporte: ["FAQ", "Contato", "WhatsApp", "Regras"],
+    Legal: ["Privacidade", "Termos de uso", "Regulamento"],
   };
 
   return (
@@ -10,13 +12,16 @@ const Footer = () => {
       <div className="max-w-6xl mx-auto">
         <div className="grid grid-cols-2 md:grid-cols-4 gap-10">
           <div className="col-span-2 md:col-span-1">
-            <div className="text-2xl font-bold mb-4">
-              <span className="bg-clip-text text-transparent" style={{ backgroundImage: "var(--gradient-primary)" }}>
-                Brand
+            <div className="flex items-center gap-2 mb-4">
+              <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={{ backgroundImage: "var(--gradient-primary)" }}>
+                <Ticket className="w-4 h-4 text-primary-foreground" />
+              </div>
+              <span className="text-xl font-bold bg-clip-text text-transparent" style={{ backgroundImage: "var(--gradient-primary)" }}>
+                SuperIfa
               </span>
             </div>
             <p className="text-muted-foreground text-sm leading-relaxed">
-              Construa algo extraordinário com a plataforma mais completa do mercado.
+              A plataforma mais confiável para rifas online. Prêmios incríveis, sorteios transparentes.
             </p>
           </div>
           {Object.entries(links).map(([category, items]) => (
@@ -35,7 +40,7 @@ const Footer = () => {
           ))}
         </div>
         <div className="border-t border-border mt-12 pt-8 text-center text-sm text-muted-foreground">
-          © {new Date().getFullYear()} Brand. Todos os direitos reservados.
+          © {new Date().getFullYear()} SuperIfa. Todos os direitos reservados.
         </div>
       </div>
     </footer>
