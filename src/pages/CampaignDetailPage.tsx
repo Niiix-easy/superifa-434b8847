@@ -116,8 +116,14 @@ function CheckoutSection({ campaign, user }: { campaign: any; user: any }) {
     ? MOCK_WHEEL_PACKAGES.find(p => p.id === selectedWheelPkg)?.price || 0
     : currentQty * campaign.price_per_ticket;
 
-  const discount = coupon.toLowerCase() === "ganhe5" ? total * 0.05 : 0;
-  const bonusTickets = coupon.toLowerCase() === "ganhe5" ? Math.floor(currentQty * 0.05) : 0;
+  // Find matching coupon from database
+  const matchedCoupon = (coupons || []).find((c: any) => 
+    c.code.toLowerCase() === coupon.toLowerCase() && c.is_active && 
+    (!c.max_uses || c.current_uses < c.max_uses) &&
+    (!c.expires_at || new Date(c.expires_at) > new Date())
+  );
+  const discount = matchedCoupon ? total * (Number(matchedCoupon.discount_percent) / 100) : 0;
+  const bonusTickets = matchedCoupon ? Math.floor(currentQty * (Number(matchedCoupon.bonus_percent) / 100)) : 0;
   const finalTotal = total - discount;
 
   async function createOrder() {
