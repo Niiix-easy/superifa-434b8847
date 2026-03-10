@@ -2,8 +2,11 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
 import { useCampaigns, usePixAccounts } from "@/hooks/useSupabaseQuery";
-import { formatCurrency } from "@/lib/mockData";
+import { formatCurrency, formatDate } from "@/lib/mockData";
 import { Button } from "@/components/ui/button";
+import { supabase } from "@/integrations/supabase/client";
+import { useQueryClient } from "@tanstack/react-query";
+import { useToast } from "@/hooks/use-toast";
 
 const ADMIN_NAV = [
   { id: "dashboard", label: "Dashboard", icon: "📊" },
@@ -121,12 +124,192 @@ function AdminDashboard() {
   );
 }
 
+// ─── CAMPAIGN CRUD ────────────────────────────────────────────────────────
 function AdminCampaigns() {
-  const { data: campaigns } = useCampaigns();
+  const { data: campaigns, isLoading } = useCampaigns();
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+  const [editing, setEditing] = useState<any>(null);
+  const [showForm, setShowForm] = useState(false);
+  const [saving, setSaving] = useState(false);
+
+  const emptyForm = {
+    title: "", slug: "", description: "", status: "active",
+    price_per_ticket: 1, meta_numeros: 10000, close_mode: "MANUAL",
+    closes_at: "", apuracao_final: true, cover_url: "",
+  };
+
+  const [form, setForm] = useState(emptyForm);
+
+  function openCreate() {
+    setForm(emptyForm);
+    setEditing(null);
+    setShowForm(true);
+  }
+
+  function openEdit(c: any) {
+    setForm({
+      title: c.title, slug: c.slug, description: c.description || "",
+      status: c.status, price_per_ticket: c.price_per_ticket,
+      meta_numeros: c.meta_numeros, close_mode: c.close_mode,
+      closes_at: c.closes_at ? c.closes_at.slice(0, 16) : "",
+      apuracao_final: c.apuracao_final, cover_url: c.cover_url || "",
+    });
+    setEditing(c);
+    setShowForm(true);
+  }
+
+  async function handleSave() {
+    if (!form.title || !form.slug) {
+      toast({ title: "Erro", description: "Título e slug são obrigatórios.", variant: "destructive" });
+      return;
+    }
+    setSaving(true);
+    const payload = {
+      title: form.title,
+      slug: form.slug,
+      description: form.description || null,
+      status: form.status,
+      price_per_ticket: Number(form.price_per_ticket),
+      meta_numeros: Number(form.meta_numeros),
+      close_mode: form.close_mode,
+      closes_at: form.closes_at || null,
+      apuracao_final: form.apuracao_final,
+      cover_url: form.cover_url || null,
+    };
+
+    let error;
+    if (editing) {
+      ({ error } = await supabase.from("campaigns").update(payload).eq("id", editing.id));
+    } else {
+      ({ error } = await supabase.from("campaigns").insert(payload));
+    }
+
+    setSaving(false);
+    if (error) {
+      toast({ title: "Erro", description: error.message, variant: "destructive" });
+      return;
+    }
+    toast({ title: "Sucesso", description: editing ? "Campanha atualizada!" : "Campanha criada!" });
+    queryClient.invalidateQueries({ queryKey: ["campaigns"] });
+    setShowForm(false);
+    setEditing(null);
+  }
+
+  async function handleDelete(id: string) {
+    if (!confirm("Tem certeza que deseja excluir esta campanha?")) return;
+    const { error } = await supabase.from("campaigns").delete().eq("id", id);
+    if (error) {
+      toast({ title: "Erro", description: error.message, variant: "destructive" });
+      return;
+    }
+    toast({ title: "Campanha excluída" });
+    queryClient.invalidateQueries({ queryKey: ["campaigns"] });
+  }
+
+  function setField(key: string, value: any) {
+    setForm(prev => ({ ...prev, [key]: value }));
+  }
+
+  // Auto-generate slug from title
+  function handleTitleChange(title: string) {
+    setField("title", title);
+    if (!editing) {
+      const slug = title.toLowerCase()
+        .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
+      setField("slug", slug);
+    }
+  }
+
+  if (showForm) {
+    return (
+      <div className="fade-in max-w-[600px]">
+        <button onClick={() => setShowForm(false)} className="text-sm text-muted-foreground hover:text-foreground mb-4 flex items-center gap-1">
+          ← Voltar
+        </button>
+        <h1 className="font-['Syne'] font-extrabold text-xl mb-5">{editing ? "✏️ Editar Campanha" : "➕ Nova Campanha"}</h1>
+        <div className="grid gap-3">
+          <div>
+            <label className="text-xs text-muted-foreground font-medium">Título *</label>
+            <input value={form.title} onChange={e => handleTitleChange(e.target.value)}
+              className="w-full mt-1 px-3 py-2.5 rounded-xl border border-border bg-secondary text-foreground text-sm outline-none focus:border-primary" placeholder="Ex: Rifa Premium 2025 🏆" />
+          </div>
+          <div>
+            <label className="text-xs text-muted-foreground font-medium">Slug *</label>
+            <input value={form.slug} onChange={e => setField("slug", e.target.value)}
+              className="w-full mt-1 px-3 py-2.5 rounded-xl border border-border bg-secondary text-foreground text-sm outline-none focus:border-primary" placeholder="rifa-premium-2025" />
+          </div>
+          <div>
+            <label className="text-xs text-muted-foreground font-medium">Descrição</label>
+            <textarea value={form.description} onChange={e => setField("description", e.target.value)} rows={3}
+              className="w-full mt-1 px-3 py-2.5 rounded-xl border border-border bg-secondary text-foreground text-sm outline-none focus:border-primary resize-none" placeholder="Descrição da campanha..." />
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="text-xs text-muted-foreground font-medium">Preço por número (R$)</label>
+              <input type="number" step="0.01" min="0.01" value={form.price_per_ticket} onChange={e => setField("price_per_ticket", e.target.value)}
+                className="w-full mt-1 px-3 py-2.5 rounded-xl border border-border bg-secondary text-foreground text-sm outline-none focus:border-primary" />
+            </div>
+            <div>
+              <label className="text-xs text-muted-foreground font-medium">Meta de números</label>
+              <input type="number" min="1" value={form.meta_numeros} onChange={e => setField("meta_numeros", e.target.value)}
+                className="w-full mt-1 px-3 py-2.5 rounded-xl border border-border bg-secondary text-foreground text-sm outline-none focus:border-primary" />
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="text-xs text-muted-foreground font-medium">Status</label>
+              <select value={form.status} onChange={e => setField("status", e.target.value)}
+                className="w-full mt-1 px-3 py-2.5 rounded-xl border border-border bg-secondary text-foreground text-sm outline-none focus:border-primary">
+                <option value="active">Ativo</option>
+                <option value="draft">Rascunho</option>
+                <option value="closed">Encerrado</option>
+              </select>
+            </div>
+            <div>
+              <label className="text-xs text-muted-foreground font-medium">Modo de fechamento</label>
+              <select value={form.close_mode} onChange={e => setField("close_mode", e.target.value)}
+                className="w-full mt-1 px-3 py-2.5 rounded-xl border border-border bg-secondary text-foreground text-sm outline-none focus:border-primary">
+                <option value="MANUAL">Manual</option>
+                <option value="AUTO">Automático</option>
+              </select>
+            </div>
+          </div>
+          {form.close_mode === "AUTO" && (
+            <div>
+              <label className="text-xs text-muted-foreground font-medium">Data de fechamento</label>
+              <input type="datetime-local" value={form.closes_at} onChange={e => setField("closes_at", e.target.value)}
+                className="w-full mt-1 px-3 py-2.5 rounded-xl border border-border bg-secondary text-foreground text-sm outline-none focus:border-primary" />
+            </div>
+          )}
+          <div>
+            <label className="text-xs text-muted-foreground font-medium">URL da capa</label>
+            <input value={form.cover_url} onChange={e => setField("cover_url", e.target.value)}
+              className="w-full mt-1 px-3 py-2.5 rounded-xl border border-border bg-secondary text-foreground text-sm outline-none focus:border-primary" placeholder="https://..." />
+          </div>
+          <label className="flex items-center gap-2 cursor-pointer">
+            <input type="checkbox" checked={form.apuracao_final} onChange={e => setField("apuracao_final", e.target.checked)}
+              className="w-4 h-4 rounded border-border accent-primary" />
+            <span className="text-sm">Apuração final</span>
+          </label>
+          <div className="flex gap-2 mt-2">
+            <Button onClick={handleSave} disabled={saving} className="flex-1">
+              {saving ? "⟳ Salvando..." : editing ? "Salvar alterações" : "Criar campanha"}
+            </Button>
+            <Button variant="secondary" onClick={() => setShowForm(false)}>Cancelar</Button>
+          </div>
+        </div>
+      </div>
+    );
+  }
   
   return (
     <div className="fade-in">
-      <h1 className="font-['Syne'] font-extrabold text-xl mb-5">Campanhas</h1>
+      <div className="flex items-center justify-between mb-5">
+        <h1 className="font-['Syne'] font-extrabold text-xl">Campanhas</h1>
+        <Button onClick={openCreate} size="sm">➕ Nova campanha</Button>
+      </div>
       <div className="overflow-x-auto rounded-2xl border border-border">
         <table className="w-full border-collapse">
           <thead className="bg-secondary">
@@ -135,17 +318,30 @@ function AdminCampaigns() {
               <th className="px-3.5 py-2.5 text-left text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Status</th>
               <th className="px-3.5 py-2.5 text-left text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Preço</th>
               <th className="px-3.5 py-2.5 text-left text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Meta</th>
-              <th className="px-3.5 py-2.5 text-left text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Fechamento</th>
+              <th className="px-3.5 py-2.5 text-left text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Ações</th>
             </tr>
           </thead>
           <tbody>
             {campaigns?.map(c => (
               <tr key={c.id} className="border-t border-border hover:bg-secondary/50">
                 <td className="px-3.5 py-3"><strong>{c.title}</strong><div className="text-[11px] text-muted-foreground">/campanhas/{c.slug}</div></td>
-                <td className="px-3.5 py-3"><span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[hsla(160,74%,41%,0.15)] text-[hsl(var(--green))] border border-[hsla(160,74%,41%,0.25)]">{c.status === 'active' ? 'Ativo' : c.status}</span></td>
+                <td className="px-3.5 py-3">
+                  <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${
+                    c.status === 'active' ? "bg-[hsla(160,74%,41%,0.15)] text-[hsl(var(--green))] border border-[hsla(160,74%,41%,0.25)]"
+                    : c.status === 'draft' ? "bg-[hsla(38,92%,50%,0.15)] text-[hsl(var(--gold))] border border-[hsla(38,92%,50%,0.25)]"
+                    : "bg-destructive/15 text-destructive border border-destructive/25"
+                  }`}>
+                    {c.status === 'active' ? '● Ativo' : c.status === 'draft' ? '◌ Rascunho' : '✕ Encerrado'}
+                  </span>
+                </td>
                 <td className="px-3.5 py-3">{formatCurrency(c.price_per_ticket)}</td>
                 <td className="px-3.5 py-3">{(c.meta_numeros || 0).toLocaleString("pt-BR")}</td>
-                <td className="px-3.5 py-3"><span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-primary/15 text-primary border border-primary/25">{c.close_mode}</span></td>
+                <td className="px-3.5 py-3">
+                  <div className="flex gap-1">
+                    <button onClick={() => openEdit(c)} className="px-2 py-1 rounded-lg text-xs text-primary hover:bg-primary/10 transition-all">✏️ Editar</button>
+                    <button onClick={() => handleDelete(c.id)} className="px-2 py-1 rounded-lg text-xs text-destructive hover:bg-destructive/10 transition-all">🗑️</button>
+                  </div>
+                </td>
               </tr>
             ))}
           </tbody>
@@ -155,12 +351,133 @@ function AdminCampaigns() {
   );
 }
 
+// ─── PIX ACCOUNTS ─────────────────────────────────────────────────────────
 function AdminPix() {
   const { data: pixAccounts } = usePixAccounts();
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+  const [showForm, setShowForm] = useState(false);
+  const [editing, setEditing] = useState<any>(null);
+  const [saving, setSaving] = useState(false);
+
+  const emptyForm = {
+    label: "", bank_name: "", pix_key: "", pix_key_type: "EMAIL",
+    holder_name: "", holder_document: "", is_default: false, is_active: true,
+  };
+  const [form, setForm] = useState(emptyForm);
+
+  function openCreate() { setForm(emptyForm); setEditing(null); setShowForm(true); }
+  function openEdit(a: any) {
+    setForm({
+      label: a.label, bank_name: a.bank_name, pix_key: a.pix_key,
+      pix_key_type: a.pix_key_type, holder_name: a.holder_name || "",
+      holder_document: a.holder_document || "", is_default: a.is_default, is_active: a.is_active,
+    });
+    setEditing(a);
+    setShowForm(true);
+  }
+
+  async function handleSave() {
+    if (!form.label || !form.bank_name || !form.pix_key) {
+      toast({ title: "Erro", description: "Rótulo, banco e chave PIX são obrigatórios.", variant: "destructive" });
+      return;
+    }
+    setSaving(true);
+    const payload = {
+      label: form.label, bank_name: form.bank_name, pix_key: form.pix_key,
+      pix_key_type: form.pix_key_type, holder_name: form.holder_name || null,
+      holder_document: form.holder_document || null, is_default: form.is_default, is_active: form.is_active,
+    };
+    let error;
+    if (editing) {
+      ({ error } = await supabase.from("pix_accounts").update(payload).eq("id", editing.id));
+    } else {
+      ({ error } = await supabase.from("pix_accounts").insert(payload));
+    }
+    setSaving(false);
+    if (error) { toast({ title: "Erro", description: error.message, variant: "destructive" }); return; }
+    toast({ title: "Sucesso", description: editing ? "Conta PIX atualizada!" : "Conta PIX criada!" });
+    queryClient.invalidateQueries({ queryKey: ["pix_accounts"] });
+    setShowForm(false);
+  }
+
+  async function handleDelete(id: string) {
+    if (!confirm("Excluir esta conta PIX?")) return;
+    const { error } = await supabase.from("pix_accounts").delete().eq("id", id);
+    if (error) { toast({ title: "Erro", description: error.message, variant: "destructive" }); return; }
+    toast({ title: "Conta PIX excluída" });
+    queryClient.invalidateQueries({ queryKey: ["pix_accounts"] });
+  }
+
+  function setField(key: string, value: any) {
+    setForm(prev => ({ ...prev, [key]: value }));
+  }
+
+  if (showForm) {
+    return (
+      <div className="fade-in max-w-[500px]">
+        <button onClick={() => setShowForm(false)} className="text-sm text-muted-foreground hover:text-foreground mb-4 flex items-center gap-1">← Voltar</button>
+        <h1 className="font-['Syne'] font-extrabold text-xl mb-5">{editing ? "✏️ Editar Conta PIX" : "➕ Nova Conta PIX"}</h1>
+        <div className="grid gap-3">
+          <div>
+            <label className="text-xs text-muted-foreground font-medium">Rótulo *</label>
+            <input value={form.label} onChange={e => setField("label", e.target.value)} className="w-full mt-1 px-3 py-2.5 rounded-xl border border-border bg-secondary text-foreground text-sm outline-none focus:border-primary" placeholder="Conta Principal" />
+          </div>
+          <div>
+            <label className="text-xs text-muted-foreground font-medium">Banco *</label>
+            <input value={form.bank_name} onChange={e => setField("bank_name", e.target.value)} className="w-full mt-1 px-3 py-2.5 rounded-xl border border-border bg-secondary text-foreground text-sm outline-none focus:border-primary" placeholder="Nubank" />
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="text-xs text-muted-foreground font-medium">Chave PIX *</label>
+              <input value={form.pix_key} onChange={e => setField("pix_key", e.target.value)} className="w-full mt-1 px-3 py-2.5 rounded-xl border border-border bg-secondary text-foreground text-sm outline-none focus:border-primary" placeholder="email@exemplo.com" />
+            </div>
+            <div>
+              <label className="text-xs text-muted-foreground font-medium">Tipo de chave</label>
+              <select value={form.pix_key_type} onChange={e => setField("pix_key_type", e.target.value)} className="w-full mt-1 px-3 py-2.5 rounded-xl border border-border bg-secondary text-foreground text-sm outline-none focus:border-primary">
+                <option value="EMAIL">E-mail</option>
+                <option value="CPF">CPF</option>
+                <option value="CNPJ">CNPJ</option>
+                <option value="PHONE">Telefone</option>
+                <option value="RANDOM">Aleatória</option>
+              </select>
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="text-xs text-muted-foreground font-medium">Titular</label>
+              <input value={form.holder_name} onChange={e => setField("holder_name", e.target.value)} className="w-full mt-1 px-3 py-2.5 rounded-xl border border-border bg-secondary text-foreground text-sm outline-none focus:border-primary" />
+            </div>
+            <div>
+              <label className="text-xs text-muted-foreground font-medium">Documento</label>
+              <input value={form.holder_document} onChange={e => setField("holder_document", e.target.value)} className="w-full mt-1 px-3 py-2.5 rounded-xl border border-border bg-secondary text-foreground text-sm outline-none focus:border-primary" />
+            </div>
+          </div>
+          <div className="flex gap-4">
+            <label className="flex items-center gap-2 cursor-pointer">
+              <input type="checkbox" checked={form.is_default} onChange={e => setField("is_default", e.target.checked)} className="w-4 h-4 rounded border-border accent-primary" />
+              <span className="text-sm">Padrão</span>
+            </label>
+            <label className="flex items-center gap-2 cursor-pointer">
+              <input type="checkbox" checked={form.is_active} onChange={e => setField("is_active", e.target.checked)} className="w-4 h-4 rounded border-border accent-primary" />
+              <span className="text-sm">Ativa</span>
+            </label>
+          </div>
+          <div className="flex gap-2 mt-2">
+            <Button onClick={handleSave} disabled={saving} className="flex-1">{saving ? "⟳ Salvando..." : editing ? "Salvar" : "Criar"}</Button>
+            <Button variant="secondary" onClick={() => setShowForm(false)}>Cancelar</Button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="fade-in">
-      <h1 className="font-['Syne'] font-extrabold text-xl mb-5">Contas PIX 💚</h1>
+      <div className="flex items-center justify-between mb-5">
+        <h1 className="font-['Syne'] font-extrabold text-xl">Contas PIX 💚</h1>
+        <Button onClick={openCreate} size="sm">➕ Nova conta</Button>
+      </div>
       <div className="overflow-x-auto rounded-2xl border border-border">
         <table className="w-full border-collapse">
           <thead className="bg-secondary">
@@ -169,6 +486,7 @@ function AdminPix() {
               <th className="px-3.5 py-2.5 text-left text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Banco</th>
               <th className="px-3.5 py-2.5 text-left text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Chave PIX</th>
               <th className="px-3.5 py-2.5 text-left text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Status</th>
+              <th className="px-3.5 py-2.5 text-left text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Ações</th>
             </tr>
           </thead>
           <tbody>
@@ -184,6 +502,12 @@ function AdminPix() {
                   <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${a.is_active ? "bg-[hsla(160,74%,41%,0.15)] text-[hsl(var(--green))] border border-[hsla(160,74%,41%,0.25)]" : "bg-destructive/15 text-destructive border border-destructive/25"}`}>
                     {a.is_active ? "Ativa" : "Inativa"}
                   </span>
+                </td>
+                <td className="px-3.5 py-3">
+                  <div className="flex gap-1">
+                    <button onClick={() => openEdit(a)} className="px-2 py-1 rounded-lg text-xs text-primary hover:bg-primary/10 transition-all">✏️</button>
+                    <button onClick={() => handleDelete(a.id)} className="px-2 py-1 rounded-lg text-xs text-destructive hover:bg-destructive/10 transition-all">🗑️</button>
+                  </div>
                 </td>
               </tr>
             ))}

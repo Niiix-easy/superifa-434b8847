@@ -1,9 +1,11 @@
 import { useState, useEffect, useRef } from "react";
-import { useParams, Link } from "react-router-dom";
+import { useParams, Link, useNavigate } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/context/AuthContext";
 import { useCampaignBySlug, usePixAccounts } from "@/hooks/useSupabaseQuery";
+import { supabase } from "@/integrations/supabase/client";
+import { useQueryClient } from "@tanstack/react-query";
 import {
   formatCurrency, uid,
   MOCK_QUICK_PACKS, MOCK_WHEEL_PACKAGES, MOCK_PRIZES,
@@ -81,6 +83,8 @@ export default function CampaignDetailPage() {
 // ─── CHECKOUT ─────────────────────────────────────────────────────────────
 function CheckoutSection({ campaign, user }: { campaign: any; user: any }) {
   const { data: pixAccounts } = usePixAccounts();
+  const queryClient = useQueryClient();
+  const navigate = useNavigate();
   const activePixAccounts = pixAccounts || [];
   
   const [mode, setMode] = useState<"custom" | "quick" | "wheel">("custom");
@@ -92,9 +96,8 @@ function CheckoutSection({ campaign, user }: { campaign: any; user: any }) {
   const [pixAccountId, setPixAccountId] = useState("");
   const [loading, setLoading] = useState(false);
   const [order, setOrder] = useState<any>(null);
-  const [orderStatus, setOrderStatus] = useState<any>(null);
+  const [orderStatus, setOrderStatus] = useState<string>("pending");
   const [msg, setMsg] = useState({ type: "", text: "" });
-  const [, setTick] = useState(0);
 
   useEffect(() => {
     if (activePixAccounts.length > 0 && !pixAccountId) {
@@ -103,12 +106,6 @@ function CheckoutSection({ campaign, user }: { campaign: any; user: any }) {
     }
   }, [activePixAccounts, pixAccountId]);
 
-  useEffect(() => {
-    if (!order?.reservedUntil || orderStatus?.order?.status === "paid") return;
-    const t = setInterval(() => setTick(x => x + 1), 1000);
-    return () => clearInterval(t);
-  }, [order?.reservedUntil, orderStatus?.order?.status]);
-
   const selectedPix = activePixAccounts.find(a => a.id === pixAccountId) || activePixAccounts[0];
   const currentQty = mode === "quick" ? selectedQuick : mode === "wheel"
     ? (MOCK_WHEEL_PACKAGES.find(p => p.id === selectedWheelPkg)?.quantity || 0) : Number(quantity);
@@ -116,28 +113,67 @@ function CheckoutSection({ campaign, user }: { campaign: any; user: any }) {
     ? MOCK_WHEEL_PACKAGES.find(p => p.id === selectedWheelPkg)?.price || 0
     : currentQty * campaign.price_per_ticket;
 
-  function simulateOrder() {
-    setLoading(true); setMsg({ type: "", text: "" }); setOrder(null); setOrderStatus(null);
-    setTimeout(() => {
-      const orderId = uid();
-      const txid = `TX${orderId.toUpperCase()}`;
-      const reservedUntil = new Date(Date.now() + 5 * 60 * 1000).toISOString();
-      const discount = coupon.toLowerCase() === "ganhe5" ? total * 0.05 : 0;
-      const bonusTickets = coupon.toLowerCase() === "ganhe5" ? Math.floor(currentQty * 0.05) : 0;
-      setOrder({
-        orderId, reservedUntil,
-        pix: { txid, copiaecola: `00020126330014BR.GOV.BCB.PIX0111${txid}5204000053039865802BR`, pixAccount: selectedPix },
-        totals: { subtotal: total, discount, total: total - discount, bonusTickets },
-      });
-      setOrderStatus({ order: { status: "pending", reserved_until: reservedUntil } });
-      setLoading(false);
-      setMsg({ type: "success", text: "Pedido criado! Realize o pagamento via PIX." });
-    }, 1200);
+  const discount = coupon.toLowerCase() === "ganhe5" ? total * 0.05 : 0;
+  const bonusTickets = coupon.toLowerCase() === "ganhe5" ? Math.floor(currentQty * 0.05) : 0;
+  const finalTotal = total - discount;
+
+  async function createOrder() {
+    if (!user) {
+      setMsg({ type: "error", text: "Faça login para comprar números." });
+      return;
+    }
+    setLoading(true);
+    setMsg({ type: "", text: "" });
+
+    const reservedUntil = new Date(Date.now() + 15 * 60 * 1000).toISOString();
+    
+    const { data, error } = await supabase.from("orders").insert({
+      user_id: user.id,
+      campaign_id: campaign.id,
+      quantity_paid: currentQty,
+      bonus_tickets_total: bonusTickets,
+      subtotal: total,
+      discount_total: discount,
+      total: finalTotal,
+      status: "pending",
+      purchase_type: mode === "wheel" ? "WHEEL_PACKAGE" : "CUSTOM_QTY",
+      coupon_code: coupon || null,
+      affiliate_code: affiliateCode || null,
+      affiliate_percent: affiliateCode ? 10 : null,
+      reserved_until: reservedUntil,
+    }).select().single();
+
+    setLoading(false);
+    if (error) {
+      setMsg({ type: "error", text: error.message });
+      return;
+    }
+    
+    const txid = `TX${data.id.slice(0, 12).toUpperCase()}`;
+    setOrder({
+      ...data,
+      txid,
+      copiaecola: `00020126330014BR.GOV.BCB.PIX0111${txid}5204000053039865802BR`,
+      pixAccount: selectedPix,
+    });
+    setOrderStatus("pending");
+    setMsg({ type: "success", text: "Pedido criado! Realize o pagamento via PIX." });
+    queryClient.invalidateQueries({ queryKey: ["orders"] });
   }
 
-  function simulatePay() {
-    setOrderStatus({ order: { status: "paid" } });
+  async function simulatePay() {
+    if (!order) return;
+    const { error } = await supabase.from("orders")
+      .update({ status: "paid", reserved_until: null })
+      .eq("id", order.id);
+    
+    if (error) {
+      setMsg({ type: "error", text: error.message });
+      return;
+    }
+    setOrderStatus("paid");
     setMsg({ type: "success", text: "✅ Pagamento confirmado! Seus títulos foram registrados." });
+    queryClient.invalidateQueries({ queryKey: ["orders"] });
   }
 
   function copyText(v: string) {
@@ -162,9 +198,8 @@ function CheckoutSection({ campaign, user }: { campaign: any; user: any }) {
         </div>
 
         {!user && (
-          <div className="mb-4">
-            <label className="text-xs text-muted-foreground font-medium">Seu e-mail (visitante)</label>
-            <input className="w-full mt-1 px-3 py-2.5 rounded-xl border border-border bg-secondary text-foreground text-sm outline-none focus:border-primary" placeholder="seuemail@exemplo.com" />
+          <div className="mb-4 bg-[hsla(38,92%,50%,0.1)] border border-[hsla(38,92%,50%,0.2)] text-[hsl(var(--gold))] px-4 py-3 rounded-xl text-sm">
+            ⚠️ <Link to="/login" className="underline font-medium">Faça login</Link> ou <Link to="/register" className="underline font-medium">cadastre-se</Link> para comprar números.
           </div>
         )}
 
@@ -239,9 +274,10 @@ function CheckoutSection({ campaign, user }: { campaign: any; user: any }) {
         <div className="flex items-center justify-between p-4 bg-secondary rounded-xl border border-border mb-4">
           <div>
             <div className="text-xs text-muted-foreground">{currentQty} número{currentQty !== 1 ? "s" : ""}</div>
-            <div className="font-['Syne'] font-extrabold text-2xl text-primary">{formatCurrency(total)}</div>
+            <div className="font-['Syne'] font-extrabold text-2xl text-primary">{formatCurrency(finalTotal)}</div>
+            {discount > 0 && <div className="text-xs text-muted-foreground line-through">{formatCurrency(total)}</div>}
           </div>
-          {coupon.toLowerCase() === "ganhe5" && (
+          {discount > 0 && (
             <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[hsla(160,74%,41%,0.15)] text-[hsl(var(--green))] border border-[hsla(160,74%,41%,0.25)]">
               5% OFF aplicado! 🎉
             </span>
@@ -254,49 +290,43 @@ function CheckoutSection({ campaign, user }: { campaign: any; user: any }) {
           </div>
         )}
 
-        <Button className="w-full py-6 text-base" onClick={simulateOrder}
-          disabled={loading || (!!order && orderStatus?.order?.status === "pending")}>
-          {loading ? "⟳ Gerando PIX..." : (!!order && orderStatus?.order?.status === "pending") ? "✅ PIX gerado — aguardando pagamento" : "Gerar PIX 💚"}
+        <Button className="w-full py-6 text-base" onClick={createOrder}
+          disabled={loading || !user || (!!order && orderStatus === "pending")}>
+          {loading ? "⟳ Gerando PIX..." : !user ? "Faça login para comprar" : (!!order && orderStatus === "pending") ? "✅ PIX gerado — aguardando pagamento" : "Gerar PIX 💚"}
         </Button>
       </div>
 
       {/* PIX Details */}
       {order && (
-        <div className={`bg-secondary border rounded-2xl p-5 grid gap-3 fade-in ${orderStatus?.order?.status === "paid" ? "border-[hsl(var(--green))] bg-[hsla(160,74%,41%,0.05)]" : "border-border"}`}>
+        <div className={`bg-secondary border rounded-2xl p-5 grid gap-3 fade-in ${orderStatus === "paid" ? "border-[hsl(var(--green))] bg-[hsla(160,74%,41%,0.05)]" : "border-border"}`}>
           <div className="flex justify-between items-center">
             <div>
               <h3 className="font-['Syne'] font-extrabold text-base">Cobrança PIX 💚</h3>
-              <div className="text-xs text-muted-foreground mt-0.5">Pedido #{order.orderId.slice(0, 8)}</div>
+              <div className="text-xs text-muted-foreground mt-0.5">Pedido #{order.id.slice(0, 8)}</div>
             </div>
-            <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${orderStatus?.order?.status === "paid" ? "bg-[hsla(160,74%,41%,0.15)] text-[hsl(var(--green))] border border-[hsla(160,74%,41%,0.25)]" : "bg-[hsla(38,92%,50%,0.15)] text-[hsl(var(--gold))] border border-[hsla(38,92%,50%,0.25)]"}`}>
-              {orderStatus?.order?.status === "paid" ? "✅ PAGO" : "⏳ AGUARDANDO"}
+            <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${orderStatus === "paid" ? "bg-[hsla(160,74%,41%,0.15)] text-[hsl(var(--green))] border border-[hsla(160,74%,41%,0.25)]" : "bg-[hsla(38,92%,50%,0.15)] text-[hsl(var(--gold))] border border-[hsla(38,92%,50%,0.25)]"}`}>
+              {orderStatus === "paid" ? "✅ PAGO" : "⏳ AGUARDANDO"}
             </span>
           </div>
 
-          {orderStatus?.order?.status !== "paid" && (
-            <div className="bg-primary/10 border border-primary/20 text-primary px-4 py-3 rounded-xl text-xs">
-              ⏱ Status consultado automaticamente a cada 5 segundos.
-            </div>
-          )}
-
           {/* Financial summary */}
-          <div className="bg-secondary rounded-xl p-3.5 grid gap-1.5 text-sm">
-            <div className="flex justify-between"><span className="text-muted-foreground">Subtotal</span><span>{formatCurrency(order.totals.subtotal)}</span></div>
-            {order.totals.discount > 0 && (
-              <div className="flex justify-between"><span className="text-[hsl(var(--green))]">Desconto</span><span className="text-[hsl(var(--green))]">- {formatCurrency(order.totals.discount)}</span></div>
+          <div className="bg-secondary rounded-xl p-3.5 grid gap-1.5 text-sm border border-border">
+            <div className="flex justify-between"><span className="text-muted-foreground">Subtotal</span><span>{formatCurrency(order.subtotal)}</span></div>
+            {order.discount_total > 0 && (
+              <div className="flex justify-between"><span className="text-[hsl(var(--green))]">Desconto</span><span className="text-[hsl(var(--green))]">- {formatCurrency(order.discount_total)}</span></div>
             )}
             <div className="flex justify-between font-extrabold border-t border-border pt-1.5 mt-0.5">
               <span>Total</span>
-              <span className="text-primary font-['Syne'] text-base">{formatCurrency(order.totals.total)}</span>
+              <span className="text-primary font-['Syne'] text-base">{formatCurrency(order.total)}</span>
             </div>
           </div>
 
           {/* PIX info rows */}
           {[
-            ["TXID", order.pix.txid],
-            ["Copia e Cola PIX", order.pix.copiaecola],
-            ["Chave PIX", order.pix.pixAccount?.pix_key],
-            ["Banco", `${order.pix.pixAccount?.label} — ${order.pix.pixAccount?.bank_name}`],
+            ["TXID", order.txid],
+            ["Copia e Cola PIX", order.copiaecola],
+            ["Chave PIX", order.pixAccount?.pix_key],
+            ["Banco", `${order.pixAccount?.label} — ${order.pixAccount?.bank_name}`],
           ].map(([label, value]) => (
             <div key={label} className="grid gap-1.5">
               <div className="text-[11px] text-muted-foreground font-semibold uppercase tracking-wider">{label}</div>
@@ -310,17 +340,17 @@ function CheckoutSection({ campaign, user }: { campaign: any; user: any }) {
           ))}
 
           <div className="flex gap-2 flex-wrap">
-            <Button variant="secondary" size="sm" onClick={() => copyText(order.pix.copiaecola)}>📋 Copia e cola</Button>
-            <Button variant="secondary" size="sm" onClick={() => copyText(order.pix.pixAccount?.pix_key || "")}>📋 Chave PIX</Button>
+            <Button variant="secondary" size="sm" onClick={() => copyText(order.copiaecola)}>📋 Copia e cola</Button>
+            <Button variant="secondary" size="sm" onClick={() => copyText(order.pixAccount?.pix_key || "")}>📋 Chave PIX</Button>
           </div>
 
-          {orderStatus?.order?.status !== "paid" && (
+          {orderStatus !== "paid" && (
             <Button className="bg-gradient-to-r from-[hsl(var(--gold))] to-[hsl(25,95%,45%)] text-[#1a0f00] hover:shadow-lg mt-1" size="sm" onClick={simulatePay}>
               🧪 Simular pagamento confirmado (demo)
             </Button>
           )}
 
-          {orderStatus?.order?.status === "paid" && (
+          {orderStatus === "paid" && (
             <div className="text-center py-4">
               <div className="text-5xl mb-2">✅</div>
               <div className="font-['Syne'] font-extrabold text-[hsl(var(--green))]">Pagamento confirmado!</div>
