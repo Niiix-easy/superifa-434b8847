@@ -310,7 +310,7 @@ function CheckoutSection({ campaign, user }: { campaign: any; user: any }) {
           </div>
           {discount > 0 && (
             <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[hsla(160,74%,41%,0.15)] text-[hsl(var(--green))] border border-[hsla(160,74%,41%,0.25)]">
-              5% OFF aplicado! 🎉
+              {matchedCoupon?.discount_percent}% OFF aplicado! 🎉
             </span>
           )}
         </div>
