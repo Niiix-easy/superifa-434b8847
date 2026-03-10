@@ -23,7 +23,7 @@ import SupportPage from "./pages/SupportPage";
 import TermsPage from "./pages/TermsPage";
 import AdminPage from "./pages/AdminPage";
 import NotFound from "./pages/NotFound";
-import { useAuth } from "@/context/AuthContext";
+
 
 const queryClient = new QueryClient();
 
