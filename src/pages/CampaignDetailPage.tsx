@@ -96,25 +96,74 @@ export default function CampaignDetailPage() {
   );
 }
 
-// ─── BANNER ──────────────────────────────────────────────────────────────
+// ─── BANNER WITH CAROUSEL ────────────────────────────────────────────────
 function CampaignBanner({ campaign }: { campaign: any }) {
-  const hasCover = !!campaign.cover_url;
+  // Support multiple images via comma-separated cover_url
+  const images: string[] = campaign.cover_url
+    ? campaign.cover_url.split(",").map((u: string) => u.trim()).filter(Boolean)
+    : [];
+  const [current, setCurrent] = useState(0);
+  const hasImages = images.length > 0;
+  const total = Math.max(images.length, 1);
+
+  const prev = () => setCurrent(c => (c - 1 + total) % total);
+  const next = () => setCurrent(c => (c + 1) % total);
+
+  // Auto-advance every 5s
+  useEffect(() => {
+    if (images.length <= 1) return;
+    const timer = setInterval(next, 5000);
+    return () => clearInterval(timer);
+  }, [images.length]);
 
   return (
-    <div className="relative rounded-2xl overflow-hidden mb-3">
-      {hasCover ? (
-        <img
-          src={campaign.cover_url}
-          alt={campaign.title}
-          className="w-full h-[220px] md:h-[280px] object-cover"
-        />
+    <div className="relative rounded-2xl overflow-hidden mb-3 group">
+      {hasImages ? (
+        <div className="relative w-full h-[220px] md:h-[300px]">
+          {images.map((url, i) => (
+            <img
+              key={i}
+              src={url}
+              alt={`${campaign.title} ${i + 1}`}
+              className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-500 ${i === current ? "opacity-100" : "opacity-0"}`}
+            />
+          ))}
+        </div>
       ) : (
-        <div className="w-full h-[220px] md:h-[280px] flex items-center justify-center text-7xl"
+        <div className="w-full h-[220px] md:h-[300px] flex items-center justify-center text-7xl"
           style={{ background: "linear-gradient(135deg, hsl(var(--secondary)), hsl(var(--card)))" }}>
           🎯
         </div>
       )}
-      <div className="absolute inset-0 bg-gradient-to-t from-background via-background/40 to-transparent" />
+
+      {/* Carousel controls */}
+      {images.length > 1 && (
+        <>
+          <button onClick={prev}
+            className="absolute left-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-background/60 backdrop-blur-sm flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity hover:bg-background/80">
+            <ChevronLeft className="w-4 h-4" />
+          </button>
+          <button onClick={next}
+            className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-background/60 backdrop-blur-sm flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity hover:bg-background/80">
+            <ChevronRight className="w-4 h-4" />
+          </button>
+
+          {/* Counter */}
+          <div className="absolute top-3 right-3 px-2.5 py-1 rounded-full bg-background/60 backdrop-blur-sm text-[11px] font-bold">
+            {current + 1}/{images.length}
+          </div>
+
+          {/* Dots */}
+          <div className="absolute bottom-12 left-1/2 -translate-x-1/2 flex gap-1.5">
+            {images.map((_, i) => (
+              <button key={i} onClick={() => setCurrent(i)}
+                className={`w-2 h-2 rounded-full transition-all ${i === current ? "bg-primary w-5" : "bg-foreground/40"}`} />
+            ))}
+          </div>
+        </>
+      )}
+
+      <div className="absolute inset-0 bg-gradient-to-t from-background via-background/40 to-transparent pointer-events-none" />
       <div className="absolute bottom-0 left-0 right-0 p-4">
         <h1 className="font-['Syne'] font-extrabold text-xl md:text-2xl text-foreground drop-shadow-lg">
           {campaign.title}
