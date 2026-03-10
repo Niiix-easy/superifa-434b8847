@@ -125,6 +125,41 @@ export type Database = {
         }
         Relationships: []
       }
+      number_reservations: {
+        Row: {
+          campaign_id: string
+          created_at: string
+          created_by: string | null
+          id: string
+          note: string | null
+          numbers: number[]
+        }
+        Insert: {
+          campaign_id: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          note?: string | null
+          numbers?: number[]
+        }
+        Update: {
+          campaign_id?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          note?: string | null
+          numbers?: number[]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "number_reservations_campaign_id_fkey"
+            columns: ["campaign_id"]
+            isOneToOne: false
+            referencedRelation: "campaigns"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       orders: {
         Row: {
           affiliate_code: string | null

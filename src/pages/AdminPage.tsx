@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
-import { useCampaigns, usePixAccounts, useAllOrders, useAnnouncements, useCoupons, useWinners } from "@/hooks/useSupabaseQuery";
+import { useCampaigns, usePixAccounts, useAllOrders, useAnnouncements, useCoupons, useWinners, useNumberReservations, useOrdersByCampaign } from "@/hooks/useSupabaseQuery";
 import { formatCurrency, formatDate } from "@/lib/mockData";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
@@ -14,6 +14,7 @@ const ADMIN_NAV = [
   { id: "campaigns", label: "Campanhas", icon: "🎯" },
   { id: "orders", label: "Pedidos", icon: "🛒" },
   { id: "winners", label: "Ganhadores", icon: "🏆" },
+  { id: "draw", label: "Sorteio", icon: "🎲" },
   { id: "announcements", label: "Comunicados", icon: "📢" },
   { id: "coupons", label: "Cupons", icon: "🏷️" },
   { id: "grampos", label: "Grampos", icon: "📌" },
@@ -85,6 +86,7 @@ export default function AdminPage() {
         {section === "announcements" && <AdminAnnouncements />}
         {section === "coupons" && <AdminCoupons />}
         {section === "grampos" && <AdminGrampos />}
+        {section === "draw" && <AdminDraw />}
         {section === "pix" && <AdminPix />}
       </div>
     </div>
@@ -838,16 +840,18 @@ function AdminWinners() {
   );
 }
 
-// ─── GRAMPOS (Number Reservation/Locking) ─────────────────────────────────
+// ─── GRAMPOS (Persistent Number Reservation) ──────────────────────────────
 function AdminGrampos() {
   const { data: campaigns } = useCampaigns();
+  const { data: reservations, isLoading } = useNumberReservations();
+  const queryClient = useQueryClient();
   const { toast } = useToast();
   const [selectedCampaign, setSelectedCampaign] = useState("");
   const [numbersInput, setNumbersInput] = useState("");
-  const [grampos, setGrampos] = useState<{campaign: string; numbers: number[]}[]>([]);
+  const [note, setNote] = useState("");
   const [saving, setSaving] = useState(false);
 
-  function addGrampo() {
+  async function addGrampo() {
     if (!selectedCampaign || !numbersInput.trim()) {
       toast({ title: "Erro", description: "Selecione uma campanha e informe os números.", variant: "destructive" }); return;
     }
@@ -855,21 +859,33 @@ function AdminGrampos() {
     if (nums.length === 0) {
       toast({ title: "Erro", description: "Informe números válidos separados por vírgula.", variant: "destructive" }); return;
     }
-    const campTitle = campaigns?.find(c => c.id === selectedCampaign)?.title || selectedCampaign;
-    setGrampos(prev => [...prev, { campaign: campTitle, numbers: nums }]);
-    setNumbersInput("");
-    toast({ title: "📌 Grampo adicionado", description: `${nums.length} número(s) reservados para "${campTitle}"` });
+    setSaving(true);
+    const { error } = await supabase.from("number_reservations" as any).insert({
+      campaign_id: selectedCampaign,
+      numbers: nums,
+      note: note || null,
+    });
+    setSaving(false);
+    if (error) { toast({ title: "Erro", description: error.message, variant: "destructive" }); return; }
+    toast({ title: "📌 Grampo salvo!", description: `${nums.length} número(s) reservados no banco de dados.` });
+    setNumbersInput(""); setNote("");
+    queryClient.invalidateQueries({ queryKey: ["number_reservations"] });
   }
 
-  function removeGrampo(index: number) {
-    setGrampos(prev => prev.filter((_, i) => i !== index));
+  async function removeGrampo(id: string) {
+    if (!confirm("Remover este grampo?")) return;
+    const { error } = await supabase.from("number_reservations" as any).delete().eq("id", id);
+    if (error) { toast({ title: "Erro", description: error.message, variant: "destructive" }); return; }
     toast({ title: "Grampo removido" });
+    queryClient.invalidateQueries({ queryKey: ["number_reservations"] });
   }
+
+  const getCampaignTitle = (id: string) => campaigns?.find(c => c.id === id)?.title || id.slice(0, 8);
 
   return (
     <div className="fade-in">
       <h1 className="font-['Syne'] font-extrabold text-xl mb-2">📌 Grampos</h1>
-      <p className="text-muted-foreground text-xs mb-5">Reserve/bloqueie números específicos em campanhas. Números grampeados ficam indisponíveis para compra.</p>
+      <p className="text-muted-foreground text-xs mb-5">Reserve/bloqueie números em campanhas. Dados persistidos no banco.</p>
 
       <div className="bg-card border border-border rounded-2xl p-5 mb-5 max-w-[600px]">
         <h2 className="font-['Syne'] font-bold text-sm mb-3">Adicionar grampo</h2>
@@ -888,31 +904,190 @@ function AdminGrampos() {
               className="w-full mt-1 px-3 py-2.5 rounded-xl border border-border bg-secondary text-foreground text-sm outline-none focus:border-primary resize-none font-mono"
               placeholder="Ex: 100, 200, 300, 1500, 7777" />
           </div>
-          <Button onClick={addGrampo} size="sm">📌 Grampear números</Button>
+          <div>
+            <label className="text-xs text-muted-foreground font-medium">Nota (opcional)</label>
+            <input value={note} onChange={e => setNote(e.target.value)}
+              className="w-full mt-1 px-3 py-2.5 rounded-xl border border-border bg-secondary text-foreground text-sm outline-none focus:border-primary" placeholder="Ex: Reservado para o dono" />
+          </div>
+          <Button onClick={addGrampo} disabled={saving} size="sm">{saving ? "⟳ Salvando..." : "📌 Grampear números"}</Button>
         </div>
       </div>
 
-      <h2 className="font-['Syne'] font-bold text-sm mb-3">Números grampeados</h2>
-      {grampos.length === 0 ? (
+      <h2 className="font-['Syne'] font-bold text-sm mb-3">Números grampeados ({(reservations as any[] || []).length})</h2>
+      {isLoading ? <div className="text-muted-foreground text-sm py-4">Carregando...</div> :
+      (reservations as any[] || []).length === 0 ? (
         <div className="text-center py-8 text-muted-foreground text-sm">Nenhum grampo ativo</div>
       ) : (
         <div className="grid gap-3">
-          {grampos.map((g, i) => (
-            <div key={i} className="bg-card border border-border rounded-2xl p-4 flex gap-3 items-start justify-between">
+          {(reservations as any[]).map((g: any) => (
+            <div key={g.id} className="bg-card border border-border rounded-2xl p-4 flex gap-3 items-start justify-between">
               <div className="flex-1 min-w-0">
-                <div className="font-['Syne'] font-bold text-sm mb-1">📌 {g.campaign}</div>
+                <div className="font-['Syne'] font-bold text-sm mb-1">📌 {getCampaignTitle(g.campaign_id)}</div>
+                {g.note && <div className="text-xs text-muted-foreground mb-1.5">💬 {g.note}</div>}
                 <div className="flex flex-wrap gap-1.5">
-                  {g.numbers.map(n => (
+                  {(g.numbers || []).map((n: number) => (
                     <span key={n} className="inline-flex items-center px-2 py-0.5 rounded-lg text-[11px] font-mono font-semibold bg-primary/10 text-primary border border-primary/20">
-                      #{n.toString().padStart(4, "0")}
+                      #{String(n).padStart(4, "0")}
                     </span>
                   ))}
                 </div>
-                <div className="text-[11px] text-muted-foreground mt-1.5">{g.numbers.length} número(s) reservados</div>
+                <div className="text-[11px] text-muted-foreground mt-1.5">{(g.numbers || []).length} número(s) · {formatDate(g.created_at)}</div>
               </div>
-              <button onClick={() => removeGrampo(i)} className="px-2 py-1 rounded-lg text-xs text-destructive hover:bg-destructive/10 transition-all shrink-0">🗑️</button>
+              <button onClick={() => removeGrampo(g.id)} className="px-2 py-1 rounded-lg text-xs text-destructive hover:bg-destructive/10 transition-all shrink-0">🗑️</button>
             </div>
           ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ─── DRAW / SORTEIO ──────────────────────────────────────────────────────
+function AdminDraw() {
+  const { data: campaigns } = useCampaigns();
+  const { data: allOrders } = useAllOrders();
+  const { toast } = useToast();
+  const [selectedCampaign, setSelectedCampaign] = useState("");
+  const [drawResult, setDrawResult] = useState<any>(null);
+  const [drawing, setDrawing] = useState(false);
+  const [history, setHistory] = useState<any[]>([]);
+
+  const campaignOrders = (allOrders || []).filter(
+    o => o.campaign_id === selectedCampaign && o.status === "paid"
+  );
+
+  const participants = campaignOrders.flatMap(o => {
+    const totalTickets = o.quantity_paid + o.bonus_tickets_total;
+    return Array.from({ length: totalTickets }, (_, i) => ({
+      orderId: o.id, userId: o.user_id, ticketIndex: i + 1,
+      orderTotal: o.total, orderQty: o.quantity_paid, orderBonus: o.bonus_tickets_total,
+    }));
+  });
+
+  function runDraw() {
+    if (participants.length === 0) {
+      toast({ title: "Erro", description: "Nenhum participante com pagamento confirmado.", variant: "destructive" }); return;
+    }
+    setDrawing(true); setDrawResult(null);
+    const campaign = campaigns?.find(c => c.id === selectedCampaign);
+    const maxNumber = campaign?.meta_numeros || 10000;
+    const drawnNumber = Math.floor(Math.random() * maxNumber) + 1;
+    const winner = participants[Math.floor(Math.random() * participants.length)];
+
+    setTimeout(() => {
+      const result = {
+        drawnNumber, winner, campaignTitle: campaign?.title || "",
+        totalParticipants: new Set(campaignOrders.map(o => o.user_id)).size,
+        totalTickets: participants.length, timestamp: new Date().toISOString(),
+      };
+      setDrawResult(result);
+      setHistory(prev => [result, ...prev]);
+      setDrawing(false);
+      toast({ title: "🎲 Sorteio realizado!", description: `Número sorteado: ${drawnNumber}` });
+    }, 2000);
+  }
+
+  return (
+    <div className="fade-in">
+      <h1 className="font-['Syne'] font-extrabold text-xl mb-2">🎲 Sorteio</h1>
+      <p className="text-muted-foreground text-xs mb-5">Realize sorteios entre compradores com pagamento confirmado.</p>
+
+      <div className="bg-card border border-border rounded-2xl p-5 mb-5 max-w-[700px]">
+        <div className="grid gap-4">
+          <div>
+            <label className="text-xs text-muted-foreground font-medium">Campanha *</label>
+            <select value={selectedCampaign} onChange={e => { setSelectedCampaign(e.target.value); setDrawResult(null); }}
+              className="w-full mt-1 px-3 py-2.5 rounded-xl border border-border bg-secondary text-foreground text-sm outline-none focus:border-primary">
+              <option value="">Selecione uma campanha...</option>
+              {(campaigns || []).map(c => <option key={c.id} value={c.id}>{c.title} ({c.status})</option>)}
+            </select>
+          </div>
+
+          {selectedCampaign && (
+            <>
+              <div className="grid grid-cols-3 gap-3">
+                <div className="bg-secondary rounded-xl p-3 text-center">
+                  <div className="text-xs text-muted-foreground">Pedidos pagos</div>
+                  <div className="font-['Syne'] font-extrabold text-primary text-lg">{campaignOrders.length}</div>
+                </div>
+                <div className="bg-secondary rounded-xl p-3 text-center">
+                  <div className="text-xs text-muted-foreground">Compradores</div>
+                  <div className="font-['Syne'] font-extrabold text-lg">{new Set(campaignOrders.map(o => o.user_id)).size}</div>
+                </div>
+                <div className="bg-secondary rounded-xl p-3 text-center">
+                  <div className="text-xs text-muted-foreground">Total títulos</div>
+                  <div className="font-['Syne'] font-extrabold text-[hsl(var(--green))] text-lg">{participants.length}</div>
+                </div>
+              </div>
+
+              {campaignOrders.length > 0 && (
+                <div>
+                  <h3 className="font-['Syne'] font-bold text-sm mb-2">Compradores ({campaignOrders.length} pedidos)</h3>
+                  <div className="overflow-x-auto rounded-xl border border-border max-h-[200px] overflow-y-auto">
+                    <table className="w-full border-collapse text-xs">
+                      <thead className="bg-secondary sticky top-0">
+                        <tr>
+                          <th className="px-3 py-2 text-left text-[10px] font-bold text-muted-foreground uppercase">Pedido</th>
+                          <th className="px-3 py-2 text-left text-[10px] font-bold text-muted-foreground uppercase">User ID</th>
+                          <th className="px-3 py-2 text-left text-[10px] font-bold text-muted-foreground uppercase">Números</th>
+                          <th className="px-3 py-2 text-left text-[10px] font-bold text-muted-foreground uppercase">Bônus</th>
+                          <th className="px-3 py-2 text-left text-[10px] font-bold text-muted-foreground uppercase">Total</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {campaignOrders.map(o => (
+                          <tr key={o.id} className="border-t border-border">
+                            <td className="px-3 py-2 font-mono">#{o.id.slice(0, 8)}</td>
+                            <td className="px-3 py-2 font-mono">{o.user_id.slice(0, 8)}...</td>
+                            <td className="px-3 py-2">{o.quantity_paid}</td>
+                            <td className="px-3 py-2 text-[hsl(var(--green))]">+{o.bonus_tickets_total}</td>
+                            <td className="px-3 py-2 font-semibold">{formatCurrency(o.total)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
+
+              <Button onClick={runDraw} disabled={drawing || participants.length === 0}
+                className="bg-gradient-to-r from-[hsl(var(--gold))] to-[hsl(25,95%,45%)] text-[#1a0f00] hover:shadow-lg py-5 text-base">
+                {drawing ? "🎲 Sorteando..." : participants.length === 0 ? "Nenhum participante" : `🎲 Realizar sorteio (${participants.length} títulos)`}
+              </Button>
+            </>
+          )}
+        </div>
+      </div>
+
+      {drawResult && (
+        <div className="bg-card border-2 border-[hsl(var(--gold))] rounded-2xl p-6 mb-5 max-w-[700px] fade-in text-center">
+          <div className="text-5xl mb-3">🎉</div>
+          <h2 className="font-['Syne'] font-extrabold text-2xl text-[hsl(var(--gold))] mb-1">Número Sorteado</h2>
+          <div className="font-mono font-extrabold text-4xl text-primary my-3">#{String(drawResult.drawnNumber).padStart(4, "0")}</div>
+          <div className="bg-secondary rounded-xl p-4 inline-block text-left mt-2">
+            <div className="text-sm"><span className="text-muted-foreground">Campanha:</span> <strong>{drawResult.campaignTitle}</strong></div>
+            <div className="text-sm"><span className="text-muted-foreground">Ganhador (User ID):</span> <span className="font-mono text-primary">{drawResult.winner.userId.slice(0, 12)}...</span></div>
+            <div className="text-sm"><span className="text-muted-foreground">Pedido:</span> <span className="font-mono">#{drawResult.winner.orderId.slice(0, 8)}</span></div>
+            <div className="text-sm"><span className="text-muted-foreground">Participantes:</span> {drawResult.totalParticipants} compradores · {drawResult.totalTickets} títulos</div>
+            <div className="text-[11px] text-muted-foreground mt-1">{formatDate(drawResult.timestamp)}</div>
+          </div>
+        </div>
+      )}
+
+      {history.length > 1 && (
+        <div className="max-w-[700px]">
+          <h3 className="font-['Syne'] font-bold text-sm mb-2">Histórico desta sessão</h3>
+          <div className="grid gap-2">
+            {history.slice(1).map((h, i) => (
+              <div key={i} className="bg-secondary rounded-xl p-3 flex justify-between items-center text-sm">
+                <div>
+                  <span className="font-mono font-bold text-primary">#{String(h.drawnNumber).padStart(4, "0")}</span>
+                  <span className="text-muted-foreground ml-2">{h.campaignTitle}</span>
+                </div>
+                <span className="text-[11px] text-muted-foreground">{formatDate(h.timestamp)}</span>
+              </div>
+            ))}
+          </div>
         </div>
       )}
     </div>

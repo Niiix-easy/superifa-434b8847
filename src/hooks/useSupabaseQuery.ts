@@ -132,3 +132,33 @@ export function useCoupons() {
     },
   });
 }
+
+export function useNumberReservations(campaignId?: string) {
+  return useQuery({
+    queryKey: ["number_reservations", campaignId],
+    queryFn: async () => {
+      let query = supabase.from("number_reservations").select("*").order("created_at", { ascending: false });
+      if (campaignId) query = query.eq("campaign_id", campaignId);
+      const { data, error } = await query;
+      if (error) throw error;
+      return data;
+    },
+  });
+}
+
+export function useOrdersByCampaign(campaignId: string) {
+  return useQuery({
+    queryKey: ["orders_campaign", campaignId],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("orders")
+        .select("*")
+        .eq("campaign_id", campaignId)
+        .eq("status", "paid")
+        .order("created_at", { ascending: false });
+      if (error) throw error;
+      return data;
+    },
+    enabled: !!campaignId,
+  });
+}
