@@ -16,6 +16,8 @@ import AffiliatesPage from "./pages/AffiliatesPage";
 import MyTicketsPage from "./pages/MyTicketsPage";
 import LoginPage from "./pages/LoginPage";
 import RegisterPage from "./pages/RegisterPage";
+import ForgotPasswordPage from "./pages/ForgotPasswordPage";
+import ResetPasswordPage from "./pages/ResetPasswordPage";
 import SupportPage from "./pages/SupportPage";
 import TermsPage from "./pages/TermsPage";
 import AdminPage from "./pages/AdminPage";
