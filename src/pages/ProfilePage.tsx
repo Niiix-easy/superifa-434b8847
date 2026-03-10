@@ -8,8 +8,9 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useToast } from "@/hooks/use-toast";
 import { Link } from "react-router-dom";
 import { useOrders, useCampaigns } from "@/hooks/useSupabaseQuery";
-import { formatCurrency, formatDate } from "@/lib/mockData";
+import { formatCurrency } from "@/lib/mockData";
 import { Camera } from "lucide-react";
+import TransactionHistory from "@/components/profile/TransactionHistory";
 
 export default function ProfilePage() {
   const { user, profile, logout } = useAuth();
@@ -41,7 +42,6 @@ export default function ProfilePage() {
   const initials = (profile?.name || user.email || "U").slice(0, 2).toUpperCase();
   const paidOrders = orders?.filter(o => o.status === "paid") || [];
   const totalSpent = paidOrders.reduce((s, o) => s + Number(o.total), 0);
-  const getCampaignTitle = (id: string | null) => campaigns?.find(c => c.id === id)?.title || "—";
 
   const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -86,12 +86,6 @@ export default function ProfilePage() {
     } else {
       toast({ title: "✅ Perfil atualizado!" });
     }
-  };
-
-  const statusBadge = (s: string) => {
-    if (s === "paid") return <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[hsla(160,74%,41%,0.15)] text-[hsl(var(--green))] border border-[hsla(160,74%,41%,0.25)]">✅ Pago</span>;
-    if (s === "pending") return <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[hsla(38,92%,50%,0.15)] text-[hsl(var(--gold))] border border-[hsla(38,92%,50%,0.25)]">⏳ Pendente</span>;
-    return <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-destructive/15 text-destructive border border-destructive/25">❌ Expirado</span>;
   };
 
   return (
@@ -152,47 +146,8 @@ export default function ProfilePage() {
         ))}
       </div>
 
-      {/* Transaction History */}
-      <div className="bg-card border border-border rounded-2xl p-5 mb-6">
-        <h2 className="font-['Syne'] font-extrabold text-base mb-4">📊 Histórico de Transações</h2>
-        {!orders || orders.length === 0 ? (
-          <div className="text-center py-8 text-muted-foreground text-sm">
-            Nenhuma transação ainda. <Link to="/campanhas" className="text-primary hover:underline">Compre números!</Link>
-          </div>
-        ) : (
-          <div className="space-y-3">
-            {orders.map(order => (
-              <div key={order.id} className="flex items-center gap-3 p-3 rounded-xl border border-border hover:bg-secondary/50 transition-colors">
-                <div className="text-2xl shrink-0">
-                  {order.status === "paid" ? "💚" : order.status === "pending" ? "🟡" : "🔴"}
-                </div>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className="font-semibold text-sm">
-                      {getCampaignTitle(order.campaign_id)}
-                    </span>
-                    {statusBadge(order.status)}
-                  </div>
-                  <div className="text-[11px] text-muted-foreground mt-0.5">
-                    {order.quantity_paid} número{order.quantity_paid !== 1 ? "s" : ""}
-                    {order.bonus_tickets_total > 0 && ` + ${order.bonus_tickets_total} bônus`}
-                    {order.coupon_code && ` • Cupom: ${order.coupon_code}`}
-                  </div>
-                  <div className="text-[10px] text-muted-foreground mt-0.5">
-                    #{order.id.slice(0, 8)} • {formatDate(order.created_at)}
-                  </div>
-                </div>
-                <div className="text-right shrink-0">
-                  <div className="font-['Syne'] font-extrabold text-sm text-primary">{formatCurrency(Number(order.total))}</div>
-                  {Number(order.discount_total) > 0 && (
-                    <div className="text-[10px] text-[hsl(var(--green))]">-{formatCurrency(Number(order.discount_total))}</div>
-                  )}
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
+      {/* Transaction History with Filters */}
+      <TransactionHistory orders={orders} campaigns={campaigns} />
 
       {/* Actions */}
       <div className="space-y-2">
