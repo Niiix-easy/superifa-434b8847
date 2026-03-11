@@ -592,13 +592,6 @@ function AdminAnnouncements() {
     );
   }
 
-  const [annSearch, setAnnSearch] = useState("");
-  const annFiltered = (announcements || []).filter(a => {
-    if (!annSearch.trim()) return true;
-    const q = annSearch.toLowerCase();
-    return a.title.toLowerCase().includes(q) || a.body.toLowerCase().includes(q) || a.slug.toLowerCase().includes(q);
-  });
-  const annPag = usePagination(annFiltered, { perPage: 10 });
 
   return (
     <div className="fade-in">
