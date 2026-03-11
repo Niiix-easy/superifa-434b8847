@@ -1592,6 +1592,17 @@ function AdminAffiliates() {
   const { toast } = useToast();
   const [payouts, setPayouts] = useState<any[]>([]);
   const [viewTab, setViewTab] = useState<"affiliates" | "payouts">("affiliates");
+  const [affSearch, setAffSearch] = useState("");
+
+  const affFiltered = useMemo(() => {
+    return (affiliates || []).filter(a => {
+      if (!affSearch.trim()) return true;
+      const q = affSearch.toLowerCase();
+      return a.code.toLowerCase().includes(q) || a.pix_key.toLowerCase().includes(q);
+    });
+  }, [affiliates, affSearch]);
+  const affPagination = usePagination(affFiltered, { perPage: 10 });
+  const payoutsPag = usePagination(payouts, { perPage: 10 });
 
   useEffect(() => {
     supabase.from("commission_payouts" as any).select("*").order("created_at", { ascending: false })
