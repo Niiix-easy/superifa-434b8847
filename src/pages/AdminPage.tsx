@@ -1366,37 +1366,58 @@ function AdminAffiliates() {
 
   const getAffiliateCode = (affId: string) => affiliates?.find(a => a.id === affId)?.code || "—";
 
+  const [csvPeriod, setCsvPeriod] = React.useState("all");
+
   function exportCSV() {
-    // Affiliates CSV
+    // Period filter
+    let startDate: Date | null = null;
+    if (csvPeriod !== "all") {
+      startDate = new Date();
+      const days = csvPeriod === "7d" ? 7 : csvPeriod === "30d" ? 30 : csvPeriod === "90d" ? 90 : 0;
+      startDate.setDate(startDate.getDate() - days);
+    }
+
+    const inPeriod = (dateStr: string) => !startDate || new Date(dateStr) >= startDate;
+
+    // Affiliates CSV (filter by created_at)
+    const filteredAffiliates = (affiliates || []).filter(a => inPeriod(a.created_at));
     const affHeaders = ["Código", "Chave PIX", "Vendas", "Comissão Total", "Pendente Saque", "Cliques", "Status", "Cadastro"];
-    const affRows = (affiliates || []).map(a => [
+    const affRows = filteredAffiliates.map(a => [
       a.code, a.pix_key, a.total_sales, Number(a.total_commission).toFixed(2),
       Number(a.pending_payout).toFixed(2), a.total_clicks,
       a.is_active ? "Ativo" : "Inativo",
       new Date(a.created_at).toLocaleDateString("pt-BR"),
     ]);
 
-    // Payouts CSV
+    // Payouts CSV (filter by created_at)
+    const filteredPayouts = payouts.filter((p: any) => inPeriod(p.created_at));
     const payHeaders = ["Afiliado", "Valor", "Chave PIX", "Status", "Data Solicitação", "Data Pagamento"];
-    const payRows = payouts.map((p: any) => [
+    const payRows = filteredPayouts.map((p: any) => [
       getAffiliateCode(p.affiliate_id), Number(p.amount).toFixed(2), p.pix_key,
       p.status === "paid" ? "Pago" : p.status === "pending" ? "Pendente" : "Recusado",
       new Date(p.created_at).toLocaleDateString("pt-BR"),
       p.paid_at ? new Date(p.paid_at).toLocaleDateString("pt-BR") : "—",
     ]);
 
+    const periodLabel = csvPeriod === "all" ? "Todo período" : csvPeriod === "7d" ? "Últimos 7 dias" : csvPeriod === "30d" ? "Últimos 30 dias" : "Últimos 90 dias";
+    const fTotalSales = filteredAffiliates.reduce((s, a) => s + a.total_sales, 0);
+    const fTotalComm = filteredAffiliates.reduce((s, a) => s + Number(a.total_commission), 0);
+    const fTotalClicks = filteredAffiliates.reduce((s, a) => s + a.total_clicks, 0);
+    const fPending = filteredPayouts.filter((p: any) => p.status === "pending");
+
     const csvContent = [
-      "=== RELATÓRIO DE AFILIADOS ===", "",
+      `=== RELATÓRIO DE AFILIADOS === (${periodLabel})`, "",
       affHeaders.join(";"),
       ...affRows.map(r => r.join(";")),
       "", "=== SAQUES ===", "",
       payHeaders.join(";"),
       ...payRows.map(r => r.join(";")),
-      "", `Total afiliados: ${affiliates?.length || 0}`,
-      `Total vendas: ${totalSales}`,
-      `Total comissão: R$ ${totalCommission.toFixed(2)}`,
-      `Total cliques: ${totalClicks}`,
-      `Saques pendentes: ${pendingPayouts.length}`,
+      "", `Período: ${periodLabel}`,
+      `Total afiliados: ${filteredAffiliates.length}`,
+      `Total vendas: ${fTotalSales}`,
+      `Total comissão: R$ ${fTotalComm.toFixed(2)}`,
+      `Total cliques: ${fTotalClicks}`,
+      `Saques pendentes: ${fPending.length}`,
     ].join("\n");
 
     const blob = new Blob(["\uFEFF" + csvContent], { type: "text/csv;charset=utf-8;" });
@@ -1412,7 +1433,20 @@ function AdminAffiliates() {
     <div className="fade-in">
       <div className="flex items-center justify-between mb-5">
         <h1 className="font-['Syne'] font-extrabold text-xl">🤝 Afiliados</h1>
-        <Button size="sm" variant="secondary" onClick={exportCSV}>📥 Exportar CSV</Button>
+        <div className="flex gap-2 items-center">
+          <Select value={csvPeriod} onValueChange={setCsvPeriod}>
+            <SelectTrigger className="w-[140px] h-8 text-xs">
+              <SelectValue placeholder="Período" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Todo período</SelectItem>
+              <SelectItem value="7d">Últimos 7 dias</SelectItem>
+              <SelectItem value="30d">Últimos 30 dias</SelectItem>
+              <SelectItem value="90d">Últimos 90 dias</SelectItem>
+            </SelectContent>
+          </Select>
+          <Button size="sm" variant="secondary" onClick={exportCSV}>📥 Exportar CSV</Button>
+        </div>
       </div>
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
