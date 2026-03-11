@@ -154,6 +154,9 @@ export default function RoletaPage() {
         onSpin={handleSpin}
       />
 
+      {/* Prize list - Roletas Instantâneas */}
+      <RoletaPrizeList />
+
       {/* How to get spins */}
       <div className="bg-card border border-border rounded-2xl p-5 mt-8">
         <h2 className="font-['Syne'] font-bold text-sm mb-3">🎟️ Como ganhar giros?</h2>
