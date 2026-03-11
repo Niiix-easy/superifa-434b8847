@@ -1128,13 +1128,8 @@ function AdminWinners() {
     );
   }
 
-  const [winSearch, setWinSearch] = useState("");
-  const winFiltered = (winners || []).filter(w => {
-    if (!winSearch.trim()) return true;
-    const q = winSearch.toLowerCase();
-    return w.name.toLowerCase().includes(q) || w.campaign.toLowerCase().includes(q) || w.prize.toLowerCase().includes(q);
-  });
-  const winPag = usePagination(winFiltered, { perPage: 10 });
+
+
 
   return (
     <div className="fade-in">
