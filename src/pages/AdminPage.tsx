@@ -1823,7 +1823,7 @@ function AdminAffiliates() {
               </tr>
             </thead>
             <tbody>
-              {affPag.map(a => (
+              {affPagination.paginated.map(a => (
                 <tr key={a.id} className="border-t border-border hover:bg-secondary/50">
                   <td className="px-3.5 py-3 font-mono text-sm font-bold text-primary">{a.code}</td>
                   <td className="px-3.5 py-3 text-xs text-muted-foreground">{a.pix_key}</td>
