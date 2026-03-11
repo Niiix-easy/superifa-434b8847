@@ -432,6 +432,122 @@ export type Database = {
         }
         Relationships: []
       }
+      spin_credits: {
+        Row: {
+          campaign_id: string | null
+          created_at: string
+          credits: number
+          id: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          campaign_id?: string | null
+          created_at?: string
+          credits?: number
+          id?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          campaign_id?: string | null
+          created_at?: string
+          credits?: number
+          id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "spin_credits_campaign_id_fkey"
+            columns: ["campaign_id"]
+            isOneToOne: false
+            referencedRelation: "campaigns"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      spin_prizes: {
+        Row: {
+          color: string
+          created_at: string
+          id: string
+          is_active: boolean
+          label: string
+          type: string
+          value: Json
+          weight: number
+        }
+        Insert: {
+          color?: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          label: string
+          type?: string
+          value?: Json
+          weight?: number
+        }
+        Update: {
+          color?: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          label?: string
+          type?: string
+          value?: Json
+          weight?: number
+        }
+        Relationships: []
+      }
+      spin_results: {
+        Row: {
+          campaign_id: string | null
+          created_at: string
+          id: string
+          prize_id: string | null
+          prize_label: string
+          prize_type: string
+          prize_value: Json
+          user_id: string
+        }
+        Insert: {
+          campaign_id?: string | null
+          created_at?: string
+          id?: string
+          prize_id?: string | null
+          prize_label: string
+          prize_type: string
+          prize_value?: Json
+          user_id: string
+        }
+        Update: {
+          campaign_id?: string | null
+          created_at?: string
+          id?: string
+          prize_id?: string | null
+          prize_label?: string
+          prize_type?: string
+          prize_value?: Json
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "spin_results_campaign_id_fkey"
+            columns: ["campaign_id"]
+            isOneToOne: false
+            referencedRelation: "campaigns"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "spin_results_prize_id_fkey"
+            columns: ["prize_id"]
+            isOneToOne: false
+            referencedRelation: "spin_prizes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_roles: {
         Row: {
           id: string
