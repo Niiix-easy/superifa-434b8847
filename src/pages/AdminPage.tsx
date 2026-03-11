@@ -4,7 +4,7 @@ import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, Responsive
 import MediaGrid from "@/components/MediaGrid";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
-import { useCampaigns, usePixAccounts, useAllOrders, useAnnouncements, useCoupons, useWinners, useNumberReservations, useOrdersByCampaign, useAllAffiliates } from "@/hooks/useSupabaseQuery";
+import { useCampaigns, usePixAccounts, useAllOrders, useAnnouncements, useCoupons, useWinners, useNumberReservations, useOrdersByCampaign, useAllAffiliates, useAllDisputes } from "@/hooks/useSupabaseQuery";
 import { formatCurrency, formatDate } from "@/lib/mockData";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
