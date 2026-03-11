@@ -4,12 +4,17 @@ import { useAuth } from "@/context/AuthContext";
 import { useCampaigns, useOrders } from "@/hooks/useSupabaseQuery";
 import { formatCurrency, formatDate } from "@/lib/mockData";
 import { Button } from "@/components/ui/button";
+import { usePagination } from "@/hooks/usePagination";
+import PaginationControls from "@/components/PaginationControls";
 
 export default function MyTicketsPage() {
   const { user, profile } = useAuth();
   const { data: orders } = useOrders(user?.id);
   const { data: campaigns } = useCampaigns();
   const [activeTab, setActiveTab] = useState<"orders" | "tickets">("orders");
+
+  const myOrders = orders || [];
+  const { paginated, page, setPage, totalPages, totalItems, from, to } = usePagination(myOrders, { perPage: 8 });
 
   if (!user) return (
     <div className="bg-card border border-border rounded-2xl p-12 text-center fade-in">
@@ -22,8 +27,6 @@ export default function MyTicketsPage() {
       </div>
     </div>
   );
-
-  const myOrders = orders || [];
 
   const statusBadge = (s: string) => {
     if (s === "paid") return <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[hsla(160,74%,41%,0.15)] text-[hsl(var(--green))] border border-[hsla(160,74%,41%,0.25)]">✅ Pago</span>;
@@ -53,34 +56,37 @@ export default function MyTicketsPage() {
       </div>
 
       {activeTab === "orders" && (
-        <div className="grid gap-3">
-          {myOrders.length === 0 ? (
-            <div className="text-center py-8 text-muted-foreground">Nenhum pedido ainda.</div>
-          ) : myOrders.map((o, i) => (
-            <div key={o.id} className="bg-card border border-border rounded-2xl p-4 fade-in" style={{ animationDelay: `${i * 0.06}s` }}>
-              <div className="flex gap-4 items-start flex-wrap">
-                <div className="flex-1 min-w-[180px]">
-                  <div className="flex gap-2 items-center mb-2 flex-wrap">
-                    {statusBadge(o.status)}
-                    <span className="text-[11px] text-muted-foreground font-mono">#{o.id.slice(0, 8)}</span>
-                    {o.coupon_code && <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[hsla(160,74%,41%,0.15)] text-[hsl(var(--green))] border border-[hsla(160,74%,41%,0.25)]">🏷 {o.coupon_code}</span>}
+        <>
+          <div className="grid gap-3">
+            {paginated.length === 0 ? (
+              <div className="text-center py-8 text-muted-foreground">Nenhum pedido ainda.</div>
+            ) : paginated.map((o, i) => (
+              <div key={o.id} className="bg-card border border-border rounded-2xl p-4 fade-in" style={{ animationDelay: `${i * 0.06}s` }}>
+                <div className="flex gap-4 items-start flex-wrap">
+                  <div className="flex-1 min-w-[180px]">
+                    <div className="flex gap-2 items-center mb-2 flex-wrap">
+                      {statusBadge(o.status)}
+                      <span className="text-[11px] text-muted-foreground font-mono">#{o.id.slice(0, 8)}</span>
+                      {o.coupon_code && <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[hsla(160,74%,41%,0.15)] text-[hsl(var(--green))] border border-[hsla(160,74%,41%,0.25)]">🏷 {o.coupon_code}</span>}
+                    </div>
+                    <div className="font-['Syne'] font-bold text-sm mb-1">{getCampaignTitle(o.campaign_id)}</div>
+                    <div className="text-xs text-muted-foreground">
+                      {o.purchase_type === "WHEEL_PACKAGE" ? "📦 Pacote Roleta" : "🎫 Compra avulsa"} — {o.quantity_paid} número{o.quantity_paid !== 1 ? "s" : ""}
+                      {o.bonus_tickets_total > 0 && <span className="text-[hsl(var(--green))]"> +{o.bonus_tickets_total} bônus</span>}
+                    </div>
+                    <div className="text-[11px] text-muted-foreground mt-1">{formatDate(o.created_at)}</div>
                   </div>
-                  <div className="font-['Syne'] font-bold text-sm mb-1">{getCampaignTitle(o.campaign_id)}</div>
-                  <div className="text-xs text-muted-foreground">
-                    {o.purchase_type === "WHEEL_PACKAGE" ? "📦 Pacote Roleta" : "🎫 Compra avulsa"} — {o.quantity_paid} número{o.quantity_paid !== 1 ? "s" : ""}
-                    {o.bonus_tickets_total > 0 && <span className="text-[hsl(var(--green))]"> +{o.bonus_tickets_total} bônus</span>}
+                  <div className="text-right">
+                    {o.discount_total > 0 && <div className="text-[11px] text-muted-foreground line-through">{formatCurrency(o.subtotal)}</div>}
+                    <div className="font-['Syne'] font-extrabold text-lg text-primary">{formatCurrency(o.total)}</div>
+                    {o.discount_total > 0 && <div className="text-[11px] text-[hsl(var(--green))]">-{formatCurrency(o.discount_total)} desconto</div>}
                   </div>
-                  <div className="text-[11px] text-muted-foreground mt-1">{formatDate(o.created_at)}</div>
-                </div>
-                <div className="text-right">
-                  {o.discount_total > 0 && <div className="text-[11px] text-muted-foreground line-through">{formatCurrency(o.subtotal)}</div>}
-                  <div className="font-['Syne'] font-extrabold text-lg text-primary">{formatCurrency(o.total)}</div>
-                  {o.discount_total > 0 && <div className="text-[11px] text-[hsl(var(--green))]">-{formatCurrency(o.discount_total)} desconto</div>}
                 </div>
               </div>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+          <PaginationControls page={page} totalPages={totalPages} totalItems={totalItems} from={from} to={to} onPageChange={setPage} />
+        </>
       )}
 
       {activeTab === "tickets" && (

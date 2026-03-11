@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useMemo } from "react";
+import { usePagination } from "@/hooks/usePagination";
+import PaginationControls from "@/components/PaginationControls";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, LineChart, Line, PieChart, Pie, Cell } from "recharts";
 import MediaGrid from "@/components/MediaGrid";
@@ -384,6 +386,7 @@ function AdminOrders() {
 
   const filtered = (orders || []).filter(o => filter === "all" || o.status === filter);
   const getCampaignTitle = (id: string | null) => campaigns?.find(c => c.id === id)?.title || "—";
+  const ordersPag = usePagination(filtered, { perPage: 10 });
 
   async function updateStatus(orderId: string, newStatus: string) {
     const { error } = await supabase.from("orders").update({ status: newStatus }).eq("id", orderId);
@@ -444,7 +447,7 @@ function AdminOrders() {
             </tr>
           </thead>
           <tbody>
-            {filtered.map(o => (
+            {ordersPag.paginated.map(o => (
               <tr key={o.id} className="border-t border-border hover:bg-secondary/50">
                 <td className="px-3.5 py-3">
                   <div className="font-mono text-xs">#{o.id.slice(0, 8)}</div>
@@ -478,6 +481,7 @@ function AdminOrders() {
           </tbody>
         </table>
       </div>
+      <PaginationControls page={ordersPag.page} totalPages={ordersPag.totalPages} totalItems={ordersPag.totalItems} from={ordersPag.from} to={ordersPag.to} onPageChange={ordersPag.setPage} />
     </div>
   );
 }
@@ -570,6 +574,8 @@ function AdminAnnouncements() {
     );
   }
 
+  const annPag = usePagination(announcements || [], { perPage: 10 });
+
   return (
     <div className="fade-in">
       <div className="flex items-center justify-between mb-5">
@@ -577,7 +583,7 @@ function AdminAnnouncements() {
         <Button onClick={openCreate} size="sm">➕ Novo comunicado</Button>
       </div>
       <div className="grid gap-3">
-        {(announcements || []).map(a => (
+        {annPag.paginated.map(a => (
           <div key={a.id} className="bg-card border border-border rounded-2xl p-4 flex gap-3 items-start justify-between">
             <div className="flex-1 min-w-0">
               <div className="flex gap-2 items-center flex-wrap mb-1">
@@ -597,6 +603,7 @@ function AdminAnnouncements() {
           <div className="text-center py-8 text-muted-foreground text-sm">Nenhum comunicado ainda</div>
         )}
       </div>
+      <PaginationControls page={annPag.page} totalPages={annPag.totalPages} totalItems={annPag.totalItems} from={annPag.from} to={annPag.to} onPageChange={annPag.setPage} />
     </div>
   );
 }
@@ -706,6 +713,8 @@ function AdminCoupons() {
     );
   }
 
+  const couponsPag = usePagination(coupons || [], { perPage: 10 });
+
   return (
     <div className="fade-in">
       <div className="flex items-center justify-between mb-5">
@@ -725,7 +734,7 @@ function AdminCoupons() {
             </tr>
           </thead>
           <tbody>
-            {(coupons || []).map((c: any) => (
+            {couponsPag.paginated.map((c: any) => (
               <tr key={c.id} className="border-t border-border hover:bg-secondary/50">
                 <td className="px-3.5 py-3 font-mono font-bold text-sm">{c.code}</td>
                 <td className="px-3.5 py-3 text-sm">{c.discount_percent}%</td>
@@ -750,6 +759,7 @@ function AdminCoupons() {
           </tbody>
         </table>
       </div>
+      <PaginationControls page={couponsPag.page} totalPages={couponsPag.totalPages} totalItems={couponsPag.totalItems} from={couponsPag.from} to={couponsPag.to} onPageChange={couponsPag.setPage} />
     </div>
   );
 }
@@ -938,6 +948,8 @@ function AdminCampaigns({ autoOpen, onAutoOpened }: { autoOpen?: boolean; onAuto
     );
   }
 
+  const campPag = usePagination(campaigns || [], { perPage: 10 });
+
   return (
     <div className="fade-in">
       <div className="flex items-center justify-between mb-5">
@@ -958,7 +970,7 @@ function AdminCampaigns({ autoOpen, onAutoOpened }: { autoOpen?: boolean; onAuto
             </tr>
           </thead>
           <tbody>
-            {campaigns?.map(c => (
+            {campPag.paginated.map(c => (
               <tr key={c.id} className="border-t border-border hover:bg-secondary/50">
                 <td className="px-3.5 py-3"><strong>{c.title}</strong><div className="text-[11px] text-muted-foreground">/campanhas/{c.slug}</div></td>
                 <td className="px-3.5 py-3">
@@ -983,6 +995,7 @@ function AdminCampaigns({ autoOpen, onAutoOpened }: { autoOpen?: boolean; onAuto
           </tbody>
         </table>
       </div>
+      <PaginationControls page={campPag.page} totalPages={campPag.totalPages} totalItems={campPag.totalItems} from={campPag.from} to={campPag.to} onPageChange={campPag.setPage} />
     </div>
   );
 }
@@ -1071,6 +1084,8 @@ function AdminWinners() {
     );
   }
 
+  const winPag = usePagination(winners || [], { perPage: 10 });
+
   return (
     <div className="fade-in">
       <div className="flex items-center justify-between mb-5">
@@ -1089,7 +1104,7 @@ function AdminWinners() {
             </tr>
           </thead>
           <tbody>
-            {(winners || []).map((w: any) => (
+            {winPag.paginated.map((w: any) => (
               <tr key={w.id} className="border-t border-border hover:bg-secondary/50">
                 <td className="px-3.5 py-3 font-semibold text-sm">{w.name}</td>
                 <td className="px-3.5 py-3 text-sm">{w.campaign}</td>
@@ -1109,6 +1124,7 @@ function AdminWinners() {
           </tbody>
         </table>
       </div>
+      <PaginationControls page={winPag.page} totalPages={winPag.totalPages} totalItems={winPag.totalItems} from={winPag.from} to={winPag.to} onPageChange={winPag.setPage} />
     </div>
   );
 }
@@ -1739,7 +1755,9 @@ function AdminAffiliates() {
         </button>
       </div>
 
-      {viewTab === "affiliates" && (
+      {viewTab === "affiliates" && (() => {
+        const affPag = affiliates || [];
+        return (
         <div className="overflow-x-auto rounded-2xl border border-border">
           <table className="w-full border-collapse">
             <thead className="bg-secondary">
@@ -1755,7 +1773,7 @@ function AdminAffiliates() {
               </tr>
             </thead>
             <tbody>
-              {(affiliates || []).map(a => (
+              {affPag.map(a => (
                 <tr key={a.id} className="border-t border-border hover:bg-secondary/50">
                   <td className="px-3.5 py-3 font-mono text-sm font-bold text-primary">{a.code}</td>
                   <td className="px-3.5 py-3 text-xs text-muted-foreground">{a.pix_key}</td>
@@ -1784,7 +1802,8 @@ function AdminAffiliates() {
             </tbody>
           </table>
         </div>
-      )}
+        );
+      })()}
 
       {viewTab === "payouts" && (
         <div className="overflow-x-auto rounded-2xl border border-border">
@@ -1863,6 +1882,8 @@ function AdminDisputes() {
     if (sortBy === "priority") list = [...list].sort((a: any, b: any) => priorityWeight(b.priority) - priorityWeight(a.priority));
     return list;
   }, [disputes, filter, search, sortBy, profiles]);
+
+  const disputesPag = usePagination(filtered, { perPage: 8 });
 
   const openCount = (disputes || []).filter((d: any) => d.status === "open").length;
   const progressCount = (disputes || []).filter((d: any) => d.status === "in_progress").length;
@@ -1981,7 +2002,7 @@ function AdminDisputes() {
 
       {/* Disputes List */}
       <div className="space-y-3">
-        {filtered.map((d: any) => {
+        {disputesPag.paginated.map((d: any) => {
           const profile = getProfile(d.user_id);
           return (
             <div key={d.id} className="bg-card border border-border rounded-2xl p-4">
@@ -2061,6 +2082,7 @@ function AdminDisputes() {
           </div>
         )}
       </div>
+      <PaginationControls page={disputesPag.page} totalPages={disputesPag.totalPages} totalItems={disputesPag.totalItems} from={disputesPag.from} to={disputesPag.to} onPageChange={disputesPag.setPage} />
     </div>
   );
 }
