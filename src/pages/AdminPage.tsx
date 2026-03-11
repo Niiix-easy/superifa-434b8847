@@ -1366,9 +1366,54 @@ function AdminAffiliates() {
 
   const getAffiliateCode = (affId: string) => affiliates?.find(a => a.id === affId)?.code || "—";
 
+  function exportCSV() {
+    // Affiliates CSV
+    const affHeaders = ["Código", "Chave PIX", "Vendas", "Comissão Total", "Pendente Saque", "Cliques", "Status", "Cadastro"];
+    const affRows = (affiliates || []).map(a => [
+      a.code, a.pix_key, a.total_sales, Number(a.total_commission).toFixed(2),
+      Number(a.pending_payout).toFixed(2), a.total_clicks,
+      a.is_active ? "Ativo" : "Inativo",
+      new Date(a.created_at).toLocaleDateString("pt-BR"),
+    ]);
+
+    // Payouts CSV
+    const payHeaders = ["Afiliado", "Valor", "Chave PIX", "Status", "Data Solicitação", "Data Pagamento"];
+    const payRows = payouts.map((p: any) => [
+      getAffiliateCode(p.affiliate_id), Number(p.amount).toFixed(2), p.pix_key,
+      p.status === "paid" ? "Pago" : p.status === "pending" ? "Pendente" : "Recusado",
+      new Date(p.created_at).toLocaleDateString("pt-BR"),
+      p.paid_at ? new Date(p.paid_at).toLocaleDateString("pt-BR") : "—",
+    ]);
+
+    const csvContent = [
+      "=== RELATÓRIO DE AFILIADOS ===", "",
+      affHeaders.join(";"),
+      ...affRows.map(r => r.join(";")),
+      "", "=== SAQUES ===", "",
+      payHeaders.join(";"),
+      ...payRows.map(r => r.join(";")),
+      "", `Total afiliados: ${affiliates?.length || 0}`,
+      `Total vendas: ${totalSales}`,
+      `Total comissão: R$ ${totalCommission.toFixed(2)}`,
+      `Total cliques: ${totalClicks}`,
+      `Saques pendentes: ${pendingPayouts.length}`,
+    ].join("\n");
+
+    const blob = new Blob(["\uFEFF" + csvContent], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `relatorio-afiliados-${new Date().toISOString().slice(0, 10)}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+  }
+
   return (
     <div className="fade-in">
-      <h1 className="font-['Syne'] font-extrabold text-xl mb-5">🤝 Afiliados</h1>
+      <div className="flex items-center justify-between mb-5">
+        <h1 className="font-['Syne'] font-extrabold text-xl">🤝 Afiliados</h1>
+        <Button size="sm" variant="secondary" onClick={exportCSV}>📥 Exportar CSV</Button>
+      </div>
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
         {[
