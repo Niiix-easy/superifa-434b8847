@@ -1,36 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 
-interface SpinResult {
-  id: string;
-  prize_id: string | null;
-  prize_label: string;
-  prize_type: string;
-  user_id: string;
-  created_at: string;
-}
-
-interface Profile {
-  user_id: string;
-  name: string;
-}
-
-function useAllSpinResults() {
-  return useQuery({
-    queryKey: ["spin_results_public"],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("spin_results")
-        .select("*")
-        .neq("prize_type", "none")
-        .order("created_at", { ascending: false });
-      if (error) throw error;
-      return data as SpinResult[];
-    },
-  });
-}
-
-function useSpinPrizes() {
+function useSpinPrizesActive() {
   return useQuery({
     queryKey: ["spin_prizes"],
     queryFn: async () => {
@@ -41,6 +12,36 @@ function useSpinPrizes() {
         .order("weight", { ascending: false });
       if (error) throw error;
       return data;
+    },
+  });
+}
+
+function useSpinResultsWithProfiles() {
+  return useQuery({
+    queryKey: ["spin_results_with_profiles"],
+    queryFn: async () => {
+      // Get all non-"none" results
+      const { data: results, error } = await supabase
+        .from("spin_results")
+        .select("*")
+        .neq("prize_type", "none")
+        .order("created_at", { ascending: false });
+      if (error) throw error;
+      if (!results || results.length === 0) return [];
+
+      // Get unique user_ids
+      const userIds = [...new Set(results.map(r => r.user_id))];
+      const { data: profiles } = await supabase
+        .from("profiles")
+        .select("user_id, name")
+        .in("user_id", userIds);
+
+      const profileMap = new Map((profiles || []).map(p => [p.user_id, p.name]));
+
+      return results.map(r => ({
+        ...r,
+        winner_name: profileMap.get(r.user_id) || "Ganhador",
+      }));
     },
   });
 }
@@ -58,15 +59,14 @@ const TYPE_BORDER: Record<string, string> = {
 };
 
 export default function RoletaPrizeList() {
-  const { data: prizes } = useSpinPrizes();
-  const { data: results } = useAllSpinResults();
+  const { data: prizes } = useSpinPrizesActive();
+  const { data: results } = useSpinResultsWithProfiles();
 
   const activePrizes = (prizes || []).filter(p => p.type !== "none");
 
   if (activePrizes.length === 0) return null;
 
-  // Build a list of prize slots: each prize can appear multiple times based on config
-  // For now, show each prize once with its winner if any
+  // Map each prize to its winner (if any)
   const prizeSlots = activePrizes.map(prize => {
     const winner = (results || []).find(r => r.prize_id === prize.id);
     return { ...prize, winner };
@@ -115,8 +115,8 @@ export default function RoletaPrizeList() {
               {/* Status */}
               {isWon ? (
                 <div className="flex items-center gap-1.5">
-                  <span className="text-xs text-muted-foreground font-medium truncate max-w-[120px]">
-                    {prize.winner?.user_id?.slice(0, 8) || "Ganhador"}
+                  <span className="text-xs text-muted-foreground font-medium truncate max-w-[140px]">
+                    {(prize.winner as any)?.winner_name || "Ganhador"}
                   </span>
                   <span className="text-base">🏆</span>
                 </div>
