@@ -973,7 +973,13 @@ function AdminCampaigns({ autoOpen, onAutoOpened }: { autoOpen?: boolean; onAuto
     );
   }
 
-  const campPag = usePagination(campaigns || [], { perPage: 10 });
+  const [campSearch, setCampSearch] = useState("");
+  const campFiltered = (campaigns || []).filter(c => {
+    if (!campSearch.trim()) return true;
+    const q = campSearch.toLowerCase();
+    return c.title.toLowerCase().includes(q) || c.slug.toLowerCase().includes(q) || c.status.toLowerCase().includes(q);
+  });
+  const campPag = usePagination(campFiltered, { perPage: 10 });
 
   return (
     <div className="fade-in">
