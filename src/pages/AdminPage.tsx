@@ -22,6 +22,7 @@ const ADMIN_NAV = [
   { id: "coupons", label: "Cupons", icon: "🏷️" },
   { id: "grampos", label: "Grampos", icon: "📌" },
   { id: "affiliates", label: "Afiliados", icon: "🤝" },
+  { id: "disputes", label: "Mediações", icon: "⚖️" },
   { group: "Configurações" },
   { id: "pix", label: "Contas PIX", icon: "💚" },
 ];
