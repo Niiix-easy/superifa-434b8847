@@ -584,7 +584,13 @@ function AdminAnnouncements() {
     );
   }
 
-  const annPag = usePagination(announcements || [], { perPage: 10 });
+  const [annSearch, setAnnSearch] = useState("");
+  const annFiltered = (announcements || []).filter(a => {
+    if (!annSearch.trim()) return true;
+    const q = annSearch.toLowerCase();
+    return a.title.toLowerCase().includes(q) || a.body.toLowerCase().includes(q) || a.slug.toLowerCase().includes(q);
+  });
+  const annPag = usePagination(annFiltered, { perPage: 10 });
 
   return (
     <div className="fade-in">
@@ -592,6 +598,8 @@ function AdminAnnouncements() {
         <h1 className="font-['Syne'] font-extrabold text-xl">📢 Comunicados</h1>
         <Button onClick={openCreate} size="sm">➕ Novo comunicado</Button>
       </div>
+      <input value={annSearch} onChange={e => { setAnnSearch(e.target.value); annPag.resetPage(); }} placeholder="🔍 Buscar comunicados..."
+        className="w-full px-3 py-2 rounded-xl bg-secondary border border-border text-sm focus:outline-none focus:ring-2 focus:ring-primary mb-3" />
       <div className="grid gap-3">
         {annPag.paginated.map(a => (
           <div key={a.id} className="bg-card border border-border rounded-2xl p-4 flex gap-3 items-start justify-between">
