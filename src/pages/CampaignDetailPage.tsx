@@ -56,11 +56,16 @@ export default function CampaignDetailPage() {
       {/* Hero Image Banner */}
       <CampaignBanner campaign={campaign} />
 
-      {/* Meus Títulos */}
+      {/* Meus Títulos & Roleta */}
       {user && (
-        <Link to="/meus-titulos" className="flex items-center justify-center gap-2 py-3 bg-secondary border border-border rounded-2xl mb-3 text-sm font-semibold hover:bg-secondary/80 transition-colors">
-          🎫 Meus títulos
-        </Link>
+        <div className="flex gap-2 mb-3">
+          <Link to="/meus-titulos" className="flex-1 flex items-center justify-center gap-2 py-3 bg-secondary border border-border rounded-2xl text-sm font-semibold hover:bg-secondary/80 transition-colors">
+            🎫 Meus títulos
+          </Link>
+          <Link to="/roleta" className="flex-1 flex items-center justify-center gap-2 py-3 bg-gradient-to-r from-primary/15 to-[hsla(280,60%,55%,0.15)] border border-primary/25 rounded-2xl text-sm font-semibold text-primary hover:from-primary/20 hover:to-[hsla(280,60%,55%,0.2)] transition-colors">
+            🎡 Roleta da Sorte
+          </Link>
+        </div>
       )}
 
       {/* Price */}
