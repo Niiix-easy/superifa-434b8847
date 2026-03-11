@@ -1755,7 +1755,9 @@ function AdminAffiliates() {
         </button>
       </div>
 
-      {viewTab === "affiliates" && (
+      {viewTab === "affiliates" && (() => {
+        const affPag = affiliates || [];
+        return (
         <div className="overflow-x-auto rounded-2xl border border-border">
           <table className="w-full border-collapse">
             <thead className="bg-secondary">
@@ -1771,7 +1773,7 @@ function AdminAffiliates() {
               </tr>
             </thead>
             <tbody>
-              {(affiliates || []).map(a => (
+              {affPag.map(a => (
                 <tr key={a.id} className="border-t border-border hover:bg-secondary/50">
                   <td className="px-3.5 py-3 font-mono text-sm font-bold text-primary">{a.code}</td>
                   <td className="px-3.5 py-3 text-xs text-muted-foreground">{a.pix_key}</td>
@@ -1800,7 +1802,8 @@ function AdminAffiliates() {
             </tbody>
           </table>
         </div>
-      )}
+        );
+      })()}
 
       {viewTab === "payouts" && (
         <div className="overflow-x-auto rounded-2xl border border-border">
