@@ -1489,7 +1489,32 @@ function AdminAffiliates() {
         </div>
       )}
 
-      <div className="flex gap-1 p-1 bg-secondary rounded-xl border border-border mb-4">
+      {/* Ranking Top Afiliados */}
+      {(affiliates?.length || 0) > 0 && (() => {
+        const ranked = [...(affiliates || [])].sort((a, b) => b.total_sales - a.total_sales).slice(0, 5);
+        const medals = ["🥇", "🥈", "🥉", "4️⃣", "5️⃣"];
+        return (
+          <div className="bg-card border border-border rounded-2xl p-4 mb-6">
+            <h3 className="font-['Syne'] font-bold text-sm mb-3">🏆 Ranking Top Afiliados</h3>
+            <div className="space-y-2">
+              {ranked.map((a, i) => (
+                <div key={a.id} className={`flex items-center gap-3 p-3 rounded-xl transition-all ${i === 0 ? "bg-[hsla(43,96%,56%,0.1)] border border-[hsla(43,96%,56%,0.25)]" : i === 1 ? "bg-secondary/60 border border-border" : i === 2 ? "bg-[hsla(25,60%,50%,0.08)] border border-[hsla(25,60%,50%,0.2)]" : "bg-secondary/30 border border-transparent"}`}>
+                  <span className="text-2xl">{medals[i]}</span>
+                  <div className="flex-1 min-w-0">
+                    <span className="font-['Syne'] font-bold text-sm text-foreground">{a.code}</span>
+                    <div className="text-[11px] text-muted-foreground">{a.pix_key}</div>
+                  </div>
+                  <div className="text-right">
+                    <div className="font-['Syne'] font-extrabold text-sm text-primary">{a.total_sales} vendas</div>
+                    <div className="text-[11px] text-muted-foreground">{formatCurrency(Number(a.total_commission))} comissão</div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        );
+      })()}
+
         <button onClick={() => setViewTab("affiliates")} className={`flex-1 py-2 px-3 rounded-lg font-['Syne'] font-semibold text-xs text-center transition-all ${viewTab === "affiliates" ? "bg-card text-foreground border border-border" : "text-muted-foreground"}`}>
           👥 Afiliados ({affiliates?.length || 0})
         </button>
