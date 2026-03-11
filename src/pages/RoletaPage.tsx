@@ -76,18 +76,12 @@ export default function RoletaPage() {
   const handleSpin = async (prize: any) => {
     if (!user) return;
 
-    // Find a credit row with available credits to decrement
-    const creditRow = (credits || []).find(c => c.credits > 0);
-    if (!creditRow) return;
+    // Use secure server-side function to decrement credit
+    const { data: remaining, error: creditError } = await supabase
+      .rpc("use_spin_credit", { p_user_id: user.id });
 
-    // Decrement credit
-    const { error: creditError } = await supabase
-      .from("spin_credits")
-      .update({ credits: creditRow.credits - 1, updated_at: new Date().toISOString() })
-      .eq("id", creditRow.id);
-
-    if (creditError) {
-      toast({ title: "Erro", description: creditError.message, variant: "destructive" });
+    if (creditError || remaining === -1) {
+      toast({ title: "Erro", description: creditError?.message || "Sem giros disponíveis.", variant: "destructive" });
       return;
     }
 
@@ -98,7 +92,7 @@ export default function RoletaPage() {
       prize_label: prize.label,
       prize_type: prize.type,
       prize_value: prize.value || {},
-      campaign_id: creditRow.campaign_id,
+      campaign_id: null,
     });
 
     if (resultError) {
