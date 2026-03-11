@@ -5,6 +5,7 @@ import { useNotifications } from "@/context/NotificationContext";
 import { Button } from "@/components/ui/button";
 import { Menu, X, Ticket, Bell, ShieldCheck, Sun, Moon } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
+import logoImg from "@/assets/logo-superifa.png";
 
 function ThemeToggle() {
   const [dark, setDark] = useState(() => !document.documentElement.classList.contains("light"));
