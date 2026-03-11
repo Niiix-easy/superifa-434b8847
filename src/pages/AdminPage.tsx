@@ -1797,8 +1797,17 @@ function AdminAffiliates() {
       </div>
 
       {viewTab === "affiliates" && (() => {
-        const affPag = affiliates || [];
+        const [affSearch, setAffSearch] = React.useState("");
+        const affFiltered = (affiliates || []).filter(a => {
+          if (!affSearch.trim()) return true;
+          const q = affSearch.toLowerCase();
+          return a.code.toLowerCase().includes(q) || a.pix_key.toLowerCase().includes(q);
+        });
+        const affPagination = usePagination(affFiltered, { perPage: 10 });
         return (
+        <>
+        <input value={affSearch} onChange={e => { setAffSearch(e.target.value); affPagination.resetPage(); }} placeholder="🔍 Buscar afiliado por código ou PIX..."
+          className="w-full px-3 py-2 rounded-xl bg-secondary border border-border text-sm focus:outline-none focus:ring-2 focus:ring-primary mb-3" />
         <div className="overflow-x-auto rounded-2xl border border-border">
           <table className="w-full border-collapse">
             <thead className="bg-secondary">
