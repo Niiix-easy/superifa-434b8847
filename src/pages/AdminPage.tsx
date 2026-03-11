@@ -2005,7 +2005,7 @@ function AdminDisputes() {
               "=== RELATÓRIO DE MEDIAÇÕES ===", "",
               `Total: ${totalCount} | Abertas: ${openCount} | Em Análise: ${progressCount} | Resolvidas: ${resolvedCount} | Tempo Médio: ${avgResolutionDays}`,
               "", "Assunto;Usuário;E-mail;Prioridade;Status;Descrição;Resposta Admin;Criado em;Resolvido em",
-              ...(disputes || []).map((d: any) => {
+              ...(filtered).map((d: any) => {
                 const p = getProfile(d.user_id);
                 return `${d.subject};${p?.name || "—"};${p?.email || "—"};${d.priority};${d.status};${d.description.replace(/;/g, ",")};${(d.admin_response || "—").replace(/;/g, ",")};${new Date(d.created_at).toLocaleDateString("pt-BR")};${d.resolved_at ? new Date(d.resolved_at).toLocaleDateString("pt-BR") : "—"}`;
               }),
