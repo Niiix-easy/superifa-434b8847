@@ -439,6 +439,33 @@ export type Database = {
         }
         Relationships: []
       }
+      spin_abuse_logs: {
+        Row: {
+          created_at: string
+          details: Json
+          event_type: string
+          id: string
+          ip_address: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          details?: Json
+          event_type?: string
+          id?: string
+          ip_address?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          details?: Json
+          event_type?: string
+          id?: string
+          ip_address?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       spin_credits: {
         Row: {
           campaign_id: string | null
@@ -707,6 +734,41 @@ export type Database = {
           user_id?: string | null
         }
         Relationships: []
+      }
+      spin_results_public: {
+        Row: {
+          created_at: string | null
+          id: string | null
+          prize_id: string | null
+          prize_label: string | null
+          prize_type: string | null
+          user_id: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string | null
+          prize_id?: string | null
+          prize_label?: string | null
+          prize_type?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          id?: string | null
+          prize_id?: string | null
+          prize_label?: string | null
+          prize_type?: string | null
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "spin_results_prize_id_fkey"
+            columns: ["prize_id"]
+            isOneToOne: false
+            referencedRelation: "spin_prizes"
+            referencedColumns: ["id"]
+          },
+        ]
       }
     }
     Functions: {

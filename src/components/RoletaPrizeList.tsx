@@ -20,25 +20,24 @@ function useSpinResultsWithProfiles() {
   return useQuery({
     queryKey: ["spin_results_with_profiles"],
     queryFn: async () => {
-      // Get all non-"none" results
+      // Use public view to get winning results (accessible to all users)
       const { data: results, error } = await supabase
-        .from("spin_results")
+        .from("spin_results_public" as any)
         .select("*")
-        .neq("prize_type", "none")
-        .order("created_at", { ascending: false });
+        .order("created_at", { ascending: false }) as { data: any[] | null; error: any };
       if (error) throw error;
       if (!results || results.length === 0) return [];
 
       // Get unique user_ids
-      const userIds = [...new Set(results.map(r => r.user_id))];
+      const userIds = [...new Set(results.map((r: any) => r.user_id))];
       const { data: profiles } = await supabase
-        .from("profiles")
+        .from("profiles_public")
         .select("user_id, name")
-        .in("user_id", userIds);
+        .in("user_id", userIds as string[]);
 
       const profileMap = new Map((profiles || []).map(p => [p.user_id, p.name]));
 
-      return results.map(r => ({
+      return results.map((r: any) => ({
         ...r,
         winner_name: profileMap.get(r.user_id) || "Ganhador",
       }));
