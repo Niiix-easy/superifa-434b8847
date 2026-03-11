@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from "recharts";
 import MediaGrid from "@/components/MediaGrid";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
@@ -1466,6 +1467,27 @@ function AdminAffiliates() {
           </div>
         ))}
       </div>
+
+      {/* Gráfico de Indicações */}
+      {(affiliates?.length || 0) > 0 && (
+        <div className="bg-card border border-border rounded-2xl p-4 mb-6">
+          <h3 className="font-['Syne'] font-bold text-sm mb-3">📊 Desempenho por Afiliado</h3>
+          <div className="h-64">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={(affiliates || []).map(a => ({ name: a.code, Vendas: a.total_sales, Comissão: Number(a.total_commission), Cliques: a.total_clicks }))} margin={{ top: 5, right: 20, bottom: 5, left: 0 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                <XAxis dataKey="name" tick={{ fontSize: 11 }} stroke="hsl(var(--muted-foreground))" />
+                <YAxis tick={{ fontSize: 11 }} stroke="hsl(var(--muted-foreground))" />
+                <Tooltip contentStyle={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: 12, fontSize: 12 }} />
+                <Legend wrapperStyle={{ fontSize: 11 }} />
+                <Bar dataKey="Vendas" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="Comissão" fill="hsl(var(--green, 160 74% 41%))" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="Cliques" fill="hsl(var(--gold, 43 96% 56%))" radius={[4, 4, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+      )}
 
       <div className="flex gap-1 p-1 bg-secondary rounded-xl border border-border mb-4">
         <button onClick={() => setViewTab("affiliates")} className={`flex-1 py-2 px-3 rounded-lg font-['Syne'] font-semibold text-xs text-center transition-all ${viewTab === "affiliates" ? "bg-card text-foreground border border-border" : "text-muted-foreground"}`}>
