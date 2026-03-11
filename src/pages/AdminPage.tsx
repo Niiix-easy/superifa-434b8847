@@ -744,7 +744,22 @@ function AdminCoupons() {
     <div className="fade-in">
       <div className="flex items-center justify-between mb-5">
         <h1 className="font-['Syne'] font-extrabold text-xl">🏷️ Cupons</h1>
-        <Button onClick={openCreate} size="sm">➕ Novo cupom</Button>
+        <div className="flex gap-2">
+          <Button size="sm" variant="secondary" onClick={() => {
+            const csvLines = [
+              "=== RELATÓRIO DE CUPONS ===", "",
+              `Total: ${couponFiltered.length}`, "",
+              "Código;Desconto %;Bônus %;Usos;Máx Usos;Status;Expira em",
+              ...couponFiltered.map((c: any) => `${c.code};${c.discount_percent}%;${c.bonus_percent}%;${c.current_uses};${c.max_uses || "∞"};${c.is_active ? "Ativo" : "Inativo"};${c.expires_at ? new Date(c.expires_at).toLocaleDateString("pt-BR") : "—"}`),
+            ];
+            const blob = new Blob(["\uFEFF" + csvLines.join("\n")], { type: "text/csv;charset=utf-8;" });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a"); link.href = url;
+            link.download = `cupons-${new Date().toISOString().slice(0,10)}.csv`;
+            link.click(); URL.revokeObjectURL(url);
+          }}>📥 CSV</Button>
+          <Button onClick={openCreate} size="sm">➕ Novo cupom</Button>
+        </div>
       </div>
       <input value={couponSearch} onChange={e => { setCouponSearch(e.target.value); couponsPag.resetPage(); }} placeholder="🔍 Buscar cupom por código..."
         className="w-full px-3 py-2 rounded-xl bg-secondary border border-border text-sm focus:outline-none focus:ring-2 focus:ring-primary mb-3" />
