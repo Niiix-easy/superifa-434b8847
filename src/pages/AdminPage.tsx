@@ -635,9 +635,16 @@ function AdminCoupons() {
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState<any>(null);
   const [saving, setSaving] = useState(false);
+  const [couponSearch, setCouponSearch] = useState("");
 
   const emptyForm = { code: "", discount_percent: 5, bonus_percent: 0, max_uses: "", is_active: true, expires_at: "" };
   const [form, setForm] = useState(emptyForm);
+
+  const couponFiltered = useMemo(() => (coupons || []).filter(c => {
+    if (!couponSearch.trim()) return true;
+    return c.code.toLowerCase().includes(couponSearch.toLowerCase());
+  }), [coupons, couponSearch]);
+  const couponsPag = usePagination(couponFiltered, { perPage: 10 });
 
   function openCreate() { setForm(emptyForm); setEditing(null); setShowForm(true); }
   function openEdit(c: any) {
