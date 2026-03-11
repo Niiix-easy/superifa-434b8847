@@ -739,12 +739,6 @@ function AdminCoupons() {
     );
   }
 
-  const [couponSearch, setCouponSearch] = useState("");
-  const couponFiltered = (coupons || []).filter(c => {
-    if (!couponSearch.trim()) return true;
-    return c.code.toLowerCase().includes(couponSearch.toLowerCase());
-  });
-  const couponsPag = usePagination(couponFiltered, { perPage: 10 });
 
   return (
     <div className="fade-in">
