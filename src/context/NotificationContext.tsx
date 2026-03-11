@@ -220,6 +220,44 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
       )
       .subscribe();
 
+    // Listen to abuse logs (for admins)
+    const abuseChannel = supabase
+      .channel('abuse-notifications')
+      .on(
+        'postgres_changes',
+        {
+          event: 'INSERT',
+          schema: 'public',
+          table: 'spin_abuse_logs',
+        },
+        async (payload) => {
+          const { data: role } = await supabase.from("user_roles").select("role").eq("user_id", user.id).eq("role", "admin").maybeSingle();
+          if (!role) return;
+          const eventType = payload.new.event_type;
+          const userId = String(payload.new.user_id).slice(0, 8);
+          if (eventType === "rate_limited") {
+            addNotification({
+              title: "⚡ Rate limit atingido",
+              message: `Usuário ${userId}… tentou girar além do limite permitido.`,
+              type: "warning",
+            });
+          } else if (eventType === "unauthorized") {
+            addNotification({
+              title: "🔒 Tentativa não autorizada",
+              message: `Acesso não autorizado à roleta detectado (${userId}…).`,
+              type: "error",
+            });
+          } else {
+            addNotification({
+              title: "🚨 Evento de abuso",
+              message: `Tipo: ${eventType} — usuário ${userId}…`,
+              type: "warning",
+            });
+          }
+        }
+      )
+      .subscribe();
+
     return () => {
       supabase.removeChannel(channel);
       supabase.removeChannel(payoutChannel);
@@ -227,6 +265,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
       supabase.removeChannel(campaignChannel);
       supabase.removeChannel(disputeUpdateChannel);
       supabase.removeChannel(disputeNewChannel);
+      supabase.removeChannel(abuseChannel);
     };
   }, [user, addNotification]);
 
