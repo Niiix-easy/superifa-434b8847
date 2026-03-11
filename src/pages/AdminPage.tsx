@@ -744,7 +744,22 @@ function AdminCoupons() {
     <div className="fade-in">
       <div className="flex items-center justify-between mb-5">
         <h1 className="font-['Syne'] font-extrabold text-xl">🏷️ Cupons</h1>
-        <Button onClick={openCreate} size="sm">➕ Novo cupom</Button>
+        <div className="flex gap-2">
+          <Button size="sm" variant="secondary" onClick={() => {
+            const csvLines = [
+              "=== RELATÓRIO DE CUPONS ===", "",
+              `Total: ${couponFiltered.length}`, "",
+              "Código;Desconto %;Bônus %;Usos;Máx Usos;Status;Expira em",
+              ...couponFiltered.map((c: any) => `${c.code};${c.discount_percent}%;${c.bonus_percent}%;${c.current_uses};${c.max_uses || "∞"};${c.is_active ? "Ativo" : "Inativo"};${c.expires_at ? new Date(c.expires_at).toLocaleDateString("pt-BR") : "—"}`),
+            ];
+            const blob = new Blob(["\uFEFF" + csvLines.join("\n")], { type: "text/csv;charset=utf-8;" });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a"); link.href = url;
+            link.download = `cupons-${new Date().toISOString().slice(0,10)}.csv`;
+            link.click(); URL.revokeObjectURL(url);
+          }}>📥 CSV</Button>
+          <Button onClick={openCreate} size="sm">➕ Novo cupom</Button>
+        </div>
       </div>
       <input value={couponSearch} onChange={e => { setCouponSearch(e.target.value); couponsPag.resetPage(); }} placeholder="🔍 Buscar cupom por código..."
         className="w-full px-3 py-2 rounded-xl bg-secondary border border-border text-sm focus:outline-none focus:ring-2 focus:ring-primary mb-3" />
@@ -989,9 +1004,24 @@ function AdminCampaigns({ autoOpen, onAutoOpened }: { autoOpen?: boolean; onAuto
     <div className="fade-in">
       <div className="flex items-center justify-between mb-5">
         <h1 className="font-['Syne'] font-extrabold text-xl">Campanhas</h1>
-        <Button onClick={openCreate} size="lg" className="gap-2 bg-gradient-to-r from-primary to-[hsl(var(--primary)/0.7)] hover:scale-105 transition-all duration-200 text-base font-bold px-6">
-          ➕ Nova campanha
-        </Button>
+        <div className="flex gap-2">
+          <Button size="sm" variant="secondary" onClick={() => {
+            const csvLines = [
+              "=== RELATÓRIO DE CAMPANHAS ===", "",
+              `Total: ${campFiltered.length}`, "",
+              "Título;Slug;Status;Preço;Meta Números;Modo Fechamento;Criado em",
+              ...campFiltered.map(c => `${c.title};${c.slug};${c.status};R$ ${Number(c.price_per_ticket).toFixed(2)};${c.meta_numeros};${c.close_mode};${new Date(c.created_at).toLocaleDateString("pt-BR")}`),
+            ];
+            const blob = new Blob(["\uFEFF" + csvLines.join("\n")], { type: "text/csv;charset=utf-8;" });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a"); link.href = url;
+            link.download = `campanhas-${new Date().toISOString().slice(0,10)}.csv`;
+            link.click(); URL.revokeObjectURL(url);
+          }}>📥 CSV</Button>
+          <Button onClick={openCreate} size="lg" className="gap-2 bg-gradient-to-r from-primary to-[hsl(var(--primary)/0.7)] hover:scale-105 transition-all duration-200 text-base font-bold px-6">
+            ➕ Nova campanha
+          </Button>
+        </div>
       </div>
       <input value={campSearch} onChange={e => { setCampSearch(e.target.value); campPag.resetPage(); }} placeholder="🔍 Buscar campanhas por título, slug ou status..."
         className="w-full px-3 py-2 rounded-xl bg-secondary border border-border text-sm focus:outline-none focus:ring-2 focus:ring-primary mb-3" />
@@ -1135,7 +1165,22 @@ function AdminWinners() {
     <div className="fade-in">
       <div className="flex items-center justify-between mb-5">
         <h1 className="font-['Syne'] font-extrabold text-xl">🏆 Ganhadores</h1>
-        <Button onClick={openCreate} size="sm">➕ Novo ganhador</Button>
+        <div className="flex gap-2">
+          <Button size="sm" variant="secondary" onClick={() => {
+            const csvLines = [
+              "=== RELATÓRIO DE GANHADORES ===", "",
+              `Total: ${winFiltered.length}`, "",
+              "Nome;Campanha;Prêmio;Data",
+              ...winFiltered.map((w: any) => `${w.name};${w.campaign};${w.prize};${w.date}`),
+            ];
+            const blob = new Blob(["\uFEFF" + csvLines.join("\n")], { type: "text/csv;charset=utf-8;" });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a"); link.href = url;
+            link.download = `ganhadores-${new Date().toISOString().slice(0,10)}.csv`;
+            link.click(); URL.revokeObjectURL(url);
+          }}>📥 CSV</Button>
+          <Button onClick={openCreate} size="sm">➕ Novo ganhador</Button>
+        </div>
       </div>
       <input value={winSearch} onChange={e => { setWinSearch(e.target.value); winPag.resetPage(); }} placeholder="🔍 Buscar ganhador por nome, campanha ou prêmio..."
         className="w-full px-3 py-2 rounded-xl bg-secondary border border-border text-sm focus:outline-none focus:ring-2 focus:ring-primary mb-3" />
