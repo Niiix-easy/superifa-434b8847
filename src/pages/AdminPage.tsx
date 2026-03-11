@@ -1,6 +1,6 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from "recharts";
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, LineChart, Line, PieChart, Pie, Cell } from "recharts";
 import MediaGrid from "@/components/MediaGrid";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
@@ -113,27 +113,91 @@ export default function AdminPage() {
 function AdminDashboard() {
   const { data: campaigns } = useCampaigns();
   const { data: orders } = useAllOrders();
-  const { data: coupons } = useCoupons();
+  const { data: affiliates } = useAllAffiliates();
+  const { data: disputes } = useAllDisputes();
+  const [period, setPeriod] = useState<7 | 30 | 90>(30);
 
   const paidOrders = orders?.filter(o => o.status === "paid") || [];
   const totalRevenue = paidOrders.reduce((s, o) => s + Number(o.total), 0);
   const pendingCount = orders?.filter(o => o.status === "pending").length || 0;
+  const totalTickets = paidOrders.reduce((s, o) => s + o.quantity_paid + o.bonus_tickets_total, 0);
+  const conversionRate = orders?.length ? ((paidOrders.length / orders.length) * 100).toFixed(1) : "0";
+  const avgTicket = paidOrders.length ? totalRevenue / paidOrders.length : 0;
+  const openDisputes = disputes?.filter((d: any) => d.status === "open").length || 0;
+  const totalAffiliateCommission = affiliates?.reduce((s, a) => s + Number(a.total_commission), 0) || 0;
+
+  // Revenue chart data by period
+  const revenueChartData = useMemo(() => {
+    if (!paidOrders.length) return [];
+    const now = new Date();
+    const cutoff = new Date(now.getTime() - period * 24 * 60 * 60 * 1000);
+    const filtered = paidOrders.filter(o => new Date(o.created_at) >= cutoff);
+    const grouped: Record<string, number> = {};
+    filtered.forEach(o => {
+      const key = new Date(o.created_at).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
+      grouped[key] = (grouped[key] || 0) + Number(o.total);
+    });
+    return Object.entries(grouped).map(([date, total]) => ({ date, total })).slice(-15);
+  }, [paidOrders, period]);
+
+  // Top campaigns
+  const topCampaigns = useMemo(() => {
+    if (!paidOrders.length || !campaigns) return [];
+    const grouped: Record<string, { title: string; revenue: number; count: number }> = {};
+    paidOrders.forEach(o => {
+      const c = campaigns.find(c => c.id === o.campaign_id);
+      if (!c) return;
+      if (!grouped[c.id]) grouped[c.id] = { title: c.title, revenue: 0, count: 0 };
+      grouped[c.id].revenue += Number(o.total);
+      grouped[c.id].count++;
+    });
+    return Object.values(grouped).sort((a, b) => b.revenue - a.revenue).slice(0, 5);
+  }, [paidOrders, campaigns]);
+
+  // Status distribution for pie chart
+  const statusData = useMemo(() => {
+    if (!orders?.length) return [];
+    const paid = paidOrders.length;
+    const pending = orders.filter(o => o.status === "pending").length;
+    const expired = orders.filter(o => o.status === "expired").length;
+    return [
+      { name: "Pagos", value: paid, color: "hsl(160, 74%, 41%)" },
+      { name: "Pendentes", value: pending, color: "hsl(38, 92%, 50%)" },
+      { name: "Expirados", value: expired, color: "hsl(0, 72%, 51%)" },
+    ].filter(d => d.value > 0);
+  }, [orders, paidOrders]);
 
   const stats = [
     { value: String(campaigns?.filter(c => c.status === "active").length || 0), label: "Campanhas ativas", icon: "🎯", color: "text-primary" },
     { value: formatCurrency(totalRevenue), label: "Receita total", icon: "💰", color: "text-[hsl(var(--green))]" },
-    { value: String(orders?.length || 0), label: "Pedidos", icon: "🛒", color: "text-[hsl(var(--gold))]" },
-    { value: String(pendingCount), label: "Pendentes", icon: "⏳", color: "text-muted-foreground" },
+    { value: String(totalTickets), label: "Títulos vendidos", icon: "🎟️", color: "text-[hsl(var(--gold))]" },
+    { value: `${conversionRate}%`, label: "Taxa conversão", icon: "📈", color: "text-primary" },
+    { value: String(orders?.length || 0), label: "Total pedidos", icon: "🛒", color: "text-muted-foreground" },
+    { value: String(pendingCount), label: "Pendentes", icon: "⏳", color: "text-[hsl(var(--gold))]" },
+    { value: formatCurrency(avgTicket), label: "Ticket médio", icon: "💎", color: "text-[hsl(var(--green))]" },
+    { value: String(openDisputes), label: "Mediações abertas", icon: "⚖️", color: "text-destructive" },
   ];
 
   return (
     <div className="fade-in">
       <div className="flex items-center justify-between mb-5">
         <h1 className="font-['Syne'] font-extrabold text-xl">📊 Dashboard</h1>
-        <Button onClick={() => window.dispatchEvent(new CustomEvent('admin-open-create-campaign'))} size="sm" className="gap-1.5">
-          ➕ Nova Campanha
-        </Button>
+        <div className="flex gap-2">
+          <div className="flex gap-1 p-0.5 bg-secondary rounded-lg border border-border">
+            {([7, 30, 90] as const).map(p => (
+              <button key={p} onClick={() => setPeriod(p)}
+                className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition-all ${period === p ? "bg-card text-foreground border border-border" : "text-muted-foreground"}`}>
+                {p}d
+              </button>
+            ))}
+          </div>
+          <Button onClick={() => window.dispatchEvent(new CustomEvent('admin-open-create-campaign'))} size="sm" className="gap-1.5">
+            ➕ Nova Campanha
+          </Button>
+        </div>
       </div>
+
+      {/* Stats Grid */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
         {stats.map((s, i) => (
           <div key={i} className="bg-card border border-border rounded-2xl p-4">
@@ -146,7 +210,107 @@ function AdminDashboard() {
         ))}
       </div>
 
-      <h2 className="font-['Syne'] font-bold text-sm mb-3">Últimos pedidos</h2>
+      {/* Charts Row */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-6">
+        {/* Revenue Chart */}
+        <div className="lg:col-span-2 bg-card border border-border rounded-2xl p-4">
+          <h2 className="font-['Syne'] font-bold text-sm mb-3">💰 Receita ({period} dias)</h2>
+          {revenueChartData.length > 0 ? (
+            <ResponsiveContainer width="100%" height={220}>
+              <BarChart data={revenueChartData}>
+                <CartesianGrid strokeDasharray="3 3" stroke="hsl(230, 15%, 15%)" />
+                <XAxis dataKey="date" tick={{ fontSize: 10, fill: "hsl(220, 10%, 50%)" }} />
+                <YAxis tick={{ fontSize: 10, fill: "hsl(220, 10%, 50%)" }} tickFormatter={v => `R$${v}`} />
+                <Tooltip formatter={(v: number) => formatCurrency(v)} contentStyle={{ background: "hsl(230, 22%, 7%)", border: "1px solid hsl(230, 15%, 15%)", borderRadius: "12px", fontSize: "12px" }} />
+                <Bar dataKey="total" fill="hsl(255, 58%, 65%)" radius={[6, 6, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          ) : (
+            <div className="h-[220px] flex items-center justify-center text-muted-foreground text-sm">Sem dados no período</div>
+          )}
+        </div>
+
+        {/* Status Pie Chart */}
+        <div className="bg-card border border-border rounded-2xl p-4">
+          <h2 className="font-['Syne'] font-bold text-sm mb-3">📊 Status dos Pedidos</h2>
+          {statusData.length > 0 ? (
+            <div className="flex flex-col items-center">
+              <ResponsiveContainer width="100%" height={160}>
+                <PieChart>
+                  <Pie data={statusData} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={65} innerRadius={35} strokeWidth={0}>
+                    {statusData.map((entry, i) => <Cell key={i} fill={entry.color} />)}
+                  </Pie>
+                  <Tooltip contentStyle={{ background: "hsl(230, 22%, 7%)", border: "1px solid hsl(230, 15%, 15%)", borderRadius: "12px", fontSize: "12px" }} />
+                </PieChart>
+              </ResponsiveContainer>
+              <div className="flex gap-3 mt-2">
+                {statusData.map((d, i) => (
+                  <div key={i} className="flex items-center gap-1.5 text-[11px]">
+                    <div className="w-2.5 h-2.5 rounded-full" style={{ background: d.color }} />
+                    <span className="text-muted-foreground">{d.name}: {d.value}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ) : (
+            <div className="h-[160px] flex items-center justify-center text-muted-foreground text-sm">Sem dados</div>
+          )}
+        </div>
+      </div>
+
+      {/* Top Campaigns & Affiliates */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-6">
+        {/* Top Campaigns */}
+        <div className="bg-card border border-border rounded-2xl p-4">
+          <h2 className="font-['Syne'] font-bold text-sm mb-3">🏆 Top Campanhas</h2>
+          <div className="space-y-2">
+            {topCampaigns.length > 0 ? topCampaigns.map((c, i) => (
+              <div key={i} className="flex items-center justify-between p-2.5 bg-secondary rounded-xl">
+                <div className="flex items-center gap-2.5">
+                  <span className="text-sm font-bold text-muted-foreground w-5">{i + 1}.</span>
+                  <span className="text-sm font-medium truncate max-w-[150px]">{c.title}</span>
+                </div>
+                <div className="text-right">
+                  <div className="text-sm font-bold text-[hsl(var(--green))]">{formatCurrency(c.revenue)}</div>
+                  <div className="text-[10px] text-muted-foreground">{c.count} pedidos</div>
+                </div>
+              </div>
+            )) : (
+              <div className="text-center text-muted-foreground text-sm py-4">Sem dados</div>
+            )}
+          </div>
+        </div>
+
+        {/* Affiliate Summary */}
+        <div className="bg-card border border-border rounded-2xl p-4">
+          <h2 className="font-['Syne'] font-bold text-sm mb-3">🤝 Resumo Afiliados</h2>
+          <div className="grid grid-cols-2 gap-3 mb-3">
+            <div className="bg-secondary rounded-xl p-3">
+              <div className="font-['Syne'] font-extrabold text-lg text-primary">{affiliates?.filter(a => a.is_active).length || 0}</div>
+              <div className="text-[10px] text-muted-foreground uppercase tracking-wider">Ativos</div>
+            </div>
+            <div className="bg-secondary rounded-xl p-3">
+              <div className="font-['Syne'] font-extrabold text-lg text-[hsl(var(--green))]">{formatCurrency(totalAffiliateCommission)}</div>
+              <div className="text-[10px] text-muted-foreground uppercase tracking-wider">Comissões</div>
+            </div>
+          </div>
+          <div className="space-y-1.5">
+            {(affiliates || []).sort((a, b) => Number(b.total_commission) - Number(a.total_commission)).slice(0, 5).map((a, i) => (
+              <div key={i} className="flex items-center justify-between p-2 bg-secondary rounded-lg text-sm">
+                <span className="font-mono text-xs text-muted-foreground">{a.code}</span>
+                <div className="flex gap-3">
+                  <span className="text-[11px] text-muted-foreground">{a.total_sales} vendas</span>
+                  <span className="font-semibold text-[hsl(var(--green))]">{formatCurrency(Number(a.total_commission))}</span>
+                </div>
+              </div>
+            ))}
+            {(!affiliates || affiliates.length === 0) && <div className="text-center text-muted-foreground text-sm py-4">Nenhum afiliado</div>}
+          </div>
+        </div>
+      </div>
+
+      {/* Recent Orders */}
+      <h2 className="font-['Syne'] font-bold text-sm mb-3">🛒 Últimos pedidos</h2>
       <div className="overflow-x-auto rounded-2xl border border-border">
         <table className="w-full border-collapse">
           <thead className="bg-secondary">
@@ -1631,14 +1795,36 @@ function AdminDisputes() {
   const [filter, setFilter] = useState("all");
   const [respondingId, setRespondingId] = useState<string | null>(null);
   const [responseText, setResponseText] = useState("");
+  const [search, setSearch] = useState("");
+  const [sortBy, setSortBy] = useState<"date" | "priority">("date");
 
   const getProfile = (userId: string) => profiles?.find((p: any) => p.user_id === userId);
 
-  const filtered = (disputes || []).filter((d: any) => filter === "all" || d.status === filter);
+  const priorityWeight = (p: string) => p === "high" ? 3 : p === "normal" ? 2 : 1;
+
+  const filtered = useMemo(() => {
+    let list = (disputes || []).filter((d: any) => filter === "all" || d.status === filter);
+    if (search.trim()) {
+      const q = search.toLowerCase();
+      list = list.filter((d: any) => {
+        const profile = getProfile(d.user_id);
+        return d.subject.toLowerCase().includes(q) || d.description.toLowerCase().includes(q) || (profile?.name || "").toLowerCase().includes(q) || (profile?.email || "").toLowerCase().includes(q);
+      });
+    }
+    if (sortBy === "priority") list = [...list].sort((a: any, b: any) => priorityWeight(b.priority) - priorityWeight(a.priority));
+    return list;
+  }, [disputes, filter, search, sortBy, profiles]);
 
   const openCount = (disputes || []).filter((d: any) => d.status === "open").length;
   const progressCount = (disputes || []).filter((d: any) => d.status === "in_progress").length;
   const resolvedCount = (disputes || []).filter((d: any) => d.status === "resolved").length;
+  const totalCount = disputes?.length || 0;
+  const avgResolutionDays = useMemo(() => {
+    const resolved = (disputes || []).filter((d: any) => d.status === "resolved" && d.resolved_at);
+    if (!resolved.length) return "—";
+    const avg = resolved.reduce((s: number, d: any) => s + (new Date(d.resolved_at).getTime() - new Date(d.created_at).getTime()) / (1000 * 60 * 60 * 24), 0) / resolved.length;
+    return avg < 1 ? "<1 dia" : `${avg.toFixed(1)} dias`;
+  }, [disputes]);
 
   async function updateStatus(id: string, status: string, response?: string) {
     const updates: any = { status, updated_at: new Date().toISOString() };
@@ -1652,6 +1838,25 @@ function AdminDisputes() {
     setResponseText("");
   }
 
+  function buildMailto(dispute: any, profile: any, response: string) {
+    const email = profile?.email;
+    if (!email) return null;
+    const subject = encodeURIComponent(`Re: ${dispute.subject} - SuperIfa Suporte`);
+    const body = encodeURIComponent(`Olá ${profile?.name || ""},\n\nReferente à sua solicitação "${dispute.subject}":\n\n${response}\n\nAtenciosamente,\nEquipe SuperIfa\nneersoftwarebr@gmail.com`);
+    return `mailto:${email}?subject=${subject}&body=${body}&from=neersoftwarebr@gmail.com`;
+  }
+
+  async function handleRespondWithEmail(id: string, status: string, response: string) {
+    const dispute = (disputes || []).find((d: any) => d.id === id);
+    const profile = dispute ? getProfile(dispute.user_id) : null;
+    await updateStatus(id, status, response);
+    const mailto = dispute ? buildMailto(dispute, profile, response) : null;
+    if (mailto) {
+      window.open(mailto, "_blank");
+      toast({ title: "📧 E-mail preparado", description: "Seu cliente de e-mail foi aberto com a resposta." });
+    }
+  }
+
   const priorityColor = (p: string) => p === "high" ? "text-destructive bg-destructive/10 border-destructive/25" : p === "normal" ? "text-[hsl(var(--gold,43_96%_56%))] bg-[hsla(43,96%,56%,0.1)] border-[hsla(43,96%,56%,0.25)]" : "text-muted-foreground bg-secondary border-border";
   const statusColor = (s: string) => s === "open" ? "text-destructive bg-destructive/10 border-destructive/25" : s === "in_progress" ? "text-[hsl(var(--gold,43_96%_56%))] bg-[hsla(43,96%,56%,0.1)] border-[hsla(43,96%,56%,0.25)]" : "text-[hsl(var(--green,160_74%_41%))] bg-[hsla(160,74%,41%,0.1)] border-[hsla(160,74%,41%,0.25)]";
   const statusLabel = (s: string) => s === "open" ? "🔴 Aberta" : s === "in_progress" ? "🟡 Em Análise" : "🟢 Resolvida";
@@ -1661,32 +1866,53 @@ function AdminDisputes() {
     <div className="fade-in">
       <div className="flex items-center justify-between mb-5">
         <h1 className="font-['Syne'] font-extrabold text-xl">⚖️ Mediações</h1>
+        <a href="mailto:neersoftwarebr@gmail.com" className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-secondary border border-border text-muted-foreground hover:text-foreground transition-all">
+          📧 neersoftwarebr@gmail.com
+        </a>
       </div>
 
-      <div className="grid grid-cols-3 gap-3 mb-6">
+      {/* Stats */}
+      <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 mb-6">
         {[
+          { value: totalCount, label: "Total", icon: "📋", color: "text-foreground" },
           { value: openCount, label: "Abertas", icon: "🔴", color: "text-destructive" },
           { value: progressCount, label: "Em análise", icon: "🟡", color: "text-[hsl(var(--gold,43_96%_56%))]" },
           { value: resolvedCount, label: "Resolvidas", icon: "🟢", color: "text-[hsl(var(--green,160_74%_41%))]" },
+          { value: avgResolutionDays, label: "Tempo médio", icon: "⏱️", color: "text-primary" },
         ].map((s, i) => (
           <div key={i} className="bg-card border border-border rounded-2xl p-4">
             <div className="flex items-baseline gap-2">
-              <span className={`font-['Syne'] font-extrabold text-xl ${s.color}`}>{s.value}</span>
+              <span className={`font-['Syne'] font-extrabold text-lg ${s.color}`}>{s.value}</span>
               <span className="text-base">{s.icon}</span>
             </div>
-            <div className="text-[11px] text-muted-foreground uppercase tracking-wider mt-1">{s.label}</div>
+            <div className="text-[10px] text-muted-foreground uppercase tracking-wider mt-1">{s.label}</div>
           </div>
         ))}
       </div>
 
+      {/* Search & Sort */}
+      <div className="flex gap-2 mb-4">
+        <input
+          value={search} onChange={e => setSearch(e.target.value)}
+          placeholder="🔍 Buscar por assunto, descrição ou usuário..."
+          className="flex-1 px-3 py-2 rounded-xl bg-secondary border border-border text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+        />
+        <button onClick={() => setSortBy(sortBy === "date" ? "priority" : "date")}
+          className="px-3 py-2 rounded-xl bg-secondary border border-border text-xs font-semibold text-muted-foreground hover:text-foreground transition-all shrink-0">
+          {sortBy === "date" ? "📅 Data" : "🔥 Prioridade"}
+        </button>
+      </div>
+
+      {/* Filters */}
       <div className="flex gap-1 p-1 bg-secondary rounded-xl border border-border mb-4">
-        {[{ id: "all", label: "Todas" }, { id: "open", label: "🔴 Abertas" }, { id: "in_progress", label: "🟡 Em Análise" }, { id: "resolved", label: "🟢 Resolvidas" }].map(f => (
+        {[{ id: "all", label: `Todas (${totalCount})` }, { id: "open", label: `🔴 Abertas (${openCount})` }, { id: "in_progress", label: `🟡 Em Análise (${progressCount})` }, { id: "resolved", label: `🟢 Resolvidas (${resolvedCount})` }].map(f => (
           <button key={f.id} onClick={() => setFilter(f.id)} className={`flex-1 py-2 px-3 rounded-lg font-['Syne'] font-semibold text-xs text-center transition-all ${filter === f.id ? "bg-card text-foreground border border-border" : "text-muted-foreground"}`}>
             {f.label}
           </button>
         ))}
       </div>
 
+      {/* Disputes List */}
       <div className="space-y-3">
         {filtered.map((d: any) => {
           const profile = getProfile(d.user_id);
@@ -1695,8 +1921,18 @@ function AdminDisputes() {
               <div className="flex items-start justify-between gap-3 mb-2">
                 <div className="flex-1 min-w-0">
                   <h3 className="font-['Syne'] font-bold text-sm">{d.subject}</h3>
-                  <div className="text-[11px] text-muted-foreground mt-0.5">
-                    👤 {profile?.name || "Usuário"} • {profile?.email || ""} • {new Date(d.created_at).toLocaleDateString("pt-BR")}
+                  <div className="text-[11px] text-muted-foreground mt-0.5 flex items-center gap-1 flex-wrap">
+                    <span>👤 {profile?.name || "Usuário"}</span>
+                    {profile?.email && (
+                      <>
+                        <span>•</span>
+                        <a href={`mailto:${profile.email}`} className="text-primary hover:underline">{profile.email}</a>
+                      </>
+                    )}
+                    <span>• {new Date(d.created_at).toLocaleDateString("pt-BR")}</span>
+                    {d.updated_at !== d.created_at && (
+                      <span className="text-[10px]">• atualizado {new Date(d.updated_at).toLocaleDateString("pt-BR")}</span>
+                    )}
                   </div>
                 </div>
                 <div className="flex gap-1.5 shrink-0">
@@ -1716,14 +1952,22 @@ function AdminDisputes() {
               {respondingId === d.id ? (
                 <div className="space-y-2">
                   <textarea value={responseText} onChange={e => setResponseText(e.target.value)} placeholder="Escreva sua resposta..." className="w-full min-h-[80px] p-3 rounded-xl bg-secondary border border-border text-sm resize-none focus:outline-none focus:ring-2 focus:ring-primary" />
-                  <div className="flex gap-2">
+                  <div className="flex gap-2 flex-wrap">
                     <Button size="sm" onClick={() => updateStatus(d.id, "in_progress", responseText)} disabled={!responseText.trim()}>💬 Responder</Button>
                     <Button size="sm" variant="outline" onClick={() => updateStatus(d.id, "resolved", responseText)} disabled={!responseText.trim()}>✅ Resolver</Button>
+                    {profile?.email && (
+                      <Button size="sm" variant="secondary" onClick={() => handleRespondWithEmail(d.id, "in_progress", responseText)} disabled={!responseText.trim()}>📧 Responder + E-mail</Button>
+                    )}
                     <Button size="sm" variant="ghost" onClick={() => { setRespondingId(null); setResponseText(""); }}>Cancelar</Button>
                   </div>
+                  {profile?.email && (
+                    <div className="text-[10px] text-muted-foreground flex items-center gap-1 mt-1">
+                      💡 "Responder + E-mail" salva a resposta e abre seu e-mail para enviar cópia ao usuário
+                    </div>
+                  )}
                 </div>
               ) : (
-                <div className="flex gap-1">
+                <div className="flex gap-1 flex-wrap">
                   {d.status !== "resolved" && (
                     <>
                       <button onClick={() => setRespondingId(d.id)} className="px-2 py-1 rounded-lg text-[11px] font-semibold text-primary hover:bg-primary/10 transition-all">💬 Responder</button>
@@ -1733,6 +1977,12 @@ function AdminDisputes() {
                   {d.status === "resolved" && (
                     <button onClick={() => updateStatus(d.id, "open")} className="px-2 py-1 rounded-lg text-[11px] font-semibold text-muted-foreground hover:bg-secondary transition-all">🔄 Reabrir</button>
                   )}
+                  {profile?.email && (
+                    <a href={`mailto:${profile.email}?subject=${encodeURIComponent(`Re: ${d.subject} - SuperIfa Suporte`)}&body=${encodeURIComponent(`Olá ${profile?.name || ""},\n\nReferente à sua solicitação "${d.subject}":\n\n\n\nAtenciosamente,\nEquipe SuperIfa`)}`}
+                      className="px-2 py-1 rounded-lg text-[11px] font-semibold text-[hsl(var(--gold,43_96%_56%))] hover:bg-[hsla(43,96%,56%,0.1)] transition-all">
+                      📧 E-mail
+                    </a>
+                  )}
                 </div>
               )}
             </div>
@@ -1740,7 +1990,7 @@ function AdminDisputes() {
         })}
         {filtered.length === 0 && (
           <div className="bg-card border border-border rounded-2xl p-8 text-center text-muted-foreground text-sm">
-            Nenhuma mediação encontrada
+            {search ? "Nenhuma mediação encontrada para esta busca" : "Nenhuma mediação encontrada"}
           </div>
         )}
       </div>
