@@ -386,6 +386,7 @@ function AdminOrders() {
 
   const filtered = (orders || []).filter(o => filter === "all" || o.status === filter);
   const getCampaignTitle = (id: string | null) => campaigns?.find(c => c.id === id)?.title || "—";
+  const ordersPag = usePagination(filtered, { perPage: 10 });
 
   async function updateStatus(orderId: string, newStatus: string) {
     const { error } = await supabase.from("orders").update({ status: newStatus }).eq("id", orderId);
