@@ -468,6 +468,7 @@ export type Database = {
       }
       spin_credits: {
         Row: {
+          blocked_until: string | null
           campaign_id: string | null
           created_at: string
           credits: number
@@ -476,6 +477,7 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          blocked_until?: string | null
           campaign_id?: string | null
           created_at?: string
           credits?: number
@@ -484,6 +486,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          blocked_until?: string | null
           campaign_id?: string | null
           created_at?: string
           credits?: number
