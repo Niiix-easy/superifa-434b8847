@@ -8,7 +8,7 @@ import { useCampaigns, usePixAccounts, useAllOrders, useAnnouncements, useCoupon
 import { formatCurrency, formatDate } from "@/lib/mockData";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQueryClient, useQuery } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 
 const ADMIN_NAV = [
