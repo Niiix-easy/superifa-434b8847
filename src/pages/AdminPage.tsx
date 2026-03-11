@@ -1049,6 +1049,13 @@ function AdminWinners() {
 
   const emptyForm = { name: "", campaign: "", prize: "", date: new Date().toISOString().slice(0, 10) };
   const [form, setForm] = useState(emptyForm);
+  const [winSearch, setWinSearch] = useState("");
+  const winFiltered = useMemo(() => (winners || []).filter(w => {
+    if (!winSearch.trim()) return true;
+    const q = winSearch.toLowerCase();
+    return w.name.toLowerCase().includes(q) || w.campaign.toLowerCase().includes(q) || w.prize.toLowerCase().includes(q);
+  }), [winners, winSearch]);
+  const winPag = usePagination(winFiltered, { perPage: 10 });
 
   function openCreate() { setForm(emptyForm); setEditing(null); setShowForm(true); }
   function openEdit(w: any) {
