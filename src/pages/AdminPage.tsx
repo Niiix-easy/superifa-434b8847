@@ -396,9 +396,30 @@ function AdminOrders() {
     queryClient.invalidateQueries({ queryKey: ["orders"] });
   }
 
+  function exportOrdersCSV() {
+    const paidOrders = filtered.filter(o => o.status === "paid");
+    const totalRevenue = filtered.reduce((s, o) => s + Number(o.total), 0);
+    const filterLabel = filter === "all" ? "Todos" : filter === "paid" ? "Pagos" : filter === "pending" ? "Pendentes" : "Expirados";
+    const csvLines = [
+      `=== RELATÓRIO DE PEDIDOS === (Filtro: ${filterLabel})`, "",
+      `Total Pedidos: ${filtered.length}`,
+      `Receita Filtrada: R$ ${totalRevenue.toFixed(2)}`,
+      "", "ID;Campanha;Qtd Paga;Bônus;Subtotal;Desconto;Total;Cupom;Afiliado;Status;Data",
+      ...filtered.map(o => `#${o.id.slice(0,8)};${getCampaignTitle(o.campaign_id)};${o.quantity_paid};${o.bonus_tickets_total};R$ ${Number(o.subtotal).toFixed(2)};R$ ${Number(o.discount_total).toFixed(2)};R$ ${Number(o.total).toFixed(2)};${o.coupon_code || "—"};${o.affiliate_code || "—"};${o.status};${new Date(o.created_at).toLocaleDateString("pt-BR")}`),
+    ];
+    const blob = new Blob(["\uFEFF" + csvLines.join("\n")], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a"); link.href = url;
+    link.download = `pedidos-${filter}-${new Date().toISOString().slice(0,10)}.csv`;
+    link.click(); URL.revokeObjectURL(url);
+  }
+
   return (
     <div className="fade-in">
-      <h1 className="font-['Syne'] font-extrabold text-xl mb-5">🛒 Pedidos</h1>
+      <div className="flex items-center justify-between mb-5">
+        <h1 className="font-['Syne'] font-extrabold text-xl">🛒 Pedidos</h1>
+        <Button size="sm" variant="secondary" onClick={exportOrdersCSV}>📥 Exportar CSV</Button>
+      </div>
 
       <div className="flex gap-1 p-1 bg-secondary rounded-xl border border-border mb-4 flex-wrap">
         {(["all", "pending", "paid", "expired"] as const).map(f => (
