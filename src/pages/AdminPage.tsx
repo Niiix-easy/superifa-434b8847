@@ -113,27 +113,91 @@ export default function AdminPage() {
 function AdminDashboard() {
   const { data: campaigns } = useCampaigns();
   const { data: orders } = useAllOrders();
-  const { data: coupons } = useCoupons();
+  const { data: affiliates } = useAllAffiliates();
+  const { data: disputes } = useAllDisputes();
+  const [period, setPeriod] = useState<7 | 30 | 90>(30);
 
   const paidOrders = orders?.filter(o => o.status === "paid") || [];
   const totalRevenue = paidOrders.reduce((s, o) => s + Number(o.total), 0);
   const pendingCount = orders?.filter(o => o.status === "pending").length || 0;
+  const totalTickets = paidOrders.reduce((s, o) => s + o.quantity_paid + o.bonus_tickets_total, 0);
+  const conversionRate = orders?.length ? ((paidOrders.length / orders.length) * 100).toFixed(1) : "0";
+  const avgTicket = paidOrders.length ? totalRevenue / paidOrders.length : 0;
+  const openDisputes = disputes?.filter((d: any) => d.status === "open").length || 0;
+  const totalAffiliateCommission = affiliates?.reduce((s, a) => s + Number(a.total_commission), 0) || 0;
+
+  // Revenue chart data by period
+  const revenueChartData = useMemo(() => {
+    if (!paidOrders.length) return [];
+    const now = new Date();
+    const cutoff = new Date(now.getTime() - period * 24 * 60 * 60 * 1000);
+    const filtered = paidOrders.filter(o => new Date(o.created_at) >= cutoff);
+    const grouped: Record<string, number> = {};
+    filtered.forEach(o => {
+      const key = new Date(o.created_at).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
+      grouped[key] = (grouped[key] || 0) + Number(o.total);
+    });
+    return Object.entries(grouped).map(([date, total]) => ({ date, total })).slice(-15);
+  }, [paidOrders, period]);
+
+  // Top campaigns
+  const topCampaigns = useMemo(() => {
+    if (!paidOrders.length || !campaigns) return [];
+    const grouped: Record<string, { title: string; revenue: number; count: number }> = {};
+    paidOrders.forEach(o => {
+      const c = campaigns.find(c => c.id === o.campaign_id);
+      if (!c) return;
+      if (!grouped[c.id]) grouped[c.id] = { title: c.title, revenue: 0, count: 0 };
+      grouped[c.id].revenue += Number(o.total);
+      grouped[c.id].count++;
+    });
+    return Object.values(grouped).sort((a, b) => b.revenue - a.revenue).slice(0, 5);
+  }, [paidOrders, campaigns]);
+
+  // Status distribution for pie chart
+  const statusData = useMemo(() => {
+    if (!orders?.length) return [];
+    const paid = paidOrders.length;
+    const pending = orders.filter(o => o.status === "pending").length;
+    const expired = orders.filter(o => o.status === "expired").length;
+    return [
+      { name: "Pagos", value: paid, color: "hsl(160, 74%, 41%)" },
+      { name: "Pendentes", value: pending, color: "hsl(38, 92%, 50%)" },
+      { name: "Expirados", value: expired, color: "hsl(0, 72%, 51%)" },
+    ].filter(d => d.value > 0);
+  }, [orders, paidOrders]);
 
   const stats = [
     { value: String(campaigns?.filter(c => c.status === "active").length || 0), label: "Campanhas ativas", icon: "🎯", color: "text-primary" },
     { value: formatCurrency(totalRevenue), label: "Receita total", icon: "💰", color: "text-[hsl(var(--green))]" },
-    { value: String(orders?.length || 0), label: "Pedidos", icon: "🛒", color: "text-[hsl(var(--gold))]" },
-    { value: String(pendingCount), label: "Pendentes", icon: "⏳", color: "text-muted-foreground" },
+    { value: String(totalTickets), label: "Títulos vendidos", icon: "🎟️", color: "text-[hsl(var(--gold))]" },
+    { value: `${conversionRate}%`, label: "Taxa conversão", icon: "📈", color: "text-primary" },
+    { value: String(orders?.length || 0), label: "Total pedidos", icon: "🛒", color: "text-muted-foreground" },
+    { value: String(pendingCount), label: "Pendentes", icon: "⏳", color: "text-[hsl(var(--gold))]" },
+    { value: formatCurrency(avgTicket), label: "Ticket médio", icon: "💎", color: "text-[hsl(var(--green))]" },
+    { value: String(openDisputes), label: "Mediações abertas", icon: "⚖️", color: "text-destructive" },
   ];
 
   return (
     <div className="fade-in">
       <div className="flex items-center justify-between mb-5">
         <h1 className="font-['Syne'] font-extrabold text-xl">📊 Dashboard</h1>
-        <Button onClick={() => window.dispatchEvent(new CustomEvent('admin-open-create-campaign'))} size="sm" className="gap-1.5">
-          ➕ Nova Campanha
-        </Button>
+        <div className="flex gap-2">
+          <div className="flex gap-1 p-0.5 bg-secondary rounded-lg border border-border">
+            {([7, 30, 90] as const).map(p => (
+              <button key={p} onClick={() => setPeriod(p)}
+                className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition-all ${period === p ? "bg-card text-foreground border border-border" : "text-muted-foreground"}`}>
+                {p}d
+              </button>
+            ))}
+          </div>
+          <Button onClick={() => window.dispatchEvent(new CustomEvent('admin-open-create-campaign'))} size="sm" className="gap-1.5">
+            ➕ Nova Campanha
+          </Button>
+        </div>
       </div>
+
+      {/* Stats Grid */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
         {stats.map((s, i) => (
           <div key={i} className="bg-card border border-border rounded-2xl p-4">
@@ -146,7 +210,107 @@ function AdminDashboard() {
         ))}
       </div>
 
-      <h2 className="font-['Syne'] font-bold text-sm mb-3">Últimos pedidos</h2>
+      {/* Charts Row */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-6">
+        {/* Revenue Chart */}
+        <div className="lg:col-span-2 bg-card border border-border rounded-2xl p-4">
+          <h2 className="font-['Syne'] font-bold text-sm mb-3">💰 Receita ({period} dias)</h2>
+          {revenueChartData.length > 0 ? (
+            <ResponsiveContainer width="100%" height={220}>
+              <BarChart data={revenueChartData}>
+                <CartesianGrid strokeDasharray="3 3" stroke="hsl(230, 15%, 15%)" />
+                <XAxis dataKey="date" tick={{ fontSize: 10, fill: "hsl(220, 10%, 50%)" }} />
+                <YAxis tick={{ fontSize: 10, fill: "hsl(220, 10%, 50%)" }} tickFormatter={v => `R$${v}`} />
+                <Tooltip formatter={(v: number) => formatCurrency(v)} contentStyle={{ background: "hsl(230, 22%, 7%)", border: "1px solid hsl(230, 15%, 15%)", borderRadius: "12px", fontSize: "12px" }} />
+                <Bar dataKey="total" fill="hsl(255, 58%, 65%)" radius={[6, 6, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          ) : (
+            <div className="h-[220px] flex items-center justify-center text-muted-foreground text-sm">Sem dados no período</div>
+          )}
+        </div>
+
+        {/* Status Pie Chart */}
+        <div className="bg-card border border-border rounded-2xl p-4">
+          <h2 className="font-['Syne'] font-bold text-sm mb-3">📊 Status dos Pedidos</h2>
+          {statusData.length > 0 ? (
+            <div className="flex flex-col items-center">
+              <ResponsiveContainer width="100%" height={160}>
+                <PieChart>
+                  <Pie data={statusData} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={65} innerRadius={35} strokeWidth={0}>
+                    {statusData.map((entry, i) => <Cell key={i} fill={entry.color} />)}
+                  </Pie>
+                  <Tooltip contentStyle={{ background: "hsl(230, 22%, 7%)", border: "1px solid hsl(230, 15%, 15%)", borderRadius: "12px", fontSize: "12px" }} />
+                </PieChart>
+              </ResponsiveContainer>
+              <div className="flex gap-3 mt-2">
+                {statusData.map((d, i) => (
+                  <div key={i} className="flex items-center gap-1.5 text-[11px]">
+                    <div className="w-2.5 h-2.5 rounded-full" style={{ background: d.color }} />
+                    <span className="text-muted-foreground">{d.name}: {d.value}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ) : (
+            <div className="h-[160px] flex items-center justify-center text-muted-foreground text-sm">Sem dados</div>
+          )}
+        </div>
+      </div>
+
+      {/* Top Campaigns & Affiliates */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-6">
+        {/* Top Campaigns */}
+        <div className="bg-card border border-border rounded-2xl p-4">
+          <h2 className="font-['Syne'] font-bold text-sm mb-3">🏆 Top Campanhas</h2>
+          <div className="space-y-2">
+            {topCampaigns.length > 0 ? topCampaigns.map((c, i) => (
+              <div key={i} className="flex items-center justify-between p-2.5 bg-secondary rounded-xl">
+                <div className="flex items-center gap-2.5">
+                  <span className="text-sm font-bold text-muted-foreground w-5">{i + 1}.</span>
+                  <span className="text-sm font-medium truncate max-w-[150px]">{c.title}</span>
+                </div>
+                <div className="text-right">
+                  <div className="text-sm font-bold text-[hsl(var(--green))]">{formatCurrency(c.revenue)}</div>
+                  <div className="text-[10px] text-muted-foreground">{c.count} pedidos</div>
+                </div>
+              </div>
+            )) : (
+              <div className="text-center text-muted-foreground text-sm py-4">Sem dados</div>
+            )}
+          </div>
+        </div>
+
+        {/* Affiliate Summary */}
+        <div className="bg-card border border-border rounded-2xl p-4">
+          <h2 className="font-['Syne'] font-bold text-sm mb-3">🤝 Resumo Afiliados</h2>
+          <div className="grid grid-cols-2 gap-3 mb-3">
+            <div className="bg-secondary rounded-xl p-3">
+              <div className="font-['Syne'] font-extrabold text-lg text-primary">{affiliates?.filter(a => a.is_active).length || 0}</div>
+              <div className="text-[10px] text-muted-foreground uppercase tracking-wider">Ativos</div>
+            </div>
+            <div className="bg-secondary rounded-xl p-3">
+              <div className="font-['Syne'] font-extrabold text-lg text-[hsl(var(--green))]">{formatCurrency(totalAffiliateCommission)}</div>
+              <div className="text-[10px] text-muted-foreground uppercase tracking-wider">Comissões</div>
+            </div>
+          </div>
+          <div className="space-y-1.5">
+            {(affiliates || []).sort((a, b) => Number(b.total_commission) - Number(a.total_commission)).slice(0, 5).map((a, i) => (
+              <div key={i} className="flex items-center justify-between p-2 bg-secondary rounded-lg text-sm">
+                <span className="font-mono text-xs text-muted-foreground">{a.code}</span>
+                <div className="flex gap-3">
+                  <span className="text-[11px] text-muted-foreground">{a.total_sales} vendas</span>
+                  <span className="font-semibold text-[hsl(var(--green))]">{formatCurrency(Number(a.total_commission))}</span>
+                </div>
+              </div>
+            ))}
+            {(!affiliates || affiliates.length === 0) && <div className="text-center text-muted-foreground text-sm py-4">Nenhum afiliado</div>}
+          </div>
+        </div>
+      </div>
+
+      {/* Recent Orders */}
+      <h2 className="font-['Syne'] font-bold text-sm mb-3">🛒 Últimos pedidos</h2>
       <div className="overflow-x-auto rounded-2xl border border-border">
         <table className="w-full border-collapse">
           <thead className="bg-secondary">
