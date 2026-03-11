@@ -24,20 +24,20 @@ function useSpinResultsWithProfiles() {
       const { data: results, error } = await supabase
         .from("spin_results_public" as any)
         .select("*")
-        .order("created_at", { ascending: false });
+        .order("created_at", { ascending: false }) as { data: any[] | null; error: any };
       if (error) throw error;
       if (!results || results.length === 0) return [];
 
       // Get unique user_ids
-      const userIds = [...new Set(results.map(r => r.user_id))];
+      const userIds = [...new Set(results.map((r: any) => r.user_id))];
       const { data: profiles } = await supabase
-        .from("profiles")
+        .from("profiles_public")
         .select("user_id, name")
-        .in("user_id", userIds);
+        .in("user_id", userIds as string[]);
 
       const profileMap = new Map((profiles || []).map(p => [p.user_id, p.name]));
 
-      return results.map(r => ({
+      return results.map((r: any) => ({
         ...r,
         winner_name: profileMap.get(r.user_id) || "Ganhador",
       }));
