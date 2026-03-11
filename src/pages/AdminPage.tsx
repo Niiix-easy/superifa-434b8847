@@ -1621,3 +1621,129 @@ function AdminAffiliates() {
     </div>
   );
 }
+
+// ─── MEDIAÇÕES / DISPUTAS ─────────────────────────────────────────────────
+function AdminDisputes() {
+  const { data: disputes, refetch } = useAllDisputes();
+  const { data: profiles } = useQuery({ queryKey: ["all_profiles"], queryFn: async () => { const { data } = await supabase.from("profiles").select("*"); return data || []; } });
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  const [filter, setFilter] = useState("all");
+  const [respondingId, setRespondingId] = useState<string | null>(null);
+  const [responseText, setResponseText] = useState("");
+
+  const getProfile = (userId: string) => profiles?.find((p: any) => p.user_id === userId);
+
+  const filtered = (disputes || []).filter((d: any) => filter === "all" || d.status === filter);
+
+  const openCount = (disputes || []).filter((d: any) => d.status === "open").length;
+  const progressCount = (disputes || []).filter((d: any) => d.status === "in_progress").length;
+  const resolvedCount = (disputes || []).filter((d: any) => d.status === "resolved").length;
+
+  async function updateStatus(id: string, status: string, response?: string) {
+    const updates: any = { status, updated_at: new Date().toISOString() };
+    if (response) updates.admin_response = response;
+    if (status === "resolved") updates.resolved_at = new Date().toISOString();
+    const { error } = await supabase.from("disputes").update(updates).eq("id", id);
+    if (error) { toast({ title: "Erro", description: error.message, variant: "destructive" }); return; }
+    toast({ title: "✅ Disputa atualizada" });
+    queryClient.invalidateQueries({ queryKey: ["all_disputes"] });
+    setRespondingId(null);
+    setResponseText("");
+  }
+
+  const priorityColor = (p: string) => p === "high" ? "text-destructive bg-destructive/10 border-destructive/25" : p === "normal" ? "text-[hsl(var(--gold,43_96%_56%))] bg-[hsla(43,96%,56%,0.1)] border-[hsla(43,96%,56%,0.25)]" : "text-muted-foreground bg-secondary border-border";
+  const statusColor = (s: string) => s === "open" ? "text-destructive bg-destructive/10 border-destructive/25" : s === "in_progress" ? "text-[hsl(var(--gold,43_96%_56%))] bg-[hsla(43,96%,56%,0.1)] border-[hsla(43,96%,56%,0.25)]" : "text-[hsl(var(--green,160_74%_41%))] bg-[hsla(160,74%,41%,0.1)] border-[hsla(160,74%,41%,0.25)]";
+  const statusLabel = (s: string) => s === "open" ? "🔴 Aberta" : s === "in_progress" ? "🟡 Em Análise" : "🟢 Resolvida";
+  const priorityLabel = (p: string) => p === "high" ? "🔥 Alta" : p === "normal" ? "⚡ Normal" : "💤 Baixa";
+
+  return (
+    <div className="fade-in">
+      <div className="flex items-center justify-between mb-5">
+        <h1 className="font-['Syne'] font-extrabold text-xl">⚖️ Mediações</h1>
+      </div>
+
+      <div className="grid grid-cols-3 gap-3 mb-6">
+        {[
+          { value: openCount, label: "Abertas", icon: "🔴", color: "text-destructive" },
+          { value: progressCount, label: "Em análise", icon: "🟡", color: "text-[hsl(var(--gold,43_96%_56%))]" },
+          { value: resolvedCount, label: "Resolvidas", icon: "🟢", color: "text-[hsl(var(--green,160_74%_41%))]" },
+        ].map((s, i) => (
+          <div key={i} className="bg-card border border-border rounded-2xl p-4">
+            <div className="flex items-baseline gap-2">
+              <span className={`font-['Syne'] font-extrabold text-xl ${s.color}`}>{s.value}</span>
+              <span className="text-base">{s.icon}</span>
+            </div>
+            <div className="text-[11px] text-muted-foreground uppercase tracking-wider mt-1">{s.label}</div>
+          </div>
+        ))}
+      </div>
+
+      <div className="flex gap-1 p-1 bg-secondary rounded-xl border border-border mb-4">
+        {[{ id: "all", label: "Todas" }, { id: "open", label: "🔴 Abertas" }, { id: "in_progress", label: "🟡 Em Análise" }, { id: "resolved", label: "🟢 Resolvidas" }].map(f => (
+          <button key={f.id} onClick={() => setFilter(f.id)} className={`flex-1 py-2 px-3 rounded-lg font-['Syne'] font-semibold text-xs text-center transition-all ${filter === f.id ? "bg-card text-foreground border border-border" : "text-muted-foreground"}`}>
+            {f.label}
+          </button>
+        ))}
+      </div>
+
+      <div className="space-y-3">
+        {filtered.map((d: any) => {
+          const profile = getProfile(d.user_id);
+          return (
+            <div key={d.id} className="bg-card border border-border rounded-2xl p-4">
+              <div className="flex items-start justify-between gap-3 mb-2">
+                <div className="flex-1 min-w-0">
+                  <h3 className="font-['Syne'] font-bold text-sm">{d.subject}</h3>
+                  <div className="text-[11px] text-muted-foreground mt-0.5">
+                    👤 {profile?.name || "Usuário"} • {profile?.email || ""} • {new Date(d.created_at).toLocaleDateString("pt-BR")}
+                  </div>
+                </div>
+                <div className="flex gap-1.5 shrink-0">
+                  <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold border ${priorityColor(d.priority)}`}>{priorityLabel(d.priority)}</span>
+                  <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold border ${statusColor(d.status)}`}>{statusLabel(d.status)}</span>
+                </div>
+              </div>
+              <p className="text-sm text-muted-foreground mb-3 whitespace-pre-wrap">{d.description}</p>
+
+              {d.admin_response && (
+                <div className="bg-secondary border border-border rounded-xl p-3 mb-3">
+                  <div className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider mb-1">Resposta do Admin</div>
+                  <p className="text-sm whitespace-pre-wrap">{d.admin_response}</p>
+                </div>
+              )}
+
+              {respondingId === d.id ? (
+                <div className="space-y-2">
+                  <textarea value={responseText} onChange={e => setResponseText(e.target.value)} placeholder="Escreva sua resposta..." className="w-full min-h-[80px] p-3 rounded-xl bg-secondary border border-border text-sm resize-none focus:outline-none focus:ring-2 focus:ring-primary" />
+                  <div className="flex gap-2">
+                    <Button size="sm" onClick={() => updateStatus(d.id, "in_progress", responseText)} disabled={!responseText.trim()}>💬 Responder</Button>
+                    <Button size="sm" variant="outline" onClick={() => updateStatus(d.id, "resolved", responseText)} disabled={!responseText.trim()}>✅ Resolver</Button>
+                    <Button size="sm" variant="ghost" onClick={() => { setRespondingId(null); setResponseText(""); }}>Cancelar</Button>
+                  </div>
+                </div>
+              ) : (
+                <div className="flex gap-1">
+                  {d.status !== "resolved" && (
+                    <>
+                      <button onClick={() => setRespondingId(d.id)} className="px-2 py-1 rounded-lg text-[11px] font-semibold text-primary hover:bg-primary/10 transition-all">💬 Responder</button>
+                      <button onClick={() => updateStatus(d.id, "resolved")} className="px-2 py-1 rounded-lg text-[11px] font-semibold text-[hsl(var(--green,160_74%_41%))] hover:bg-[hsla(160,74%,41%,0.1)] transition-all">✅ Resolver</button>
+                    </>
+                  )}
+                  {d.status === "resolved" && (
+                    <button onClick={() => updateStatus(d.id, "open")} className="px-2 py-1 rounded-lg text-[11px] font-semibold text-muted-foreground hover:bg-secondary transition-all">🔄 Reabrir</button>
+                  )}
+                </div>
+              )}
+            </div>
+          );
+        })}
+        {filtered.length === 0 && (
+          <div className="bg-card border border-border rounded-2xl p-8 text-center text-muted-foreground text-sm">
+            Nenhuma mediação encontrada
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
