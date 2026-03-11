@@ -1,4 +1,5 @@
-import { useState, useEffect } from "react";
+import React, { useState, useEffect } from "react";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import MediaGrid from "@/components/MediaGrid";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
