@@ -108,6 +108,7 @@ export default function AdminPage() {
         {section === "disputes" && <AdminDisputes />}
         {section === "draw" && <AdminDraw />}
         {section === "roleta" && <AdminRoleta />}
+        {section === "abuse" && <AdminAbuseLogs />}
         {section === "pix" && <AdminPix />}
       </div>
     </div>
