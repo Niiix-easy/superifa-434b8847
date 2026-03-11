@@ -86,7 +86,10 @@ export default function RoletaPage() {
 
     const result = data as any;
     if (result?.error) {
-      const msg = result.error === "no_credits" ? "Sem giros disponíveis." : result.error;
+      const msg =
+        result.error === "no_credits" ? "Sem giros disponíveis." :
+        result.error === "rate_limited" ? (result.message || "Muitos giros em pouco tempo. Aguarde um momento.") :
+        result.error;
       toast({ title: "Erro", description: msg, variant: "destructive" });
       return;
     }
