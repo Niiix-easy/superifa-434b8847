@@ -20,11 +20,10 @@ function useSpinResultsWithProfiles() {
   return useQuery({
     queryKey: ["spin_results_with_profiles"],
     queryFn: async () => {
-      // Get all non-"none" results
+      // Use public view to get winning results (accessible to all users)
       const { data: results, error } = await supabase
-        .from("spin_results")
+        .from("spin_results_public" as any)
         .select("*")
-        .neq("prize_type", "none")
         .order("created_at", { ascending: false });
       if (error) throw error;
       if (!results || results.length === 0) return [];
