@@ -721,6 +721,7 @@ export type Database = {
         Args: { affiliate_code: string }
         Returns: undefined
       }
+      use_spin_credit: { Args: { p_user_id: string }; Returns: number }
     }
     Enums: {
       app_role: "admin" | "user"
