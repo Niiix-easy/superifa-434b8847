@@ -383,9 +383,17 @@ function AdminOrders() {
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const [filter, setFilter] = useState<"all" | "paid" | "pending" | "expired">("all");
+  const [search, setSearch] = useState("");
 
-  const filtered = (orders || []).filter(o => filter === "all" || o.status === filter);
   const getCampaignTitle = (id: string | null) => campaigns?.find(c => c.id === id)?.title || "—";
+  const filtered = (orders || []).filter(o => {
+    if (filter !== "all" && o.status !== filter) return false;
+    if (search.trim()) {
+      const q = search.toLowerCase();
+      return o.id.toLowerCase().includes(q) || getCampaignTitle(o.campaign_id).toLowerCase().includes(q) || (o.coupon_code || "").toLowerCase().includes(q) || (o.affiliate_code || "").toLowerCase().includes(q);
+    }
+    return true;
+  });
   const ordersPag = usePagination(filtered, { perPage: 10 });
 
   async function updateStatus(orderId: string, newStatus: string) {
