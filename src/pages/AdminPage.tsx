@@ -191,6 +191,34 @@ function AdminDashboard() {
               </button>
             ))}
           </div>
+          <Button size="sm" variant="secondary" onClick={() => {
+            const now = new Date();
+            const cutoff = new Date(now.getTime() - period * 24 * 60 * 60 * 1000);
+            const periodLabel = `Últimos ${period} dias`;
+            const filteredPaid = paidOrders.filter(o => new Date(o.created_at) >= cutoff);
+            const filteredRevenue = filteredPaid.reduce((s, o) => s + Number(o.total), 0);
+            const filteredTickets = filteredPaid.reduce((s, o) => s + o.quantity_paid + o.bonus_tickets_total, 0);
+            const csvLines = [
+              `=== RELATÓRIO DASHBOARD === (${periodLabel})`, "",
+              `Receita Total: R$ ${filteredRevenue.toFixed(2)}`,
+              `Pedidos Pagos: ${filteredPaid.length}`,
+              `Títulos Vendidos: ${filteredTickets}`,
+              `Ticket Médio: R$ ${filteredPaid.length ? (filteredRevenue / filteredPaid.length).toFixed(2) : "0.00"}`,
+              `Campanhas Ativas: ${campaigns?.filter(c => c.status === "active").length || 0}`,
+              `Mediações Abertas: ${openDisputes}`,
+              "", "=== TOP CAMPANHAS ===", "",
+              "Campanha;Receita;Pedidos",
+              ...topCampaigns.map(c => `${c.title};R$ ${c.revenue.toFixed(2)};${c.count}`),
+              "", "=== PEDIDOS NO PERÍODO ===", "",
+              "ID;Status;Total;Data",
+              ...filteredPaid.map(o => `#${o.id.slice(0,8)};${o.status};R$ ${Number(o.total).toFixed(2)};${new Date(o.created_at).toLocaleDateString("pt-BR")}`),
+            ];
+            const blob = new Blob(["\uFEFF" + csvLines.join("\n")], { type: "text/csv;charset=utf-8;" });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a"); link.href = url;
+            link.download = `dashboard-${period}d-${new Date().toISOString().slice(0,10)}.csv`;
+            link.click(); URL.revokeObjectURL(url);
+          }}>📥 CSV</Button>
           <Button onClick={() => window.dispatchEvent(new CustomEvent('admin-open-create-campaign'))} size="sm" className="gap-1.5">
             ➕ Nova Campanha
           </Button>
@@ -1866,9 +1894,27 @@ function AdminDisputes() {
     <div className="fade-in">
       <div className="flex items-center justify-between mb-5">
         <h1 className="font-['Syne'] font-extrabold text-xl">⚖️ Mediações</h1>
-        <a href="mailto:neersoftwarebr@gmail.com" className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-secondary border border-border text-muted-foreground hover:text-foreground transition-all">
-          📧 neersoftwarebr@gmail.com
-        </a>
+        <div className="flex gap-2">
+          <Button size="sm" variant="secondary" onClick={() => {
+            const csvLines = [
+              "=== RELATÓRIO DE MEDIAÇÕES ===", "",
+              `Total: ${totalCount} | Abertas: ${openCount} | Em Análise: ${progressCount} | Resolvidas: ${resolvedCount} | Tempo Médio: ${avgResolutionDays}`,
+              "", "Assunto;Usuário;E-mail;Prioridade;Status;Descrição;Resposta Admin;Criado em;Resolvido em",
+              ...(disputes || []).map((d: any) => {
+                const p = getProfile(d.user_id);
+                return `${d.subject};${p?.name || "—"};${p?.email || "—"};${d.priority};${d.status};${d.description.replace(/;/g, ",")};${(d.admin_response || "—").replace(/;/g, ",")};${new Date(d.created_at).toLocaleDateString("pt-BR")};${d.resolved_at ? new Date(d.resolved_at).toLocaleDateString("pt-BR") : "—"}`;
+              }),
+            ];
+            const blob = new Blob(["\uFEFF" + csvLines.join("\n")], { type: "text/csv;charset=utf-8;" });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a"); link.href = url;
+            link.download = `mediacoes-${new Date().toISOString().slice(0,10)}.csv`;
+            link.click(); URL.revokeObjectURL(url);
+          }}>📥 CSV</Button>
+          <a href="mailto:neersoftwarebr@gmail.com" className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-secondary border border-border text-muted-foreground hover:text-foreground transition-all">
+            📧 neersoftwarebr@gmail.com
+          </a>
+        </div>
       </div>
 
       {/* Stats */}
