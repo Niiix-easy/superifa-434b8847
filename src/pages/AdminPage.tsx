@@ -1670,8 +1670,8 @@ function AdminAffiliates() {
 
     const inPeriod = (dateStr: string) => !startDate || new Date(dateStr) >= startDate;
 
-    // Affiliates CSV (filter by created_at)
-    const filteredAffiliates = (affiliates || []).filter(a => inPeriod(a.created_at));
+    // Affiliates CSV (filter by created_at AND search)
+    const filteredAffiliates = affFiltered.filter(a => inPeriod(a.created_at));
     const affHeaders = ["Código", "Chave PIX", "Vendas", "Comissão Total", "Pendente Saque", "Cliques", "Status", "Cadastro"];
     const affRows = filteredAffiliates.map(a => [
       a.code, a.pix_key, a.total_sales, Number(a.total_commission).toFixed(2),
