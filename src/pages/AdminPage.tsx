@@ -1894,9 +1894,27 @@ function AdminDisputes() {
     <div className="fade-in">
       <div className="flex items-center justify-between mb-5">
         <h1 className="font-['Syne'] font-extrabold text-xl">⚖️ Mediações</h1>
-        <a href="mailto:neersoftwarebr@gmail.com" className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-secondary border border-border text-muted-foreground hover:text-foreground transition-all">
-          📧 neersoftwarebr@gmail.com
-        </a>
+        <div className="flex gap-2">
+          <Button size="sm" variant="secondary" onClick={() => {
+            const csvLines = [
+              "=== RELATÓRIO DE MEDIAÇÕES ===", "",
+              `Total: ${totalCount} | Abertas: ${openCount} | Em Análise: ${progressCount} | Resolvidas: ${resolvedCount} | Tempo Médio: ${avgResolutionDays}`,
+              "", "Assunto;Usuário;E-mail;Prioridade;Status;Descrição;Resposta Admin;Criado em;Resolvido em",
+              ...(disputes || []).map((d: any) => {
+                const p = getProfile(d.user_id);
+                return `${d.subject};${p?.name || "—"};${p?.email || "—"};${d.priority};${d.status};${d.description.replace(/;/g, ",")};${(d.admin_response || "—").replace(/;/g, ",")};${new Date(d.created_at).toLocaleDateString("pt-BR")};${d.resolved_at ? new Date(d.resolved_at).toLocaleDateString("pt-BR") : "—"}`;
+              }),
+            ];
+            const blob = new Blob(["\uFEFF" + csvLines.join("\n")], { type: "text/csv;charset=utf-8;" });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a"); link.href = url;
+            link.download = `mediacoes-${new Date().toISOString().slice(0,10)}.csv`;
+            link.click(); URL.revokeObjectURL(url);
+          }}>📥 CSV</Button>
+          <a href="mailto:neersoftwarebr@gmail.com" className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-secondary border border-border text-muted-foreground hover:text-foreground transition-all">
+            📧 neersoftwarebr@gmail.com
+          </a>
+        </div>
       </div>
 
       {/* Stats */}
