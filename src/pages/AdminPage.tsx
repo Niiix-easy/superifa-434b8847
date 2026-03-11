@@ -1117,7 +1117,13 @@ function AdminWinners() {
     );
   }
 
-  const winPag = usePagination(winners || [], { perPage: 10 });
+  const [winSearch, setWinSearch] = useState("");
+  const winFiltered = (winners || []).filter(w => {
+    if (!winSearch.trim()) return true;
+    const q = winSearch.toLowerCase();
+    return w.name.toLowerCase().includes(q) || w.campaign.toLowerCase().includes(q) || w.prize.toLowerCase().includes(q);
+  });
+  const winPag = usePagination(winFiltered, { perPage: 10 });
 
   return (
     <div className="fade-in">
@@ -1125,6 +1131,8 @@ function AdminWinners() {
         <h1 className="font-['Syne'] font-extrabold text-xl">🏆 Ganhadores</h1>
         <Button onClick={openCreate} size="sm">➕ Novo ganhador</Button>
       </div>
+      <input value={winSearch} onChange={e => { setWinSearch(e.target.value); winPag.resetPage(); }} placeholder="🔍 Buscar ganhador por nome, campanha ou prêmio..."
+        className="w-full px-3 py-2 rounded-xl bg-secondary border border-border text-sm focus:outline-none focus:ring-2 focus:ring-primary mb-3" />
       <div className="overflow-x-auto rounded-2xl border border-border">
         <table className="w-full border-collapse">
           <thead className="bg-secondary">
