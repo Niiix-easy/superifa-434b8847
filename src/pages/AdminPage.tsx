@@ -1883,6 +1883,8 @@ function AdminDisputes() {
     return list;
   }, [disputes, filter, search, sortBy, profiles]);
 
+  const disputesPag = usePagination(filtered, { perPage: 8 });
+
   const openCount = (disputes || []).filter((d: any) => d.status === "open").length;
   const progressCount = (disputes || []).filter((d: any) => d.status === "in_progress").length;
   const resolvedCount = (disputes || []).filter((d: any) => d.status === "resolved").length;
