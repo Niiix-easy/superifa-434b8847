@@ -574,6 +574,8 @@ function AdminAnnouncements() {
     );
   }
 
+  const annPag = usePagination(announcements || [], { perPage: 10 });
+
   return (
     <div className="fade-in">
       <div className="flex items-center justify-between mb-5">
@@ -581,7 +583,7 @@ function AdminAnnouncements() {
         <Button onClick={openCreate} size="sm">➕ Novo comunicado</Button>
       </div>
       <div className="grid gap-3">
-        {(announcements || []).map(a => (
+        {annPag.paginated.map(a => (
           <div key={a.id} className="bg-card border border-border rounded-2xl p-4 flex gap-3 items-start justify-between">
             <div className="flex-1 min-w-0">
               <div className="flex gap-2 items-center flex-wrap mb-1">
@@ -601,6 +603,7 @@ function AdminAnnouncements() {
           <div className="text-center py-8 text-muted-foreground text-sm">Nenhum comunicado ainda</div>
         )}
       </div>
+      <PaginationControls page={annPag.page} totalPages={annPag.totalPages} totalItems={annPag.totalItems} from={annPag.from} to={annPag.to} onPageChange={annPag.setPage} />
     </div>
   );
 }
