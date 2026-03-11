@@ -73,37 +73,29 @@ export default function RoletaPage() {
 
   const totalCredits = (credits || []).reduce((s, c) => s + c.credits, 0);
 
-  const handleSpin = async (prize: any) => {
+  const handleSpin = async (_prize: any) => {
     if (!user) return;
 
-    // Use secure server-side function to decrement credit
-    const { data: remaining, error: creditError } = await supabase
-      .rpc("use_spin_credit", { p_user_id: user.id });
+    // Use fully server-side spin function (credit + prize selection + result recording)
+    const { data, error } = await supabase.rpc("execute_spin", { p_user_id: user.id });
 
-    if (creditError || remaining === -1) {
-      toast({ title: "Erro", description: creditError?.message || "Sem giros disponíveis.", variant: "destructive" });
+    if (error) {
+      toast({ title: "Erro", description: error.message, variant: "destructive" });
       return;
     }
 
-    // Record result
-    const { error: resultError } = await supabase.from("spin_results").insert({
-      user_id: user.id,
-      prize_id: prize.id,
-      prize_label: prize.label,
-      prize_type: prize.type,
-      prize_value: prize.value || {},
-      campaign_id: null,
-    });
-
-    if (resultError) {
-      console.error("Error saving spin result:", resultError);
+    const result = data as any;
+    if (result?.error) {
+      const msg = result.error === "no_credits" ? "Sem giros disponíveis." : result.error;
+      toast({ title: "Erro", description: msg, variant: "destructive" });
+      return;
     }
 
     queryClient.invalidateQueries({ queryKey: ["spin_credits"] });
     queryClient.invalidateQueries({ queryKey: ["spin_results"] });
 
-    if (prize.type !== "none") {
-      toast({ title: "🎉 Prêmio ganho!", description: prize.label });
+    if (result.type !== "none") {
+      toast({ title: "🎉 Prêmio ganho!", description: result.label });
     }
   };
 

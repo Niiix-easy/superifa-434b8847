@@ -710,6 +710,7 @@ export type Database = {
       }
     }
     Functions: {
+      execute_spin: { Args: { p_user_id: string }; Returns: Json }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -721,6 +722,7 @@ export type Database = {
         Args: { affiliate_code: string }
         Returns: undefined
       }
+      lookup_coupon: { Args: { p_code: string }; Returns: Json }
       use_spin_credit: { Args: { p_user_id: string }; Returns: number }
     }
     Enums: {
