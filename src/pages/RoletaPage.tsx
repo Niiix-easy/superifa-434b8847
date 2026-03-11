@@ -92,7 +92,7 @@ export default function RoletaPage() {
       prize_label: prize.label,
       prize_type: prize.type,
       prize_value: prize.value || {},
-      campaign_id: creditRow.campaign_id,
+      campaign_id: null,
     });
 
     if (resultError) {
