@@ -447,7 +447,7 @@ function AdminOrders() {
             </tr>
           </thead>
           <tbody>
-            {filtered.map(o => (
+            {ordersPag.paginated.map(o => (
               <tr key={o.id} className="border-t border-border hover:bg-secondary/50">
                 <td className="px-3.5 py-3">
                   <div className="font-mono text-xs">#{o.id.slice(0, 8)}</div>
@@ -481,6 +481,7 @@ function AdminOrders() {
           </tbody>
         </table>
       </div>
+      <PaginationControls page={ordersPag.page} totalPages={ordersPag.totalPages} totalItems={ordersPag.totalItems} from={ordersPag.from} to={ordersPag.to} onPageChange={ordersPag.setPage} />
     </div>
   );
 }
