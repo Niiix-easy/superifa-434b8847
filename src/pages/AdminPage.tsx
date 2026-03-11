@@ -989,6 +989,8 @@ function AdminCampaigns({ autoOpen, onAutoOpened }: { autoOpen?: boolean; onAuto
           ➕ Nova campanha
         </Button>
       </div>
+      <input value={campSearch} onChange={e => { setCampSearch(e.target.value); campPag.resetPage(); }} placeholder="🔍 Buscar campanhas por título, slug ou status..."
+        className="w-full px-3 py-2 rounded-xl bg-secondary border border-border text-sm focus:outline-none focus:ring-2 focus:ring-primary mb-3" />
       <div className="overflow-x-auto rounded-2xl border border-border">
         <table className="w-full border-collapse">
           <thead className="bg-secondary">
