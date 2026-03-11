@@ -2002,7 +2002,7 @@ function AdminDisputes() {
 
       {/* Disputes List */}
       <div className="space-y-3">
-        {filtered.map((d: any) => {
+        {disputesPag.paginated.map((d: any) => {
           const profile = getProfile(d.user_id);
           return (
             <div key={d.id} className="bg-card border border-border rounded-2xl p-4">
