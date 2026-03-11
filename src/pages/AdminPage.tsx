@@ -1911,6 +1911,7 @@ function AdminAffiliates() {
           </table>
         </div>
         <PaginationControls page={payoutsPag.page} totalPages={payoutsPag.totalPages} totalItems={payoutsPag.totalItems} from={payoutsPag.from} to={payoutsPag.to} onPageChange={payoutsPag.setPage} />
+        </>
       )}
     </div>
   );
