@@ -1670,8 +1670,8 @@ function AdminAffiliates() {
 
     const inPeriod = (dateStr: string) => !startDate || new Date(dateStr) >= startDate;
 
-    // Affiliates CSV (filter by created_at)
-    const filteredAffiliates = (affiliates || []).filter(a => inPeriod(a.created_at));
+    // Affiliates CSV (filter by created_at AND search)
+    const filteredAffiliates = affFiltered.filter(a => inPeriod(a.created_at));
     const affHeaders = ["Código", "Chave PIX", "Vendas", "Comissão Total", "Pendente Saque", "Cliques", "Status", "Cadastro"];
     const affRows = filteredAffiliates.map(a => [
       a.code, a.pix_key, a.total_sales, Number(a.total_commission).toFixed(2),
@@ -2005,7 +2005,7 @@ function AdminDisputes() {
               "=== RELATÓRIO DE MEDIAÇÕES ===", "",
               `Total: ${totalCount} | Abertas: ${openCount} | Em Análise: ${progressCount} | Resolvidas: ${resolvedCount} | Tempo Médio: ${avgResolutionDays}`,
               "", "Assunto;Usuário;E-mail;Prioridade;Status;Descrição;Resposta Admin;Criado em;Resolvido em",
-              ...(disputes || []).map((d: any) => {
+              ...(filtered).map((d: any) => {
                 const p = getProfile(d.user_id);
                 return `${d.subject};${p?.name || "—"};${p?.email || "—"};${d.priority};${d.status};${d.description.replace(/;/g, ",")};${(d.admin_response || "—").replace(/;/g, ",")};${new Date(d.created_at).toLocaleDateString("pt-BR")};${d.resolved_at ? new Date(d.resolved_at).toLocaleDateString("pt-BR") : "—"}`;
               }),
@@ -2044,7 +2044,7 @@ function AdminDisputes() {
       {/* Search & Sort */}
       <div className="flex gap-2 mb-4">
         <input
-          value={search} onChange={e => setSearch(e.target.value)}
+          value={search} onChange={e => { setSearch(e.target.value); disputesPag.resetPage(); }}
           placeholder="🔍 Buscar por assunto, descrição ou usuário..."
           className="flex-1 px-3 py-2 rounded-xl bg-secondary border border-border text-sm focus:outline-none focus:ring-2 focus:ring-primary"
         />
