@@ -815,6 +815,13 @@ function AdminCampaigns({ autoOpen, onAutoOpened }: { autoOpen?: boolean; onAuto
     closes_at: "", apuracao_final: true, cover_url: "",
   };
   const [form, setForm] = useState(emptyForm);
+  const [campSearch, setCampSearch] = useState("");
+  const campFiltered = useMemo(() => (campaigns || []).filter(c => {
+    if (!campSearch.trim()) return true;
+    const q = campSearch.toLowerCase();
+    return c.title.toLowerCase().includes(q) || c.slug.toLowerCase().includes(q) || c.status.toLowerCase().includes(q);
+  }), [campaigns, campSearch]);
+  const campPag = usePagination(campFiltered, { perPage: 10 });
 
   function openCreate() { setForm(emptyForm); setEditing(null); setShowForm(true); }
   function openEdit(c: any) {
