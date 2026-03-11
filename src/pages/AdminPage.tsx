@@ -1165,7 +1165,22 @@ function AdminWinners() {
     <div className="fade-in">
       <div className="flex items-center justify-between mb-5">
         <h1 className="font-['Syne'] font-extrabold text-xl">🏆 Ganhadores</h1>
-        <Button onClick={openCreate} size="sm">➕ Novo ganhador</Button>
+        <div className="flex gap-2">
+          <Button size="sm" variant="secondary" onClick={() => {
+            const csvLines = [
+              "=== RELATÓRIO DE GANHADORES ===", "",
+              `Total: ${winFiltered.length}`, "",
+              "Nome;Campanha;Prêmio;Data",
+              ...winFiltered.map((w: any) => `${w.name};${w.campaign};${w.prize};${w.date}`),
+            ];
+            const blob = new Blob(["\uFEFF" + csvLines.join("\n")], { type: "text/csv;charset=utf-8;" });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a"); link.href = url;
+            link.download = `ganhadores-${new Date().toISOString().slice(0,10)}.csv`;
+            link.click(); URL.revokeObjectURL(url);
+          }}>📥 CSV</Button>
+          <Button onClick={openCreate} size="sm">➕ Novo ganhador</Button>
+        </div>
       </div>
       <input value={winSearch} onChange={e => { setWinSearch(e.target.value); winPag.resetPage(); }} placeholder="🔍 Buscar ganhador por nome, campanha ou prêmio..."
         className="w-full px-3 py-2 rounded-xl bg-secondary border border-border text-sm focus:outline-none focus:ring-2 focus:ring-primary mb-3" />
