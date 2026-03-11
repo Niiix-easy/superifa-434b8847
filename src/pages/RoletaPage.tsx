@@ -3,6 +3,7 @@ import { useSEO } from "@/hooks/useSEO";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import RouletteWheel from "@/components/RouletteWheel";
+import RoletaPrizeList from "@/components/RoletaPrizeList";
 import { useAuth } from "@/context/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
