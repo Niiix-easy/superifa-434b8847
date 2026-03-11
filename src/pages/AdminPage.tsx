@@ -1807,15 +1807,7 @@ function AdminAffiliates() {
         </button>
       </div>
 
-      {viewTab === "affiliates" && (() => {
-        const [affSearch, setAffSearch] = React.useState("");
-        const affFiltered = (affiliates || []).filter(a => {
-          if (!affSearch.trim()) return true;
-          const q = affSearch.toLowerCase();
-          return a.code.toLowerCase().includes(q) || a.pix_key.toLowerCase().includes(q);
-        });
-        const affPagination = usePagination(affFiltered, { perPage: 10 });
-        return (
+      {viewTab === "affiliates" && (
         <>
         <input value={affSearch} onChange={e => { setAffSearch(e.target.value); affPagination.resetPage(); }} placeholder="🔍 Buscar afiliado por código ou PIX..."
           className="w-full px-3 py-2 rounded-xl bg-secondary border border-border text-sm focus:outline-none focus:ring-2 focus:ring-primary mb-3" />
@@ -1857,14 +1849,15 @@ function AdminAffiliates() {
                   </td>
                 </tr>
               ))}
-              {(!affiliates || affiliates.length === 0) && (
-                <tr><td colSpan={8} className="px-3.5 py-8 text-center text-muted-foreground text-sm">Nenhum afiliado cadastrado</td></tr>
+              {affFiltered.length === 0 && (
+                <tr><td colSpan={8} className="px-3.5 py-8 text-center text-muted-foreground text-sm">Nenhum afiliado encontrado</td></tr>
               )}
             </tbody>
           </table>
         </div>
-        );
-      })()}
+        <PaginationControls page={affPagination.page} totalPages={affPagination.totalPages} totalItems={affPagination.totalItems} from={affPagination.from} to={affPagination.to} onPageChange={affPagination.setPage} />
+        </>
+      )}
 
       {viewTab === "payouts" && (
         <div className="overflow-x-auto rounded-2xl border border-border">
