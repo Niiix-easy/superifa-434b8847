@@ -25,6 +25,7 @@ const ADMIN_NAV = [
   { id: "grampos", label: "Grampos", icon: "📌" },
   { id: "affiliates", label: "Afiliados", icon: "🤝" },
   { id: "disputes", label: "Mediações", icon: "⚖️" },
+  { id: "roleta", label: "Roleta", icon: "🎡" },
   { group: "Configurações" },
   { id: "pix", label: "Contas PIX", icon: "💚" },
 ];
@@ -105,6 +106,7 @@ export default function AdminPage() {
         {section === "affiliates" && <AdminAffiliates />}
         {section === "disputes" && <AdminDisputes />}
         {section === "draw" && <AdminDraw />}
+        {section === "roleta" && <AdminRoleta />}
         {section === "pix" && <AdminPix />}
       </div>
     </div>
@@ -2191,6 +2193,182 @@ function AdminDisputes() {
         )}
       </div>
       <PaginationControls page={disputesPag.page} totalPages={disputesPag.totalPages} totalItems={disputesPag.totalItems} from={disputesPag.from} to={disputesPag.to} onPageChange={disputesPag.setPage} />
+    </div>
+  );
+}
+
+// ─── ROLETA MANAGEMENT ──────────────────────────────────────────────────
+function AdminRoleta() {
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+  const [showForm, setShowForm] = useState(false);
+  const [editing, setEditing] = useState<any>(null);
+  const [saving, setSaving] = useState(false);
+
+  const { data: prizes, isLoading } = useQuery({
+    queryKey: ["admin_spin_prizes"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("spin_prizes").select("*").order("created_at", { ascending: false });
+      if (error) throw error;
+      return data;
+    },
+  });
+
+  const emptyForm = { label: "", type: "bonus_numbers", weight: 10, color: "#7c3aed", is_active: true, value: "{}" };
+  const [form, setForm] = useState(emptyForm);
+
+  function openCreate() { setForm(emptyForm); setEditing(null); setShowForm(true); }
+  function openEdit(p: any) {
+    setForm({ label: p.label, type: p.type, weight: p.weight, color: p.color, is_active: p.is_active, value: JSON.stringify(p.value) });
+    setEditing(p); setShowForm(true);
+  }
+
+  async function handleSave() {
+    if (!form.label) { toast({ title: "Erro", description: "Nome do prêmio é obrigatório.", variant: "destructive" }); return; }
+    let parsedValue: any;
+    try { parsedValue = JSON.parse(form.value); } catch { toast({ title: "Erro", description: "JSON do valor inválido.", variant: "destructive" }); return; }
+    setSaving(true);
+    const payload = { label: form.label, type: form.type, weight: Number(form.weight), color: form.color, is_active: form.is_active, value: parsedValue };
+    let error;
+    if (editing) {
+      ({ error } = await supabase.from("spin_prizes").update(payload).eq("id", editing.id));
+    } else {
+      ({ error } = await supabase.from("spin_prizes").insert(payload));
+    }
+    setSaving(false);
+    if (error) { toast({ title: "Erro", description: error.message, variant: "destructive" }); return; }
+    toast({ title: "Sucesso", description: editing ? "Prêmio atualizado!" : "Prêmio criado!" });
+    queryClient.invalidateQueries({ queryKey: ["admin_spin_prizes"] });
+    queryClient.invalidateQueries({ queryKey: ["spin_prizes"] });
+    setShowForm(false);
+  }
+
+  async function handleDelete(id: string) {
+    if (!confirm("Excluir este prêmio?")) return;
+    const { error } = await supabase.from("spin_prizes").delete().eq("id", id);
+    if (error) { toast({ title: "Erro", description: error.message, variant: "destructive" }); return; }
+    toast({ title: "Prêmio excluído" });
+    queryClient.invalidateQueries({ queryKey: ["admin_spin_prizes"] });
+    queryClient.invalidateQueries({ queryKey: ["spin_prizes"] });
+  }
+
+  if (showForm) {
+    return (
+      <div className="fade-in max-w-[500px]">
+        <button onClick={() => setShowForm(false)} className="text-sm text-muted-foreground hover:text-foreground mb-4 flex items-center gap-1">← Voltar</button>
+        <h1 className="font-['Syne'] font-extrabold text-xl mb-5">{editing ? "✏️ Editar Prêmio" : "➕ Novo Prêmio"}</h1>
+        <div className="grid gap-3">
+          <div>
+            <label className="text-xs text-muted-foreground font-medium">Nome do prêmio *</label>
+            <input value={form.label} onChange={e => setForm(prev => ({ ...prev, label: e.target.value }))}
+              className="w-full mt-1 px-3 py-2.5 rounded-xl border border-border bg-secondary text-foreground text-sm outline-none focus:border-primary" placeholder="Ex: R$ 500 no PIX 💰" />
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="text-xs text-muted-foreground font-medium">Tipo</label>
+              <select value={form.type} onChange={e => setForm(prev => ({ ...prev, type: e.target.value }))}
+                className="w-full mt-1 px-3 py-2.5 rounded-xl border border-border bg-secondary text-foreground text-sm outline-none focus:border-primary">
+                <option value="pix">💰 PIX</option>
+                <option value="bonus_numbers">🎟️ Números bônus</option>
+                <option value="coupon">🏷️ Cupom desconto</option>
+                <option value="none">😅 Tente novamente</option>
+              </select>
+            </div>
+            <div>
+              <label className="text-xs text-muted-foreground font-medium">Peso (chance)</label>
+              <input type="number" min="1" value={form.weight} onChange={e => setForm(prev => ({ ...prev, weight: Number(e.target.value) }))}
+                className="w-full mt-1 px-3 py-2.5 rounded-xl border border-border bg-secondary text-foreground text-sm outline-none focus:border-primary" />
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="text-xs text-muted-foreground font-medium">Cor do segmento</label>
+              <div className="flex gap-2 mt-1">
+                <input type="color" value={form.color} onChange={e => setForm(prev => ({ ...prev, color: e.target.value }))}
+                  className="w-10 h-10 rounded-lg border border-border cursor-pointer" />
+                <input value={form.color} onChange={e => setForm(prev => ({ ...prev, color: e.target.value }))}
+                  className="flex-1 px-3 py-2.5 rounded-xl border border-border bg-secondary text-foreground text-sm outline-none focus:border-primary font-mono" />
+              </div>
+            </div>
+            <div>
+              <label className="text-xs text-muted-foreground font-medium">Valor (JSON)</label>
+              <input value={form.value} onChange={e => setForm(prev => ({ ...prev, value: e.target.value }))}
+                className="w-full mt-1 px-3 py-2.5 rounded-xl border border-border bg-secondary text-foreground text-sm outline-none focus:border-primary font-mono" placeholder='{"amount": 500}' />
+              <div className="text-[10px] text-muted-foreground mt-0.5">Ex: {`{"amount":500}`} ou {`{"bonus":10}`}</div>
+            </div>
+          </div>
+          <label className="flex items-center gap-2 cursor-pointer">
+            <input type="checkbox" checked={form.is_active} onChange={e => setForm(prev => ({ ...prev, is_active: e.target.checked }))}
+              className="w-4 h-4 rounded border-border accent-primary" />
+            <span className="text-sm">Ativo</span>
+          </label>
+          <div className="flex gap-2 mt-2">
+            <Button onClick={handleSave} disabled={saving} className="flex-1">{saving ? "⟳ Salvando..." : editing ? "Salvar" : "Criar prêmio"}</Button>
+            <Button variant="secondary" onClick={() => setShowForm(false)}>Cancelar</Button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="fade-in">
+      <div className="flex items-center justify-between mb-5">
+        <h1 className="font-['Syne'] font-extrabold text-xl">🎡 Roleta — Prêmios</h1>
+        <Button onClick={openCreate} size="sm">➕ Novo prêmio</Button>
+      </div>
+
+      <div className="bg-card border border-border rounded-2xl p-4 mb-5">
+        <h2 className="font-['Syne'] font-bold text-sm mb-2">ℹ️ Como funciona</h2>
+        <p className="text-xs text-muted-foreground leading-relaxed">
+          Configure os prêmios da roleta abaixo. O <strong>peso</strong> define a probabilidade — quanto maior, mais chance de cair.
+          Use <strong>tipo</strong> para definir se é PIX, números bônus, cupom ou "tente novamente".
+          O campo <strong>valor JSON</strong> é usado para configurar detalhes (ex: {`{"amount": 500}`} para PIX).
+        </p>
+      </div>
+
+      {isLoading ? <div className="text-center py-8 text-muted-foreground text-sm">Carregando...</div> : (
+        <div className="overflow-x-auto rounded-2xl border border-border">
+          <table className="w-full border-collapse">
+            <thead className="bg-secondary">
+              <tr>
+                <th className="px-3.5 py-2.5 text-left text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Cor</th>
+                <th className="px-3.5 py-2.5 text-left text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Prêmio</th>
+                <th className="px-3.5 py-2.5 text-left text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Tipo</th>
+                <th className="px-3.5 py-2.5 text-left text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Peso</th>
+                <th className="px-3.5 py-2.5 text-left text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Status</th>
+                <th className="px-3.5 py-2.5 text-left text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Ações</th>
+              </tr>
+            </thead>
+            <tbody>
+              {(prizes || []).map((p: any) => (
+                <tr key={p.id} className="border-t border-border hover:bg-secondary/50">
+                  <td className="px-3.5 py-3"><div className="w-6 h-6 rounded-full border border-border" style={{ background: p.color }} /></td>
+                  <td className="px-3.5 py-3 font-semibold text-sm">{p.label}</td>
+                  <td className="px-3.5 py-3 text-sm">
+                    {p.type === "pix" ? "💰 PIX" : p.type === "bonus_numbers" ? "🎟️ Bônus" : p.type === "coupon" ? "🏷️ Cupom" : "😅 Nada"}
+                  </td>
+                  <td className="px-3.5 py-3 text-sm font-mono">{p.weight}</td>
+                  <td className="px-3.5 py-3">
+                    <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${p.is_active ? "bg-[hsla(160,74%,41%,0.15)] text-[hsl(var(--green))] border border-[hsla(160,74%,41%,0.25)]" : "bg-destructive/15 text-destructive border border-destructive/25"}`}>
+                      {p.is_active ? "Ativo" : "Inativo"}
+                    </span>
+                  </td>
+                  <td className="px-3.5 py-3">
+                    <div className="flex gap-1">
+                      <button onClick={() => openEdit(p)} className="px-2 py-1 rounded-lg text-xs text-primary hover:bg-primary/10 transition-all">✏️</button>
+                      <button onClick={() => handleDelete(p.id)} className="px-2 py-1 rounded-lg text-xs text-destructive hover:bg-destructive/10 transition-all">🗑️</button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+              {(!prizes || prizes.length === 0) && (
+                <tr><td colSpan={6} className="px-3.5 py-8 text-center text-muted-foreground text-sm">Nenhum prêmio configurado. Crie prêmios para ativar a roleta!</td></tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      )}
     </div>
   );
 }

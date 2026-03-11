@@ -13,6 +13,7 @@ import CampaignDetailPage from "./pages/CampaignDetailPage";
 import AnnouncementsPage from "./pages/AnnouncementsPage";
 import AnnouncementDetailPage from "./pages/AnnouncementDetailPage";
 import WinnersPage from "./pages/WinnersPage";
+import RoletaPage from "./pages/RoletaPage";
 import AffiliatesPage from "./pages/AffiliatesPage";
 import MyTicketsPage from "./pages/MyTicketsPage";
 import LoginPage from "./pages/LoginPage";
@@ -67,6 +68,7 @@ function App() {
               <Route path="/comunicados" element={<AppLayout><AnnouncementsPage /></AppLayout>} />
               <Route path="/comunicado/:slug" element={<AppLayout><AnnouncementDetailPage /></AppLayout>} />
               <Route path="/ganhadores" element={<AppLayout><WinnersPage /></AppLayout>} />
+              <Route path="/roleta" element={<AppLayout><RoletaPage /></AppLayout>} />
               <Route path="/afiliados" element={<AppLayout><AffiliatesPage /></AppLayout>} />
               <Route path="/meus-titulos" element={<AppLayout><MyTicketsPage /></AppLayout>} />
               <Route path="/login" element={<AppLayout><LoginPage /></AppLayout>} />
