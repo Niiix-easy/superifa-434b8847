@@ -4,6 +4,7 @@ import { formatCurrency } from "@/lib/mockData";
 import { Button } from "@/components/ui/button";
 import { motion, type Variants } from "framer-motion";
 import { useSEO } from "@/hooks/useSEO";
+import bannerImg from "@/assets/banner-superifa.png";
 
 export default function HomePage() {
   useSEO({ title: undefined, description: "A plataforma mais segura para rifas online. Campanhas transparentes, sorteios justos e prêmios incríveis!", canonical: "https://superifa.lovable.app/" });
@@ -30,12 +31,20 @@ export default function HomePage() {
 
   return (
     <motion.div initial="hidden" animate="visible" variants={containerVariants}>
-      {/* Hero */}
-      <motion.div variants={itemVariants} className="text-center py-12 md:py-16 px-4" style={{ background: "radial-gradient(ellipse 80% 60% at 50% -20%, hsla(255,58%,65%,0.15), transparent)" }}>
+      {/* Hero with Banner */}
+      <motion.div variants={itemVariants} className="text-center py-8 md:py-12 px-4" style={{ background: "radial-gradient(ellipse 80% 60% at 50% -20%, hsla(255,58%,65%,0.15), transparent)" }}>
+        <motion.img
+          src={bannerImg}
+          alt="SuperIfa — Participe das melhores rifas!"
+          initial={{ opacity: 0, scale: 0.9 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
+          className="mx-auto max-w-[320px] md:max-w-[400px] w-full h-auto rounded-2xl mb-6"
+        />
         <motion.h1
           initial={{ opacity: 0, y: 30, scale: 0.95 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
-          transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
+          transition={{ duration: 0.7, delay: 0.15, ease: [0.16, 1, 0.3, 1] }}
           className="font-['Syne'] font-extrabold text-[clamp(28px,5vw,48px)] leading-[1.15] mb-4 bg-gradient-to-br from-foreground to-primary bg-clip-text text-transparent"
         >
           SuperIfa — Rifas Online
@@ -43,7 +52,7 @@ export default function HomePage() {
         <motion.p
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, delay: 0.2 }}
+          transition={{ duration: 0.6, delay: 0.3 }}
           className="text-muted-foreground text-[15px] max-w-[520px] mx-auto mb-7 leading-relaxed"
         >
           A plataforma mais segura e transparente para rifas online. Escolha sua campanha, compre seus números e concorra a prêmios incríveis!
@@ -51,7 +60,7 @@ export default function HomePage() {
         <motion.div
           initial={{ opacity: 0, y: 15 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, delay: 0.35 }}
+          transition={{ duration: 0.5, delay: 0.4 }}
           className="flex gap-3 justify-center flex-wrap"
         >
           <Link to="/campanhas"><Button size="lg">🎯 Ver campanhas</Button></Link>
