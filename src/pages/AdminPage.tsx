@@ -2082,6 +2082,7 @@ function AdminDisputes() {
           </div>
         )}
       </div>
+      <PaginationControls page={disputesPag.page} totalPages={disputesPag.totalPages} totalItems={disputesPag.totalItems} from={disputesPag.from} to={disputesPag.to} onPageChange={disputesPag.setPage} />
     </div>
   );
 }
