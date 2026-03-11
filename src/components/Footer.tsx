@@ -12,6 +12,7 @@ const Footer = () => {
     Suporte: [
       { label: "Contato", href: "/suporte" },
       { label: "Termos de uso", href: "/termos" },
+      { label: "Privacidade & LGPD", href: "/privacidade" },
     ],
     Conta: [
       { label: "Entrar", href: "/login" },

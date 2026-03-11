@@ -22,6 +22,7 @@ import ForgotPasswordPage from "./pages/ForgotPasswordPage";
 import ResetPasswordPage from "./pages/ResetPasswordPage";
 import SupportPage from "./pages/SupportPage";
 import TermsPage from "./pages/TermsPage";
+import PrivacyPage from "./pages/PrivacyPage";
 import AdminPage from "./pages/AdminPage";
 import ProfilePage from "./pages/ProfilePage";
 import NotFound from "./pages/NotFound";
@@ -77,6 +78,7 @@ function App() {
               <Route path="/reset-password" element={<AppLayout><ResetPasswordPage /></AppLayout>} />
               <Route path="/suporte" element={<AppLayout><SupportPage /></AppLayout>} />
               <Route path="/termos" element={<AppLayout><TermsPage /></AppLayout>} />
+              <Route path="/privacidade" element={<AppLayout><PrivacyPage /></AppLayout>} />
               <Route path="/perfil" element={<AppLayout><ProfilePage /></AppLayout>} />
               <Route path="/admin" element={<AdminLayout><AdminPage /></AdminLayout>} />
               <Route path="*" element={<AppLayout><NotFound /></AppLayout>} />
