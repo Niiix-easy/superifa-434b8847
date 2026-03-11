@@ -1515,6 +1515,7 @@ function AdminAffiliates() {
         );
       })()}
 
+      <div className="flex gap-1 p-1 bg-secondary rounded-xl border border-border mb-4">
         <button onClick={() => setViewTab("affiliates")} className={`flex-1 py-2 px-3 rounded-lg font-['Syne'] font-semibold text-xs text-center transition-all ${viewTab === "affiliates" ? "bg-card text-foreground border border-border" : "text-muted-foreground"}`}>
           👥 Afiliados ({affiliates?.length || 0})
         </button>
