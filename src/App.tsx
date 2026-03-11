@@ -92,6 +92,6 @@ const App = forwardRef<HTMLDivElement>(function App(_props, _ref) {
       </AuthProvider>
     </QueryClientProvider>
   );
-}
+});
 
 export default App;
