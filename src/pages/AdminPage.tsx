@@ -1084,6 +1084,8 @@ function AdminWinners() {
     );
   }
 
+  const winPag = usePagination(winners || [], { perPage: 10 });
+
   return (
     <div className="fade-in">
       <div className="flex items-center justify-between mb-5">
@@ -1102,7 +1104,7 @@ function AdminWinners() {
             </tr>
           </thead>
           <tbody>
-            {(winners || []).map((w: any) => (
+            {winPag.paginated.map((w: any) => (
               <tr key={w.id} className="border-t border-border hover:bg-secondary/50">
                 <td className="px-3.5 py-3 font-semibold text-sm">{w.name}</td>
                 <td className="px-3.5 py-3 text-sm">{w.campaign}</td>
@@ -1122,6 +1124,7 @@ function AdminWinners() {
           </tbody>
         </table>
       </div>
+      <PaginationControls page={winPag.page} totalPages={winPag.totalPages} totalItems={winPag.totalItems} from={winPag.from} to={winPag.to} onPageChange={winPag.setPage} />
     </div>
   );
 }
