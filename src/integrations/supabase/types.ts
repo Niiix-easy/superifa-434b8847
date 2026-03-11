@@ -167,6 +167,13 @@ export type Database = {
             referencedRelation: "affiliates"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "commission_payouts_affiliate_id_fkey"
+            columns: ["affiliate_id"]
+            isOneToOne: false
+            referencedRelation: "affiliates_public"
+            referencedColumns: ["id"]
+          },
         ]
       }
       coupons: {
@@ -595,7 +602,112 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      affiliates_public: {
+        Row: {
+          code: string | null
+          id: string | null
+          is_active: boolean | null
+        }
+        Insert: {
+          code?: string | null
+          id?: string | null
+          is_active?: boolean | null
+        }
+        Update: {
+          code?: string | null
+          id?: string | null
+          is_active?: boolean | null
+        }
+        Relationships: []
+      }
+      number_reservations_public: {
+        Row: {
+          campaign_id: string | null
+          created_at: string | null
+          id: string | null
+          numbers: number[] | null
+        }
+        Insert: {
+          campaign_id?: string | null
+          created_at?: string | null
+          id?: string | null
+          numbers?: number[] | null
+        }
+        Update: {
+          campaign_id?: string | null
+          created_at?: string | null
+          id?: string | null
+          numbers?: number[] | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "number_reservations_campaign_id_fkey"
+            columns: ["campaign_id"]
+            isOneToOne: false
+            referencedRelation: "campaigns"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      pix_accounts_public: {
+        Row: {
+          bank_name: string | null
+          campaign_id: string | null
+          id: string | null
+          is_default: boolean | null
+          label: string | null
+          pix_key_type: string | null
+        }
+        Insert: {
+          bank_name?: string | null
+          campaign_id?: string | null
+          id?: string | null
+          is_default?: boolean | null
+          label?: string | null
+          pix_key_type?: string | null
+        }
+        Update: {
+          bank_name?: string | null
+          campaign_id?: string | null
+          id?: string | null
+          is_default?: boolean | null
+          label?: string | null
+          pix_key_type?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pix_accounts_campaign_id_fkey"
+            columns: ["campaign_id"]
+            isOneToOne: false
+            referencedRelation: "campaigns"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      profiles_public: {
+        Row: {
+          avatar_url: string | null
+          created_at: string | null
+          id: string | null
+          name: string | null
+          user_id: string | null
+        }
+        Insert: {
+          avatar_url?: string | null
+          created_at?: string | null
+          id?: string | null
+          name?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          avatar_url?: string | null
+          created_at?: string | null
+          id?: string | null
+          name?: string | null
+          user_id?: string | null
+        }
+        Relationships: []
+      }
     }
     Functions: {
       has_role: {
