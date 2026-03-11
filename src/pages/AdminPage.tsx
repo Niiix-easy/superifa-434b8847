@@ -383,9 +383,17 @@ function AdminOrders() {
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const [filter, setFilter] = useState<"all" | "paid" | "pending" | "expired">("all");
+  const [search, setSearch] = useState("");
 
-  const filtered = (orders || []).filter(o => filter === "all" || o.status === filter);
   const getCampaignTitle = (id: string | null) => campaigns?.find(c => c.id === id)?.title || "—";
+  const filtered = (orders || []).filter(o => {
+    if (filter !== "all" && o.status !== filter) return false;
+    if (search.trim()) {
+      const q = search.toLowerCase();
+      return o.id.toLowerCase().includes(q) || getCampaignTitle(o.campaign_id).toLowerCase().includes(q) || (o.coupon_code || "").toLowerCase().includes(q) || (o.affiliate_code || "").toLowerCase().includes(q);
+    }
+    return true;
+  });
   const ordersPag = usePagination(filtered, { perPage: 10 });
 
   async function updateStatus(orderId: string, newStatus: string) {
@@ -424,9 +432,11 @@ function AdminOrders() {
         <Button size="sm" variant="secondary" onClick={exportOrdersCSV}>📥 Exportar CSV</Button>
       </div>
 
+      <input value={search} onChange={e => { setSearch(e.target.value); ordersPag.resetPage(); }} placeholder="🔍 Buscar por ID, campanha, cupom ou afiliado..."
+        className="w-full px-3 py-2 rounded-xl bg-secondary border border-border text-sm focus:outline-none focus:ring-2 focus:ring-primary mb-3" />
       <div className="flex gap-1 p-1 bg-secondary rounded-xl border border-border mb-4 flex-wrap">
         {(["all", "pending", "paid", "expired"] as const).map(f => (
-          <button key={f} onClick={() => setFilter(f)}
+          <button key={f} onClick={() => { setFilter(f); ordersPag.resetPage(); }}
             className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${filter === f ? "bg-card text-foreground border border-border" : "text-muted-foreground"}`}>
             {f === "all" ? `Todos (${orders?.length || 0})` : f === "paid" ? `Pagos (${orders?.filter(o => o.status === "paid").length || 0})` : f === "pending" ? `Pendentes (${orders?.filter(o => o.status === "pending").length || 0})` : `Expirados (${orders?.filter(o => o.status === "expired").length || 0})`}
           </button>
@@ -494,9 +504,17 @@ function AdminAnnouncements() {
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState<any>(null);
   const [saving, setSaving] = useState(false);
+  const [annSearch, setAnnSearch] = useState("");
 
   const emptyForm = { title: "", slug: "", body: "", is_pinned: false };
   const [form, setForm] = useState(emptyForm);
+
+  const annFiltered = useMemo(() => (announcements || []).filter(a => {
+    if (!annSearch.trim()) return true;
+    const q = annSearch.toLowerCase();
+    return a.title.toLowerCase().includes(q) || a.body.toLowerCase().includes(q) || a.slug.toLowerCase().includes(q);
+  }), [announcements, annSearch]);
+  const annPag = usePagination(annFiltered, { perPage: 10 });
 
   function openCreate() { setForm(emptyForm); setEditing(null); setShowForm(true); }
   function openEdit(a: any) {
@@ -574,7 +592,6 @@ function AdminAnnouncements() {
     );
   }
 
-  const annPag = usePagination(announcements || [], { perPage: 10 });
 
   return (
     <div className="fade-in">
@@ -582,6 +599,8 @@ function AdminAnnouncements() {
         <h1 className="font-['Syne'] font-extrabold text-xl">📢 Comunicados</h1>
         <Button onClick={openCreate} size="sm">➕ Novo comunicado</Button>
       </div>
+      <input value={annSearch} onChange={e => { setAnnSearch(e.target.value); annPag.resetPage(); }} placeholder="🔍 Buscar comunicados..."
+        className="w-full px-3 py-2 rounded-xl bg-secondary border border-border text-sm focus:outline-none focus:ring-2 focus:ring-primary mb-3" />
       <div className="grid gap-3">
         {annPag.paginated.map(a => (
           <div key={a.id} className="bg-card border border-border rounded-2xl p-4 flex gap-3 items-start justify-between">
@@ -616,9 +635,16 @@ function AdminCoupons() {
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState<any>(null);
   const [saving, setSaving] = useState(false);
+  const [couponSearch, setCouponSearch] = useState("");
 
   const emptyForm = { code: "", discount_percent: 5, bonus_percent: 0, max_uses: "", is_active: true, expires_at: "" };
   const [form, setForm] = useState(emptyForm);
+
+  const couponFiltered = useMemo(() => (coupons || []).filter(c => {
+    if (!couponSearch.trim()) return true;
+    return c.code.toLowerCase().includes(couponSearch.toLowerCase());
+  }), [coupons, couponSearch]);
+  const couponsPag = usePagination(couponFiltered, { perPage: 10 });
 
   function openCreate() { setForm(emptyForm); setEditing(null); setShowForm(true); }
   function openEdit(c: any) {
@@ -713,7 +739,6 @@ function AdminCoupons() {
     );
   }
 
-  const couponsPag = usePagination(coupons || [], { perPage: 10 });
 
   return (
     <div className="fade-in">
@@ -721,6 +746,8 @@ function AdminCoupons() {
         <h1 className="font-['Syne'] font-extrabold text-xl">🏷️ Cupons</h1>
         <Button onClick={openCreate} size="sm">➕ Novo cupom</Button>
       </div>
+      <input value={couponSearch} onChange={e => { setCouponSearch(e.target.value); couponsPag.resetPage(); }} placeholder="🔍 Buscar cupom por código..."
+        className="w-full px-3 py-2 rounded-xl bg-secondary border border-border text-sm focus:outline-none focus:ring-2 focus:ring-primary mb-3" />
       <div className="overflow-x-auto rounded-2xl border border-border">
         <table className="w-full border-collapse">
           <thead className="bg-secondary">
@@ -788,6 +815,13 @@ function AdminCampaigns({ autoOpen, onAutoOpened }: { autoOpen?: boolean; onAuto
     closes_at: "", apuracao_final: true, cover_url: "",
   };
   const [form, setForm] = useState(emptyForm);
+  const [campSearch, setCampSearch] = useState("");
+  const campFiltered = useMemo(() => (campaigns || []).filter(c => {
+    if (!campSearch.trim()) return true;
+    const q = campSearch.toLowerCase();
+    return c.title.toLowerCase().includes(q) || c.slug.toLowerCase().includes(q) || c.status.toLowerCase().includes(q);
+  }), [campaigns, campSearch]);
+  const campPag = usePagination(campFiltered, { perPage: 10 });
 
   function openCreate() { setForm(emptyForm); setEditing(null); setShowForm(true); }
   function openEdit(c: any) {
@@ -948,7 +982,8 @@ function AdminCampaigns({ autoOpen, onAutoOpened }: { autoOpen?: boolean; onAuto
     );
   }
 
-  const campPag = usePagination(campaigns || [], { perPage: 10 });
+
+
 
   return (
     <div className="fade-in">
@@ -958,6 +993,8 @@ function AdminCampaigns({ autoOpen, onAutoOpened }: { autoOpen?: boolean; onAuto
           ➕ Nova campanha
         </Button>
       </div>
+      <input value={campSearch} onChange={e => { setCampSearch(e.target.value); campPag.resetPage(); }} placeholder="🔍 Buscar campanhas por título, slug ou status..."
+        className="w-full px-3 py-2 rounded-xl bg-secondary border border-border text-sm focus:outline-none focus:ring-2 focus:ring-primary mb-3" />
       <div className="overflow-x-auto rounded-2xl border border-border">
         <table className="w-full border-collapse">
           <thead className="bg-secondary">
@@ -1012,6 +1049,13 @@ function AdminWinners() {
 
   const emptyForm = { name: "", campaign: "", prize: "", date: new Date().toISOString().slice(0, 10) };
   const [form, setForm] = useState(emptyForm);
+  const [winSearch, setWinSearch] = useState("");
+  const winFiltered = useMemo(() => (winners || []).filter(w => {
+    if (!winSearch.trim()) return true;
+    const q = winSearch.toLowerCase();
+    return w.name.toLowerCase().includes(q) || w.campaign.toLowerCase().includes(q) || w.prize.toLowerCase().includes(q);
+  }), [winners, winSearch]);
+  const winPag = usePagination(winFiltered, { perPage: 10 });
 
   function openCreate() { setForm(emptyForm); setEditing(null); setShowForm(true); }
   function openEdit(w: any) {
@@ -1084,7 +1128,8 @@ function AdminWinners() {
     );
   }
 
-  const winPag = usePagination(winners || [], { perPage: 10 });
+
+
 
   return (
     <div className="fade-in">
@@ -1092,6 +1137,8 @@ function AdminWinners() {
         <h1 className="font-['Syne'] font-extrabold text-xl">🏆 Ganhadores</h1>
         <Button onClick={openCreate} size="sm">➕ Novo ganhador</Button>
       </div>
+      <input value={winSearch} onChange={e => { setWinSearch(e.target.value); winPag.resetPage(); }} placeholder="🔍 Buscar ganhador por nome, campanha ou prêmio..."
+        className="w-full px-3 py-2 rounded-xl bg-secondary border border-border text-sm focus:outline-none focus:ring-2 focus:ring-primary mb-3" />
       <div className="overflow-x-auto rounded-2xl border border-border">
         <table className="w-full border-collapse">
           <thead className="bg-secondary">
@@ -1551,6 +1598,17 @@ function AdminAffiliates() {
   const { toast } = useToast();
   const [payouts, setPayouts] = useState<any[]>([]);
   const [viewTab, setViewTab] = useState<"affiliates" | "payouts">("affiliates");
+  const [affSearch, setAffSearch] = useState("");
+
+  const affFiltered = useMemo(() => {
+    return (affiliates || []).filter(a => {
+      if (!affSearch.trim()) return true;
+      const q = affSearch.toLowerCase();
+      return a.code.toLowerCase().includes(q) || a.pix_key.toLowerCase().includes(q);
+    });
+  }, [affiliates, affSearch]);
+  const affPagination = usePagination(affFiltered, { perPage: 10 });
+  const payoutsPag = usePagination(payouts, { perPage: 10 });
 
   useEffect(() => {
     supabase.from("commission_payouts" as any).select("*").order("created_at", { ascending: false })
@@ -1755,9 +1813,10 @@ function AdminAffiliates() {
         </button>
       </div>
 
-      {viewTab === "affiliates" && (() => {
-        const affPag = affiliates || [];
-        return (
+      {viewTab === "affiliates" && (
+        <>
+        <input value={affSearch} onChange={e => { setAffSearch(e.target.value); affPagination.resetPage(); }} placeholder="🔍 Buscar afiliado por código ou PIX..."
+          className="w-full px-3 py-2 rounded-xl bg-secondary border border-border text-sm focus:outline-none focus:ring-2 focus:ring-primary mb-3" />
         <div className="overflow-x-auto rounded-2xl border border-border">
           <table className="w-full border-collapse">
             <thead className="bg-secondary">
@@ -1773,7 +1832,7 @@ function AdminAffiliates() {
               </tr>
             </thead>
             <tbody>
-              {affPag.map(a => (
+              {affPagination.paginated.map(a => (
                 <tr key={a.id} className="border-t border-border hover:bg-secondary/50">
                   <td className="px-3.5 py-3 font-mono text-sm font-bold text-primary">{a.code}</td>
                   <td className="px-3.5 py-3 text-xs text-muted-foreground">{a.pix_key}</td>
@@ -1796,16 +1855,18 @@ function AdminAffiliates() {
                   </td>
                 </tr>
               ))}
-              {(!affiliates || affiliates.length === 0) && (
-                <tr><td colSpan={8} className="px-3.5 py-8 text-center text-muted-foreground text-sm">Nenhum afiliado cadastrado</td></tr>
+              {affFiltered.length === 0 && (
+                <tr><td colSpan={8} className="px-3.5 py-8 text-center text-muted-foreground text-sm">Nenhum afiliado encontrado</td></tr>
               )}
             </tbody>
           </table>
         </div>
-        );
-      })()}
+        <PaginationControls page={affPagination.page} totalPages={affPagination.totalPages} totalItems={affPagination.totalItems} from={affPagination.from} to={affPagination.to} onPageChange={affPagination.setPage} />
+        </>
+      )}
 
       {viewTab === "payouts" && (
+        <>
         <div className="overflow-x-auto rounded-2xl border border-border">
           <table className="w-full border-collapse">
             <thead className="bg-secondary">
@@ -1819,7 +1880,7 @@ function AdminAffiliates() {
               </tr>
             </thead>
             <tbody>
-              {payouts.map((p: any) => (
+              {payoutsPag.paginated.map((p: any) => (
                 <tr key={p.id} className="border-t border-border hover:bg-secondary/50">
                   <td className="px-3.5 py-3 font-mono text-sm font-bold text-primary">{getAffiliateCode(p.affiliate_id)}</td>
                   <td className="px-3.5 py-3 font-semibold">{formatCurrency(Number(p.amount))}</td>
@@ -1849,6 +1910,8 @@ function AdminAffiliates() {
             </tbody>
           </table>
         </div>
+        <PaginationControls page={payoutsPag.page} totalPages={payoutsPag.totalPages} totalItems={payoutsPag.totalItems} from={payoutsPag.from} to={payoutsPag.to} onPageChange={payoutsPag.setPage} />
+        </>
       )}
     </div>
   );
