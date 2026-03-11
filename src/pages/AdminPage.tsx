@@ -504,9 +504,17 @@ function AdminAnnouncements() {
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState<any>(null);
   const [saving, setSaving] = useState(false);
+  const [annSearch, setAnnSearch] = useState("");
 
   const emptyForm = { title: "", slug: "", body: "", is_pinned: false };
   const [form, setForm] = useState(emptyForm);
+
+  const annFiltered = useMemo(() => (announcements || []).filter(a => {
+    if (!annSearch.trim()) return true;
+    const q = annSearch.toLowerCase();
+    return a.title.toLowerCase().includes(q) || a.body.toLowerCase().includes(q) || a.slug.toLowerCase().includes(q);
+  }), [announcements, annSearch]);
+  const annPag = usePagination(annFiltered, { perPage: 10 });
 
   function openCreate() { setForm(emptyForm); setEditing(null); setShowForm(true); }
   function openEdit(a: any) {
