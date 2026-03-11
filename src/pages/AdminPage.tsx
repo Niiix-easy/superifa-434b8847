@@ -432,9 +432,11 @@ function AdminOrders() {
         <Button size="sm" variant="secondary" onClick={exportOrdersCSV}>📥 Exportar CSV</Button>
       </div>
 
+      <input value={search} onChange={e => { setSearch(e.target.value); ordersPag.resetPage(); }} placeholder="🔍 Buscar por ID, campanha, cupom ou afiliado..."
+        className="w-full px-3 py-2 rounded-xl bg-secondary border border-border text-sm focus:outline-none focus:ring-2 focus:ring-primary mb-3" />
       <div className="flex gap-1 p-1 bg-secondary rounded-xl border border-border mb-4 flex-wrap">
         {(["all", "pending", "paid", "expired"] as const).map(f => (
-          <button key={f} onClick={() => setFilter(f)}
+          <button key={f} onClick={() => { setFilter(f); ordersPag.resetPage(); }}
             className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${filter === f ? "bg-card text-foreground border border-border" : "text-muted-foreground"}`}>
             {f === "all" ? `Todos (${orders?.length || 0})` : f === "paid" ? `Pagos (${orders?.filter(o => o.status === "paid").length || 0})` : f === "pending" ? `Pendentes (${orders?.filter(o => o.status === "pending").length || 0})` : `Expirados (${orders?.filter(o => o.status === "expired").length || 0})`}
           </button>
