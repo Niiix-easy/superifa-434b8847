@@ -713,6 +713,8 @@ function AdminCoupons() {
     );
   }
 
+  const couponsPag = usePagination(coupons || [], { perPage: 10 });
+
   return (
     <div className="fade-in">
       <div className="flex items-center justify-between mb-5">
@@ -732,7 +734,7 @@ function AdminCoupons() {
             </tr>
           </thead>
           <tbody>
-            {(coupons || []).map((c: any) => (
+            {couponsPag.paginated.map((c: any) => (
               <tr key={c.id} className="border-t border-border hover:bg-secondary/50">
                 <td className="px-3.5 py-3 font-mono font-bold text-sm">{c.code}</td>
                 <td className="px-3.5 py-3 text-sm">{c.discount_percent}%</td>
@@ -757,6 +759,7 @@ function AdminCoupons() {
           </tbody>
         </table>
       </div>
+      <PaginationControls page={couponsPag.page} totalPages={couponsPag.totalPages} totalItems={couponsPag.totalItems} from={couponsPag.from} to={couponsPag.to} onPageChange={couponsPag.setPage} />
     </div>
   );
 }
