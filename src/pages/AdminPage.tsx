@@ -731,7 +731,12 @@ function AdminCoupons() {
     );
   }
 
-  const couponsPag = usePagination(coupons || [], { perPage: 10 });
+  const [couponSearch, setCouponSearch] = useState("");
+  const couponFiltered = (coupons || []).filter(c => {
+    if (!couponSearch.trim()) return true;
+    return c.code.toLowerCase().includes(couponSearch.toLowerCase());
+  });
+  const couponsPag = usePagination(couponFiltered, { perPage: 10 });
 
   return (
     <div className="fade-in">
@@ -739,6 +744,8 @@ function AdminCoupons() {
         <h1 className="font-['Syne'] font-extrabold text-xl">🏷️ Cupons</h1>
         <Button onClick={openCreate} size="sm">➕ Novo cupom</Button>
       </div>
+      <input value={couponSearch} onChange={e => { setCouponSearch(e.target.value); couponsPag.resetPage(); }} placeholder="🔍 Buscar cupom por código..."
+        className="w-full px-3 py-2 rounded-xl bg-secondary border border-border text-sm focus:outline-none focus:ring-2 focus:ring-primary mb-3" />
       <div className="overflow-x-auto rounded-2xl border border-border">
         <table className="w-full border-collapse">
           <thead className="bg-secondary">
