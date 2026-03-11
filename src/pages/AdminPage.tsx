@@ -101,6 +101,7 @@ export default function AdminPage() {
         {section === "coupons" && <AdminCoupons />}
         {section === "grampos" && <AdminGrampos />}
         {section === "affiliates" && <AdminAffiliates />}
+        {section === "disputes" && <AdminDisputes />}
         {section === "draw" && <AdminDraw />}
         {section === "pix" && <AdminPix />}
       </div>
