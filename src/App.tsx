@@ -54,7 +54,7 @@ function AdminLayout({ children }: { children: React.ReactNode }) {
   );
 }
 
-function App() {
+const App = forwardRef<HTMLDivElement>(function App(_props, _ref) {
   return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
