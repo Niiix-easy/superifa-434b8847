@@ -2374,3 +2374,102 @@ function AdminRoleta() {
     </div>
   );
 }
+
+// ─── ABUSE MONITORING ──────────────────────────────────────────────────
+function AdminAbuseLogs() {
+  const { data: logs, isLoading } = useQuery({
+    queryKey: ["admin_abuse_logs"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("spin_abuse_logs" as any)
+        .select("*")
+        .order("created_at", { ascending: false })
+        .limit(100) as { data: any[] | null; error: any };
+      if (error) throw error;
+      return data || [];
+    },
+    refetchInterval: 30000,
+  });
+
+  const { data: profiles } = useQuery({
+    queryKey: ["admin_abuse_profiles", logs],
+    queryFn: async () => {
+      if (!logs?.length) return new Map<string, string>();
+      const userIds = [...new Set(logs.map((l: any) => l.user_id))];
+      const { data } = await supabase.from("profiles").select("user_id, name, email").in("user_id", userIds);
+      return new Map((data || []).map(p => [p.user_id, p.name || p.email || "Desconhecido"]));
+    },
+    enabled: !!logs?.length,
+  });
+
+  const rateLimitedCount = logs?.filter((l: any) => l.event_type === "rate_limited").length || 0;
+  const unauthorizedCount = logs?.filter((l: any) => l.event_type === "unauthorized").length || 0;
+
+  return (
+    <div className="fade-in">
+      <h1 className="font-['Syne'] font-extrabold text-xl mb-5">🚨 Monitoramento de Abuso</h1>
+
+      <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 mb-6">
+        <div className="bg-card border border-border rounded-2xl p-4">
+          <div className="font-['Syne'] font-extrabold text-xl text-destructive">{logs?.length || 0}</div>
+          <div className="text-[11px] text-muted-foreground uppercase tracking-wider mt-1">Total de eventos</div>
+        </div>
+        <div className="bg-card border border-border rounded-2xl p-4">
+          <div className="font-['Syne'] font-extrabold text-xl text-[hsl(38,92%,50%)]">{rateLimitedCount}</div>
+          <div className="text-[11px] text-muted-foreground uppercase tracking-wider mt-1">Rate Limited</div>
+        </div>
+        <div className="bg-card border border-border rounded-2xl p-4">
+          <div className="font-['Syne'] font-extrabold text-xl text-destructive">{unauthorizedCount}</div>
+          <div className="text-[11px] text-muted-foreground uppercase tracking-wider mt-1">Não autorizado</div>
+        </div>
+      </div>
+
+      {isLoading ? (
+        <div className="text-center py-8 text-muted-foreground text-sm">Carregando...</div>
+      ) : !logs?.length ? (
+        <div className="bg-card border border-border rounded-2xl p-8 text-center">
+          <div className="text-4xl mb-3">✅</div>
+          <p className="text-sm text-muted-foreground">Nenhuma tentativa de abuso registrada. Tudo limpo!</p>
+        </div>
+      ) : (
+        <div className="overflow-x-auto rounded-2xl border border-border">
+          <table className="w-full border-collapse">
+            <thead className="bg-secondary">
+              <tr>
+                <th className="px-3.5 py-2.5 text-left text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Data</th>
+                <th className="px-3.5 py-2.5 text-left text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Usuário</th>
+                <th className="px-3.5 py-2.5 text-left text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Tipo</th>
+                <th className="px-3.5 py-2.5 text-left text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Detalhes</th>
+              </tr>
+            </thead>
+            <tbody>
+              {logs.map((log: any) => (
+                <tr key={log.id} className="border-t border-border hover:bg-secondary/50">
+                  <td className="px-3.5 py-3 text-xs text-muted-foreground whitespace-nowrap">
+                    {formatDate(log.created_at)}
+                  </td>
+                  <td className="px-3.5 py-3 text-sm">
+                    <div className="font-medium">{profiles?.get(log.user_id) || "Desconhecido"}</div>
+                    <div className="text-[10px] text-muted-foreground font-mono">{log.user_id.slice(0, 8)}…</div>
+                  </td>
+                  <td className="px-3.5 py-3">
+                    <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${
+                      log.event_type === "rate_limited"
+                        ? "bg-[hsla(38,92%,50%,0.15)] text-[hsl(38,92%,50%)] border border-[hsla(38,92%,50%,0.25)]"
+                        : "bg-destructive/15 text-destructive border border-destructive/25"
+                    }`}>
+                      {log.event_type === "rate_limited" ? "⚡ Rate Limit" : "🔒 Não autorizado"}
+                    </span>
+                  </td>
+                  <td className="px-3.5 py-3 text-xs text-muted-foreground font-mono max-w-[200px] truncate">
+                    {JSON.stringify(log.details)}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+}
