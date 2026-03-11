@@ -2044,7 +2044,7 @@ function AdminDisputes() {
       {/* Search & Sort */}
       <div className="flex gap-2 mb-4">
         <input
-          value={search} onChange={e => setSearch(e.target.value)}
+          value={search} onChange={e => { setSearch(e.target.value); disputesPag.resetPage(); }}
           placeholder="🔍 Buscar por assunto, descrição ou usuário..."
           className="flex-1 px-3 py-2 rounded-xl bg-secondary border border-border text-sm focus:outline-none focus:ring-2 focus:ring-primary"
         />
