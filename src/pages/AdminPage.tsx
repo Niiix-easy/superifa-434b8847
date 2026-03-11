@@ -26,6 +26,7 @@ const ADMIN_NAV = [
   { id: "affiliates", label: "Afiliados", icon: "🤝" },
   { id: "disputes", label: "Mediações", icon: "⚖️" },
   { id: "roleta", label: "Roleta", icon: "🎡" },
+  { id: "abuse", label: "Abuso", icon: "🚨" },
   { group: "Configurações" },
   { id: "pix", label: "Contas PIX", icon: "💚" },
 ];
