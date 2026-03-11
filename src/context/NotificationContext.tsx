@@ -165,11 +165,68 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
       )
       .subscribe();
 
+    // Listen to dispute updates (admin responded)
+    const disputeUpdateChannel = supabase
+      .channel('dispute-update-notifications')
+      .on(
+        'postgres_changes',
+        {
+          event: 'UPDATE',
+          schema: 'public',
+          table: 'disputes',
+          filter: `user_id=eq.${user.id}`,
+        },
+        (payload) => {
+          const newStatus = payload.new?.status;
+          const oldStatus = payload.old?.status;
+          const hasNewResponse = payload.new?.admin_response && payload.new.admin_response !== payload.old?.admin_response;
+          if (hasNewResponse) {
+            addNotification({
+              title: "💬 Resposta na sua mediação",
+              message: `A equipe respondeu: "${String(payload.new.admin_response).slice(0, 80)}..."`,
+              type: "info",
+            });
+          }
+          if (newStatus !== oldStatus && newStatus === "resolved") {
+            addNotification({
+              title: "✅ Mediação resolvida",
+              message: `Sua reclamação "${payload.new.subject}" foi marcada como resolvida.`,
+              type: "success",
+            });
+          }
+        }
+      )
+      .subscribe();
+
+    // Listen to new disputes (for admins)
+    const disputeNewChannel = supabase
+      .channel('dispute-new-notifications')
+      .on(
+        'postgres_changes',
+        {
+          event: 'INSERT',
+          schema: 'public',
+          table: 'disputes',
+        },
+        async (payload) => {
+          const { data: role } = await supabase.from("user_roles").select("role").eq("user_id", user.id).eq("role", "admin").maybeSingle();
+          if (!role) return;
+          addNotification({
+            title: "⚖️ Nova mediação aberta",
+            message: `"${payload.new.subject}" — prioridade ${payload.new.priority === "high" ? "alta" : payload.new.priority === "normal" ? "normal" : "baixa"}.`,
+            type: "warning",
+          });
+        }
+      )
+      .subscribe();
+
     return () => {
       supabase.removeChannel(channel);
       supabase.removeChannel(payoutChannel);
       supabase.removeChannel(payoutRequestChannel);
       supabase.removeChannel(campaignChannel);
+      supabase.removeChannel(disputeUpdateChannel);
+      supabase.removeChannel(disputeNewChannel);
     };
   }, [user, addNotification]);
 
