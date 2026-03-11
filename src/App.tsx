@@ -68,6 +68,7 @@ function App() {
               <Route path="/comunicados" element={<AppLayout><AnnouncementsPage /></AppLayout>} />
               <Route path="/comunicado/:slug" element={<AppLayout><AnnouncementDetailPage /></AppLayout>} />
               <Route path="/ganhadores" element={<AppLayout><WinnersPage /></AppLayout>} />
+              <Route path="/roleta" element={<AppLayout><RoletaPage /></AppLayout>} />
               <Route path="/afiliados" element={<AppLayout><AffiliatesPage /></AppLayout>} />
               <Route path="/meus-titulos" element={<AppLayout><MyTicketsPage /></AppLayout>} />
               <Route path="/login" element={<AppLayout><LoginPage /></AppLayout>} />
