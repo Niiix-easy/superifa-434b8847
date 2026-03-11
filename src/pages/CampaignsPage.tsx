@@ -43,6 +43,8 @@ export default function CampaignsPage() {
     return c.status === filter;
   });
 
+  const campPag = usePagination(filtered, { perPage: 9 });
+
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState(emptyForm);
   const [saving, setSaving] = useState(false);
