@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { motion, type Variants } from "framer-motion";
 import { useSEO } from "@/hooks/useSEO";
 import bannerImg from "@/assets/banner-superifa.png";
+import PWAInstallButton from "@/components/PWAInstallButton";
 
 export default function HomePage() {
   useSEO({ title: undefined, description: "A plataforma mais segura para rifas online. Campanhas transparentes, sorteios justos e prêmios incríveis!", canonical: "https://superifa.lovable.app/" });
@@ -65,6 +66,7 @@ export default function HomePage() {
         >
           <Link to="/campanhas"><Button size="lg">🎯 Ver campanhas</Button></Link>
           <Link to="/ganhadores"><Button variant="secondary" size="lg">🏆 Ganhadores</Button></Link>
+          <PWAInstallButton />
         </motion.div>
       </motion.div>
 

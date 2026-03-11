@@ -1,0 +1,21 @@
+{
+  "name": "SuperIfa — Rifas Online",
+  "short_name": "SuperIfa",
+  "description": "A plataforma mais segura para rifas online. Prêmios incríveis!",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0a0b14",
+  "theme_color": "#7C5CFC",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/icon-192.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
