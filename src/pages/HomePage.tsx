@@ -66,6 +66,7 @@ export default function HomePage() {
         >
           <Link to="/campanhas"><Button size="lg">🎯 Ver campanhas</Button></Link>
           <Link to="/ganhadores"><Button variant="secondary" size="lg">🏆 Ganhadores</Button></Link>
+          <PWAInstallButton />
         </motion.div>
       </motion.div>
 
