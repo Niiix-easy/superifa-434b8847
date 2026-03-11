@@ -2384,7 +2384,7 @@ function AdminAbuseLogs() {
         .from("spin_abuse_logs" as any)
         .select("*")
         .order("created_at", { ascending: false })
-        .limit(100) as { data: any[] | null; error: any };
+        .limit(500) as { data: any[] | null; error: any };
       if (error) throw error;
       return data || [];
     },
@@ -2392,24 +2392,66 @@ function AdminAbuseLogs() {
   });
 
   const { data: profiles } = useQuery({
-    queryKey: ["admin_abuse_profiles", logs],
+    queryKey: ["admin_abuse_profiles", logs?.length],
     queryFn: async () => {
-      if (!logs?.length) return new Map<string, string>();
+      if (!logs?.length) return new Map<string, { name: string; email: string }>();
       const userIds = [...new Set(logs.map((l: any) => l.user_id))];
       const { data } = await supabase.from("profiles").select("user_id, name, email").in("user_id", userIds);
-      return new Map((data || []).map(p => [p.user_id, p.name || p.email || "Desconhecido"]));
+      return new Map((data || []).map(p => [p.user_id, { name: p.name || "Desconhecido", email: p.email || "" }]));
     },
     enabled: !!logs?.length,
   });
 
+  // Count repeat offenders (5+ events in last hour)
+  const repeatOffenders = useMemo(() => {
+    if (!logs?.length) return [];
+    const oneHourAgo = new Date(Date.now() - 60 * 60 * 1000);
+    const recentByUser = new Map<string, number>();
+    for (const log of logs) {
+      if (new Date(log.created_at) > oneHourAgo) {
+        recentByUser.set(log.user_id, (recentByUser.get(log.user_id) || 0) + 1);
+      }
+    }
+    return [...recentByUser.entries()]
+      .filter(([, count]) => count >= 5)
+      .sort((a, b) => b[1] - a[1]);
+  }, [logs]);
+
   const rateLimitedCount = logs?.filter((l: any) => l.event_type === "rate_limited").length || 0;
   const unauthorizedCount = logs?.filter((l: any) => l.event_type === "unauthorized").length || 0;
+  const blockedCount = logs?.filter((l: any) => l.event_type === "auto_blocked").length || 0;
+
+  function exportAbuseCSV() {
+    if (!logs?.length) return;
+    const csvLines = [
+      "=== RELATÓRIO DE ABUSO ===", "",
+      `Total de eventos: ${logs.length}`,
+      `Rate Limited: ${rateLimitedCount}`,
+      `Não autorizado: ${unauthorizedCount}`,
+      `Auto-bloqueados: ${blockedCount}`,
+      `Reincidentes (5+ em 1h): ${repeatOffenders.length}`,
+      "",
+      "Data;Usuário;Email;User ID;Tipo;Detalhes",
+      ...logs.map((log: any) => {
+        const p = profiles?.get(log.user_id);
+        return `${new Date(log.created_at).toLocaleDateString("pt-BR")} ${new Date(log.created_at).toLocaleTimeString("pt-BR")};${p?.name || "Desconhecido"};${p?.email || "—"};${log.user_id};${log.event_type};${JSON.stringify(log.details).replace(/;/g, ",")}`;
+      }),
+    ];
+    const blob = new Blob(["\uFEFF" + csvLines.join("\n")], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a"); link.href = url;
+    link.download = `abuso-${new Date().toISOString().slice(0, 10)}.csv`;
+    link.click(); URL.revokeObjectURL(url);
+  }
 
   return (
     <div className="fade-in">
-      <h1 className="font-['Syne'] font-extrabold text-xl mb-5">🚨 Monitoramento de Abuso</h1>
+      <div className="flex items-center justify-between mb-5">
+        <h1 className="font-['Syne'] font-extrabold text-xl">🚨 Monitoramento de Abuso</h1>
+        <Button size="sm" variant="secondary" onClick={exportAbuseCSV} disabled={!logs?.length}>📥 Exportar CSV</Button>
+      </div>
 
-      <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 mb-6">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
         <div className="bg-card border border-border rounded-2xl p-4">
           <div className="font-['Syne'] font-extrabold text-xl text-destructive">{logs?.length || 0}</div>
           <div className="text-[11px] text-muted-foreground uppercase tracking-wider mt-1">Total de eventos</div>
@@ -2422,7 +2464,30 @@ function AdminAbuseLogs() {
           <div className="font-['Syne'] font-extrabold text-xl text-destructive">{unauthorizedCount}</div>
           <div className="text-[11px] text-muted-foreground uppercase tracking-wider mt-1">Não autorizado</div>
         </div>
+        <div className="bg-card border border-border rounded-2xl p-4">
+          <div className="font-['Syne'] font-extrabold text-xl text-destructive">{blockedCount}</div>
+          <div className="text-[11px] text-muted-foreground uppercase tracking-wider mt-1">Auto-bloqueados</div>
+        </div>
       </div>
+
+      {/* Repeat offenders alert */}
+      {repeatOffenders.length > 0 && (
+        <div className="bg-destructive/10 border border-destructive/30 rounded-2xl p-4 mb-6">
+          <h3 className="font-['Syne'] font-bold text-sm text-destructive mb-2">🔴 Reincidentes (5+ eventos na última hora)</h3>
+          <div className="grid gap-1.5">
+            {repeatOffenders.map(([userId, count]) => {
+              const p = profiles?.get(userId);
+              return (
+                <div key={userId} className="flex items-center gap-2 text-sm">
+                  <span className="font-semibold text-destructive">{count}x</span>
+                  <span className="font-medium">{p?.name || "Desconhecido"}</span>
+                  <span className="text-muted-foreground text-xs font-mono">{userId.slice(0, 8)}…</span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       {isLoading ? (
         <div className="text-center py-8 text-muted-foreground text-sm">Carregando...</div>
@@ -2449,16 +2514,18 @@ function AdminAbuseLogs() {
                     {formatDate(log.created_at)}
                   </td>
                   <td className="px-3.5 py-3 text-sm">
-                    <div className="font-medium">{profiles?.get(log.user_id) || "Desconhecido"}</div>
+                    <div className="font-medium">{profiles?.get(log.user_id)?.name || "Desconhecido"}</div>
                     <div className="text-[10px] text-muted-foreground font-mono">{log.user_id.slice(0, 8)}…</div>
                   </td>
                   <td className="px-3.5 py-3">
                     <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${
                       log.event_type === "rate_limited"
                         ? "bg-[hsla(38,92%,50%,0.15)] text-[hsl(38,92%,50%)] border border-[hsla(38,92%,50%,0.25)]"
+                        : log.event_type === "auto_blocked"
+                        ? "bg-destructive/20 text-destructive border border-destructive/30"
                         : "bg-destructive/15 text-destructive border border-destructive/25"
                     }`}>
-                      {log.event_type === "rate_limited" ? "⚡ Rate Limit" : "🔒 Não autorizado"}
+                      {log.event_type === "rate_limited" ? "⚡ Rate Limit" : log.event_type === "auto_blocked" ? "🚫 Auto-bloqueado" : "🔒 Não autorizado"}
                     </span>
                   </td>
                   <td className="px-3.5 py-3 text-xs text-muted-foreground font-mono max-w-[200px] truncate">

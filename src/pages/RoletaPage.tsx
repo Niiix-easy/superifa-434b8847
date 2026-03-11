@@ -89,6 +89,7 @@ export default function RoletaPage() {
       const msg =
         result.error === "no_credits" ? "Sem giros disponíveis." :
         result.error === "rate_limited" ? (result.message || "Muitos giros em pouco tempo. Aguarde um momento.") :
+        result.error === "blocked" ? (result.message || "Sua conta foi temporariamente bloqueada por excesso de tentativas.") :
         result.error;
       toast({ title: "Erro", description: msg, variant: "destructive" });
       return;
