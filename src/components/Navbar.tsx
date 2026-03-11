@@ -148,11 +148,8 @@ const Navbar = () => {
   return (
     <nav className="fixed top-0 left-0 right-0 z-50 bg-background/80 backdrop-blur-xl border-b border-border/50">
       <div className="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between">
-        <Link to="/" className="flex items-center gap-2.5">
-          <img src={logoImg} alt="SuperIfa" className="h-10 w-auto object-contain" />
-          <span className="text-xl font-extrabold font-['Syne'] bg-clip-text text-transparent" style={{ backgroundImage: "var(--gradient-primary)" }}>
-            SuperIfa
-          </span>
+        <Link to="/" className="flex items-center shrink-0">
+          <img src={logoImg} alt="SuperIfa" className="h-12 w-auto object-contain" />
         </Link>
 
         <div className="hidden md:flex items-center gap-6">
