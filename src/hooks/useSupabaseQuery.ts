@@ -176,3 +176,32 @@ export function useOrdersByCampaign(campaignId: string) {
     enabled: !!campaignId,
   });
 }
+
+export function useAllDisputes() {
+  return useQuery({
+    queryKey: ["all_disputes"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("disputes")
+        .select("*")
+        .order("created_at", { ascending: false });
+      if (error) throw error;
+      return data;
+    },
+  });
+}
+
+export function useUserDisputes(userId: string | undefined) {
+  return useQuery({
+    queryKey: ["user_disputes", userId],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("disputes")
+        .select("*")
+        .order("created_at", { ascending: false });
+      if (error) throw error;
+      return data;
+    },
+    enabled: !!userId,
+  });
+}
