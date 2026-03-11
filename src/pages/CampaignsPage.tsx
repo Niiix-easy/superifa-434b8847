@@ -222,8 +222,9 @@ export default function CampaignsPage() {
       ) : filtered.length === 0 ? (
         <div className="text-center py-8 text-muted-foreground text-sm">Nenhuma campanha encontrada</div>
       ) : (
+        <>
         <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {filtered.map((c, i) => {
+          {campPag.paginated.map((c, i) => {
             const statusConfig = c.status === "active"
               ? { badge: "● Ativa", cls: "bg-[hsla(160,74%,41%,0.15)] text-[hsl(var(--green))] border-[hsla(160,74%,41%,0.25)]" }
               : c.status === "draft"
@@ -262,6 +263,8 @@ export default function CampaignsPage() {
             );
           })}
         </div>
+        <PaginationControls page={campPag.page} totalPages={campPag.totalPages} totalItems={campPag.totalItems} from={campPag.from} to={campPag.to} onPageChange={campPag.setPage} />
+        </>
       )}
     </div>
   );
