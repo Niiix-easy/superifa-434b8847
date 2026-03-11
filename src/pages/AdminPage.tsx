@@ -948,6 +948,8 @@ function AdminCampaigns({ autoOpen, onAutoOpened }: { autoOpen?: boolean; onAuto
     );
   }
 
+  const campPag = usePagination(campaigns || [], { perPage: 10 });
+
   return (
     <div className="fade-in">
       <div className="flex items-center justify-between mb-5">
@@ -968,7 +970,7 @@ function AdminCampaigns({ autoOpen, onAutoOpened }: { autoOpen?: boolean; onAuto
             </tr>
           </thead>
           <tbody>
-            {campaigns?.map(c => (
+            {campPag.paginated.map(c => (
               <tr key={c.id} className="border-t border-border hover:bg-secondary/50">
                 <td className="px-3.5 py-3"><strong>{c.title}</strong><div className="text-[11px] text-muted-foreground">/campanhas/{c.slug}</div></td>
                 <td className="px-3.5 py-3">
@@ -993,6 +995,7 @@ function AdminCampaigns({ autoOpen, onAutoOpened }: { autoOpen?: boolean; onAuto
           </tbody>
         </table>
       </div>
+      <PaginationControls page={campPag.page} totalPages={campPag.totalPages} totalItems={campPag.totalItems} from={campPag.from} to={campPag.to} onPageChange={campPag.setPage} />
     </div>
   );
 }
