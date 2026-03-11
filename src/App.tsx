@@ -63,6 +63,7 @@ function App() {
           <Toaster />
           <Sonner />
           <BrowserRouter>
+            <CookieConsent />
             <Routes>
               <Route path="/" element={<AppLayout><HomePage /></AppLayout>} />
               <Route path="/campanhas" element={<AppLayout><CampaignsPage /></AppLayout>} />
