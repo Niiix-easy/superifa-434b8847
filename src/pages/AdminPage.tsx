@@ -1866,6 +1866,7 @@ function AdminAffiliates() {
       )}
 
       {viewTab === "payouts" && (
+        <>
         <div className="overflow-x-auto rounded-2xl border border-border">
           <table className="w-full border-collapse">
             <thead className="bg-secondary">
