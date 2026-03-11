@@ -3,6 +3,7 @@ import { useSEO } from "@/hooks/useSEO";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import RouletteWheel from "@/components/RouletteWheel";
+import RoletaPrizeList from "@/components/RoletaPrizeList";
 import { useAuth } from "@/context/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -152,6 +153,9 @@ export default function RoletaPage() {
         credits={totalCredits}
         onSpin={handleSpin}
       />
+
+      {/* Prize list - Roletas Instantâneas */}
+      <RoletaPrizeList />
 
       {/* How to get spins */}
       <div className="bg-card border border-border rounded-2xl p-5 mt-8">
