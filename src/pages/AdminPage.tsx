@@ -1879,7 +1879,7 @@ function AdminAffiliates() {
               </tr>
             </thead>
             <tbody>
-              {payouts.map((p: any) => (
+              {payoutsPag.paginated.map((p: any) => (
                 <tr key={p.id} className="border-t border-border hover:bg-secondary/50">
                   <td className="px-3.5 py-3 font-mono text-sm font-bold text-primary">{getAffiliateCode(p.affiliate_id)}</td>
                   <td className="px-3.5 py-3 font-semibold">{formatCurrency(Number(p.amount))}</td>
@@ -1909,6 +1909,7 @@ function AdminAffiliates() {
             </tbody>
           </table>
         </div>
+        <PaginationControls page={payoutsPag.page} totalPages={payoutsPag.totalPages} totalItems={payoutsPag.totalItems} from={payoutsPag.from} to={payoutsPag.to} onPageChange={payoutsPag.setPage} />
       )}
     </div>
   );
