@@ -38,6 +38,7 @@ function ThemeToggle() {
 
 const NAV_LINKS = [
   { label: "Campanhas", href: "/campanhas" },
+  { label: "Roleta", href: "/roleta" },
   { label: "Comunicados", href: "/comunicados" },
   { label: "Ganhadores", href: "/ganhadores" },
   { label: "Afiliados", href: "/afiliados" },
