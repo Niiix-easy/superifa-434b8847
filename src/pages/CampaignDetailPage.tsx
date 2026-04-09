@@ -389,18 +389,34 @@ function CheckoutSection({ campaign, user }: { campaign: any; user: any }) {
     setTimeout(() => setMsg({ type: "", text: "" }), 2000);
   }
 
+  const formatHour = (h: number) => `${String(Math.floor(h)).padStart(2, "0")}:${String(Math.round((h % 1) * 60)).padStart(2, "0")}`;
+  const hasCustomHours = !(opStart === 0 && opEnd === 24);
+
   return (
     <div className="grid gap-3 fade-in">
-      {/* Operating hours warning */}
-      {!isWithinOperatingHours && (
-        <div className="bg-destructive/10 border border-destructive/20 text-destructive px-4 py-3 rounded-xl text-sm">
-          ⏰ Compras disponíveis apenas entre {String(Math.floor(opStart)).padStart(2, "0")}:{String(Math.round((opStart % 1) * 60)).padStart(2, "0")} e {String(Math.floor(opEnd)).padStart(2, "0")}:{String(Math.round((opEnd % 1) * 60)).padStart(2, "0")}. Volte no horário de funcionamento!
-        </div>
-      )}
-      {/* Max tickets warning */}
-      {isOverLimit && (
-        <div className="bg-destructive/10 border border-destructive/20 text-destructive px-4 py-3 rounded-xl text-sm">
-          🚫 Limite máximo de {maxTickets} títulos por usuário. Reduza a quantidade para continuar.
+      {/* Platform rules info banner - always visible */}
+      {(hasCustomHours || maxTickets > 0 || minPurchase > 1) && (
+        <div className="bg-accent/50 border border-border rounded-2xl p-4 text-sm space-y-1.5">
+          <p className="font-['Syne'] font-bold text-xs flex items-center gap-2 mb-2">
+            ℹ️ Regras de compra
+          </p>
+          {hasCustomHours && (
+            <div className={`flex items-center gap-2 ${!isWithinOperatingHours ? "text-destructive font-semibold" : "text-muted-foreground"}`}>
+              ⏰ Horário: {formatHour(opStart)} às {formatHour(opEnd)}
+              {!isWithinOperatingHours && <span className="text-[10px] px-2 py-0.5 rounded-full bg-destructive/15 border border-destructive/20">Fora do horário</span>}
+            </div>
+          )}
+          {maxTickets > 0 && (
+            <div className={`flex items-center gap-2 ${isOverLimit ? "text-destructive font-semibold" : "text-muted-foreground"}`}>
+              📦 Máximo por pedido: {maxTickets.toLocaleString("pt-BR")} títulos
+              {isOverLimit && <span className="text-[10px] px-2 py-0.5 rounded-full bg-destructive/15 border border-destructive/20">Limite excedido</span>}
+            </div>
+          )}
+          {minPurchase > 1 && (
+            <div className="text-muted-foreground flex items-center gap-2">
+              🎫 Mínimo por pedido: {minPurchase.toLocaleString("pt-BR")} títulos
+            </div>
+          )}
         </div>
       )}
       {/* Promotion badges */}
