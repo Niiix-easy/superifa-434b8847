@@ -300,6 +300,31 @@ function CheckoutSection({ campaign, user }: { campaign: any; user: any }) {
 
   const purchaseBlocked = !isWithinOperatingHours || isOverLimit;
 
+  // Countdown to next opening time
+  const [countdown, setCountdown] = useState("");
+  useEffect(() => {
+    if (isWithinOperatingHours || !hasCustomHours) {
+      setCountdown("");
+      return;
+    }
+    const tick = () => {
+      const n = new Date();
+      const openH = Math.floor(opStart);
+      const openM = Math.round((opStart % 1) * 60);
+      const target = new Date(n);
+      target.setHours(openH, openM, 0, 0);
+      if (target <= n) target.setDate(target.getDate() + 1);
+      const diff = target.getTime() - n.getTime();
+      const h = Math.floor(diff / 3600000);
+      const m = Math.floor((diff % 3600000) / 60000);
+      const s = Math.floor((diff % 60000) / 1000);
+      setCountdown(`${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`);
+    };
+    tick();
+    const id = setInterval(tick, 1000);
+    return () => clearInterval(id);
+  }, [isWithinOperatingHours, hasCustomHours, opStart]);
+
   async function createOrder() {
     if (!user) {
       setMsg({ type: "error", text: "Faça login para comprar números." });
