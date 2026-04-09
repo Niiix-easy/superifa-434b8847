@@ -226,6 +226,7 @@ function CampaignBanner({ campaign }: { campaign: any }) {
 
 // ─── CAMPAIGN PROGRESS ──────────────────────────────────────────────────
 function CampaignProgress({ campaign }: { campaign: any }) {
+  const queryClient = useQueryClient();
   const { data: soldCount } = useQuery({
     queryKey: ["campaign_sold", campaign.id],
     queryFn: async () => {
@@ -238,6 +239,19 @@ function CampaignProgress({ campaign }: { campaign: any }) {
     },
     staleTime: 15_000,
   });
+
+  // Realtime: refresh on order changes for this campaign
+  useEffect(() => {
+    const channel = supabase
+      .channel(`orders_progress_${campaign.id}`)
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "orders", filter: `campaign_id=eq.${campaign.id}` },
+        () => { queryClient.invalidateQueries({ queryKey: ["campaign_sold", campaign.id] }); }
+      )
+      .subscribe();
+    return () => { supabase.removeChannel(channel); };
+  }, [campaign.id, queryClient]);
 
   const sold = soldCount || 0;
   const meta = campaign.meta_numeros || 1;
