@@ -49,6 +49,12 @@ export default function HomePage() {
 
   return (
     <motion.div initial="hidden" animate="visible" variants={containerVariants}>
+      {/* Welcome Message Banner */}
+      {welcomeMessage && (
+        <motion.div variants={itemVariants} className="mb-4 rounded-2xl border border-primary/30 bg-primary/10 px-4 py-3 text-center text-sm font-medium text-foreground">
+          {welcomeMessage}
+        </motion.div>
+      )}
       {/* Hero with Banner */}
       <motion.div variants={itemVariants} className="text-center py-8 md:py-12 px-4" style={{ background: "radial-gradient(ellipse 80% 60% at 50% -20%, hsla(255,58%,65%,0.15), transparent)" }}>
         <motion.img
