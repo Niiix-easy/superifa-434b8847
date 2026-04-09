@@ -56,6 +56,9 @@ export default function CampaignDetailPage() {
       {/* Hero Image Banner */}
       <CampaignBanner campaign={campaign} />
 
+      {/* Progress */}
+      <CampaignProgress campaign={campaign} />
+
       {/* Meus Títulos & Roleta */}
       {user && (
         <div className="flex gap-2 mb-3">
