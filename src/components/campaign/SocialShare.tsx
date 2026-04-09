@@ -1,34 +1,79 @@
 import { Share2, Copy, Check } from "lucide-react";
-import { useState } from "react";
+import { useState, useEffect, useCallback } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/context/AuthContext";
 
 interface SocialShareProps {
   campaignTitle: string;
   campaignSlug: string;
+  campaignId: string;
 }
 
-export default function SocialShare({ campaignTitle, campaignSlug }: SocialShareProps) {
+export default function SocialShare({ campaignTitle, campaignSlug, campaignId }: SocialShareProps) {
   const [copied, setCopied] = useState(false);
+  const [shareCount, setShareCount] = useState(0);
+  const { user } = useAuth();
   const url = `https://superifa.lovable.app/campanha/${campaignSlug}`;
   const text = `🎯 Confira a campanha "${campaignTitle}" no SuperIfa! Participe agora:`;
 
+  // Load share count
+  useEffect(() => {
+    const loadCount = async () => {
+      const { count } = await supabase
+        .from("campaign_shares")
+        .select("*", { count: "exact", head: true })
+        .eq("campaign_id", campaignId);
+      setShareCount(count || 0);
+    };
+    loadCount();
+
+    // Realtime updates
+    const channel = supabase
+      .channel(`shares-${campaignId}`)
+      .on("postgres_changes", {
+        event: "INSERT",
+        schema: "public",
+        table: "campaign_shares",
+        filter: `campaign_id=eq.${campaignId}`,
+      }, () => {
+        setShareCount(prev => prev + 1);
+      })
+      .subscribe();
+
+    return () => { supabase.removeChannel(channel); };
+  }, [campaignId]);
+
+  const trackShare = useCallback(async (platform: string) => {
+    await supabase.from("campaign_shares").insert({
+      campaign_id: campaignId,
+      platform,
+      user_id: user?.id || null,
+    });
+  }, [campaignId, user]);
+
   const shareWhatsApp = () => {
+    trackShare("whatsapp");
     window.open(`https://wa.me/?text=${encodeURIComponent(text + " " + url)}`, "_blank");
   };
 
   const shareTelegram = () => {
+    trackShare("telegram");
     window.open(`https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}`, "_blank");
   };
 
   const shareTwitter = () => {
+    trackShare("twitter");
     window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(url)}`, "_blank");
   };
 
   const shareInstagram = () => {
+    trackShare("instagram");
     navigator.clipboard.writeText(url).catch(() => {});
     window.open("https://www.instagram.com/", "_blank");
   };
 
   const copyLink = () => {
+    trackShare("copy_link");
     navigator.clipboard.writeText(url).then(() => {
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
@@ -37,9 +82,16 @@ export default function SocialShare({ campaignTitle, campaignSlug }: SocialShare
 
   return (
     <div className="bg-card border border-border rounded-2xl p-4 mt-4">
-      <h3 className="font-['Syne'] font-bold text-sm mb-3 flex items-center gap-2">
-        <Share2 className="w-4 h-4" /> Compartilhar
-      </h3>
+      <div className="flex items-center justify-between mb-3">
+        <h3 className="font-['Syne'] font-bold text-sm flex items-center gap-2">
+          <Share2 className="w-4 h-4" /> Compartilhar
+        </h3>
+        {shareCount > 0 && (
+          <span className="text-xs text-muted-foreground bg-secondary px-2 py-0.5 rounded-full">
+            {shareCount} {shareCount === 1 ? "compartilhamento" : "compartilhamentos"}
+          </span>
+        )}
+      </div>
       <div className="grid grid-cols-2 gap-2">
         <button
           onClick={shareWhatsApp}
