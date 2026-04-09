@@ -533,7 +533,7 @@ function CheckoutSection({ campaign, user }: { campaign: any; user: any }) {
           className="w-full py-6 text-base rounded-xl font-['Syne'] font-bold"
           style={{ backgroundImage: "linear-gradient(135deg, hsl(var(--primary)), hsl(255, 70%, 55%))" }}
           onClick={createOrder}
-          disabled={loading || !user || (!!order && orderStatus === "pending")}
+          disabled={loading || !user || purchaseBlocked || (!!order && orderStatus === "pending")}
         >
           {loading ? "⟳ Gerando PIX..." : !user ? "Faça login para participar" : (!!order && orderStatus === "pending") ? "✅ PIX gerado — aguardando pagamento" : (
             <span className="flex items-center gap-2">
