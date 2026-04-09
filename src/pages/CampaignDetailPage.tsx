@@ -427,9 +427,16 @@ function CheckoutSection({ campaign, user }: { campaign: any; user: any }) {
             ℹ️ Regras de compra
           </p>
           {hasCustomHours && (
-            <div className={`flex items-center gap-2 ${!isWithinOperatingHours ? "text-destructive font-semibold" : "text-muted-foreground"}`}>
-              ⏰ Horário: {formatHour(opStart)} às {formatHour(opEnd)}
-              {!isWithinOperatingHours && <span className="text-[10px] px-2 py-0.5 rounded-full bg-destructive/15 border border-destructive/20">Fora do horário</span>}
+            <div className={`flex flex-col gap-1 ${!isWithinOperatingHours ? "text-destructive font-semibold" : "text-muted-foreground"}`}>
+              <div className="flex items-center gap-2">
+                ⏰ Horário: {formatHour(opStart)} às {formatHour(opEnd)}
+                {!isWithinOperatingHours && <span className="text-[10px] px-2 py-0.5 rounded-full bg-destructive/15 border border-destructive/20">Fora do horário</span>}
+              </div>
+              {!isWithinOperatingHours && countdown && (
+                <div className="flex items-center gap-2 text-xs">
+                  🕐 Abre em: <span className="font-mono font-bold text-primary">{countdown}</span>
+                </div>
+              )}
             </div>
           )}
           {maxTickets > 0 && (
