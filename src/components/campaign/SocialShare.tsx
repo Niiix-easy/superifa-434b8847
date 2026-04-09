@@ -15,8 +15,11 @@ export default function SocialShare({ campaignTitle, campaignSlug }: SocialShare
     window.open(`https://wa.me/?text=${encodeURIComponent(text + " " + url)}`, "_blank");
   };
 
+  const shareTelegram = () => {
+    window.open(`https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}`, "_blank");
+  };
+
   const shareInstagram = () => {
-    // Instagram doesn't support direct URL sharing; copy link and open Instagram
     navigator.clipboard.writeText(url).catch(() => {});
     window.open("https://www.instagram.com/", "_blank");
   };
