@@ -2206,6 +2206,33 @@ function AdminRoleta() {
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState<any>(null);
   const [saving, setSaving] = useState(false);
+  const [togglingVisibility, setTogglingVisibility] = useState(false);
+
+  const { data: rouletteVisible } = useQuery({
+    queryKey: ["platform_settings", "roulette_winners_visible"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("platform_settings" as any)
+        .select("value")
+        .eq("key", "roulette_winners_visible")
+        .single();
+      if (error) return true;
+      return (data as any)?.value === true;
+    },
+  });
+
+  async function toggleRouletteVisibility() {
+    setTogglingVisibility(true);
+    const newValue = !rouletteVisible;
+    const { error } = await supabase
+      .from("platform_settings" as any)
+      .update({ value: newValue, updated_at: new Date().toISOString() } as any)
+      .eq("key", "roulette_winners_visible");
+    setTogglingVisibility(false);
+    if (error) { toast({ title: "Erro", description: error.message, variant: "destructive" }); return; }
+    toast({ title: newValue ? "Roleta de ganhadores ativada" : "Roleta de ganhadores desativada" });
+    queryClient.invalidateQueries({ queryKey: ["platform_settings"] });
+  }
 
   const { data: prizes, isLoading } = useQuery({
     queryKey: ["admin_spin_prizes"],
@@ -2318,6 +2345,20 @@ function AdminRoleta() {
       <div className="flex items-center justify-between mb-5">
         <h1 className="font-['Syne'] font-extrabold text-xl">🎡 Roleta — Prêmios</h1>
         <Button onClick={openCreate} size="sm">➕ Novo prêmio</Button>
+      </div>
+
+      <div className="bg-card border border-border rounded-2xl p-4 mb-5 flex items-center justify-between">
+        <div>
+          <h2 className="font-['Syne'] font-bold text-sm">🏆 Roleta de Ganhadores</h2>
+          <p className="text-xs text-muted-foreground mt-0.5">Exibir lista de ganhadores na página da roleta</p>
+        </div>
+        <button
+          onClick={toggleRouletteVisibility}
+          disabled={togglingVisibility}
+          className={`relative w-11 h-6 rounded-full transition-colors ${rouletteVisible ? "bg-primary" : "bg-input"} disabled:opacity-50`}
+        >
+          <span className={`block w-5 h-5 rounded-full bg-background shadow-lg transition-transform ${rouletteVisible ? "translate-x-5" : "translate-x-0.5"}`} />
+        </button>
       </div>
 
       <div className="bg-card border border-border rounded-2xl p-4 mb-5">
