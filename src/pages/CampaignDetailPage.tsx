@@ -462,7 +462,7 @@ function CheckoutSection({ campaign, user }: { campaign: any; user: any }) {
             type="number"
             min="1"
             value={quantity}
-            onChange={e => setQuantity(Math.max(1, Number(e.target.value)))}
+            onChange={e => safeSetQuantity(Number(e.target.value))}}
             className="w-24 text-center py-2.5 rounded-xl border border-border bg-secondary text-foreground font-['Syne'] font-bold text-lg outline-none focus:border-primary"
           />
           <button
