@@ -2347,6 +2347,20 @@ function AdminRoleta() {
         <Button onClick={openCreate} size="sm">➕ Novo prêmio</Button>
       </div>
 
+      <div className="bg-card border border-border rounded-2xl p-4 mb-5 flex items-center justify-between">
+        <div>
+          <h2 className="font-['Syne'] font-bold text-sm">🏆 Roleta de Ganhadores</h2>
+          <p className="text-xs text-muted-foreground mt-0.5">Exibir lista de ganhadores na página da roleta</p>
+        </div>
+        <button
+          onClick={toggleRouletteVisibility}
+          disabled={togglingVisibility}
+          className={`relative w-11 h-6 rounded-full transition-colors ${rouletteVisible ? "bg-primary" : "bg-input"} disabled:opacity-50`}
+        >
+          <span className={`block w-5 h-5 rounded-full bg-background shadow-lg transition-transform ${rouletteVisible ? "translate-x-5" : "translate-x-0.5"}`} />
+        </button>
+      </div>
+
       <div className="bg-card border border-border rounded-2xl p-4 mb-5">
         <h2 className="font-['Syne'] font-bold text-sm mb-2">ℹ️ Como funciona</h2>
         <p className="text-xs text-muted-foreground leading-relaxed">
