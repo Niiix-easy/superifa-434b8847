@@ -15,6 +15,7 @@ import {
 } from "@/lib/mockData";
 import BuyerRanking from "@/components/campaign/BuyerRanking";
 import SocialShare from "@/components/campaign/SocialShare";
+import RecentActivity from "@/components/campaign/RecentActivity";
 
 const QUICK_SELECT = [
   { qty: 250, label: "+250", popular: false },
@@ -89,6 +90,9 @@ export default function CampaignDetailPage() {
 
       {/* Buyer Ranking */}
       <BuyerRanking campaignId={campaign.id} />
+
+      {/* Recent Activity Feed */}
+      <RecentActivity campaignId={campaign.id} />
 
       {/* Description */}
       <div className="bg-card border border-border rounded-2xl p-5 mt-4">

@@ -1,4 +1,4 @@
-import { Share2, Copy, Check } from "lucide-react";
+import { Share2, Copy, Check, Smartphone } from "lucide-react";
 import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/context/AuthContext";
@@ -12,9 +12,14 @@ interface SocialShareProps {
 export default function SocialShare({ campaignTitle, campaignSlug, campaignId }: SocialShareProps) {
   const [copied, setCopied] = useState(false);
   const [shareCount, setShareCount] = useState(0);
+  const [canNativeShare, setCanNativeShare] = useState(false);
   const { user } = useAuth();
   const url = `https://superifa.lovable.app/campanha/${campaignSlug}`;
   const text = `🎯 Confira a campanha "${campaignTitle}" no SuperIfa! Participe agora:`;
+
+  useEffect(() => {
+    setCanNativeShare(typeof navigator.share === "function");
+  }, []);
 
   // Load share count
   useEffect(() => {
@@ -27,7 +32,6 @@ export default function SocialShare({ campaignTitle, campaignSlug, campaignId }:
     };
     loadCount();
 
-    // Realtime updates
     const channel = supabase
       .channel(`shares-${campaignId}`)
       .on("postgres_changes", {
@@ -50,6 +54,13 @@ export default function SocialShare({ campaignTitle, campaignSlug, campaignId }:
       user_id: user?.id || null,
     });
   }, [campaignId, user]);
+
+  const nativeShare = async () => {
+    try {
+      await navigator.share({ title: campaignTitle, text, url });
+      trackShare("native");
+    } catch {}
+  };
 
   const shareWhatsApp = () => {
     trackShare("whatsapp");
@@ -92,6 +103,17 @@ export default function SocialShare({ campaignTitle, campaignSlug, campaignId }:
           </span>
         )}
       </div>
+
+      {/* Native Share button for mobile */}
+      {canNativeShare && (
+        <button
+          onClick={nativeShare}
+          className="w-full flex items-center justify-center gap-2 py-2.5 mb-2 rounded-xl bg-primary/10 border border-primary/20 text-primary text-sm font-semibold hover:bg-primary/20 transition-colors"
+        >
+          <Smartphone className="w-4 h-4" /> Compartilhar via dispositivo
+        </button>
+      )}
+
       <div className="grid grid-cols-2 gap-2">
         <button
           onClick={shareWhatsApp}
