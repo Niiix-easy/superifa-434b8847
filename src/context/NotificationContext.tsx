@@ -59,6 +59,14 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
     setNotifications([]);
   }, []);
 
+  // Request notification permission when user logs in
+  useEffect(() => {
+    if (!user) return;
+    if ("Notification" in window && Notification.permission === "default") {
+      Notification.requestPermission();
+    }
+  }, [user]);
+
   // Listen to order status changes in realtime
   useEffect(() => {
     if (!user) return;
