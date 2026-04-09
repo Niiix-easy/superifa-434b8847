@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { useSEO } from "@/hooks/useSEO";
 import { useParams, Link, useNavigate } from "react-router-dom";
 import { ArrowLeft, Minus, Plus, ChevronLeft, ChevronRight } from "lucide-react";
@@ -256,16 +256,40 @@ function CampaignProgress({ campaign }: { campaign: any }) {
   const sold = soldCount || 0;
   const meta = campaign.meta_numeros || 1;
   const pct = Math.min((sold / meta) * 100, 100);
+  const firedRef = useRef(false);
+
+  // Confetti when reaching 100%
+  useEffect(() => {
+    if (pct >= 100 && !firedRef.current) {
+      firedRef.current = true;
+      import("canvas-confetti").then(({ default: confetti }) => {
+        const end = Date.now() + 2500;
+        const fire = () => {
+          confetti({ particleCount: 80, spread: 100, origin: { y: 0.6 }, colors: ["#7c3aed", "#f59e0b", "#10b981", "#ec4899"] });
+          if (Date.now() < end) requestAnimationFrame(fire);
+        };
+        fire();
+      });
+    }
+    if (pct < 100) firedRef.current = false;
+  }, [pct]);
+
+  const isComplete = pct >= 100;
 
   return (
-    <div className="bg-card border border-border rounded-2xl p-4 mb-3">
+    <div className={`bg-card border rounded-2xl p-4 mb-3 transition-all duration-500 ${isComplete ? "border-primary shadow-[0_0_20px_hsla(var(--primary)/0.2)]" : "border-border"}`}>
       <div className="flex items-center justify-between mb-2">
-        <span className="text-xs font-semibold text-muted-foreground flex items-center gap-1.5">📊 Progresso</span>
-        <span className="text-xs font-bold text-primary">{pct.toFixed(1)}%</span>
+        <span className="text-xs font-semibold text-muted-foreground flex items-center gap-1.5">
+          {isComplete ? "🎉" : "📊"} Progresso
+        </span>
+        <span className={`text-xs font-bold ${isComplete ? "text-[hsl(var(--gold))]" : "text-primary"}`}>
+          {pct.toFixed(1)}%
+          {isComplete && <span className="ml-1 text-[10px]">META ATINGIDA!</span>}
+        </span>
       </div>
       <div className="relative h-3 w-full overflow-hidden rounded-full bg-secondary">
         <div
-          className="h-full rounded-full bg-gradient-to-r from-primary to-[hsl(var(--gold))] transition-all duration-700"
+          className={`h-full rounded-full transition-all duration-700 ${isComplete ? "bg-gradient-to-r from-[hsl(var(--gold))] via-primary to-[hsl(var(--gold))] animate-pulse" : "bg-gradient-to-r from-primary to-[hsl(var(--gold))]"}`}
           style={{ width: `${pct}%` }}
         />
       </div>
