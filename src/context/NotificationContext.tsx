@@ -34,6 +34,17 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
       createdAt: new Date(),
     };
     setNotifications(prev => [newNotif, ...prev].slice(0, 50));
+
+    // Also show browser push notification if permission granted
+    if ("Notification" in window && Notification.permission === "granted" && "serviceWorker" in navigator) {
+      navigator.serviceWorker.ready.then(reg => {
+        reg.showNotification(n.title, {
+          body: n.message,
+          icon: "/icon-192.png",
+          badge: "/icon-192.png",
+        });
+      }).catch(() => {});
+    }
   }, []);
 
   const markAsRead = useCallback((id: string) => {
@@ -47,6 +58,14 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
   const clearAll = useCallback(() => {
     setNotifications([]);
   }, []);
+
+  // Request notification permission when user logs in
+  useEffect(() => {
+    if (!user) return;
+    if ("Notification" in window && Notification.permission === "default") {
+      Notification.requestPermission();
+    }
+  }, [user]);
 
   // Listen to order status changes in realtime
   useEffect(() => {

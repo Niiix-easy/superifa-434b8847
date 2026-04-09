@@ -2630,8 +2630,64 @@ function AdminSettings() {
     queryClient.invalidateQueries({ queryKey: ["platform_settings"] });
   }
 
+  async function saveNumericSetting(key: string, value: number) {
+    setSaving(true);
+    const { error } = await supabase
+      .from("platform_settings" as any)
+      .update({ value: value, updated_at: new Date().toISOString() } as any)
+      .eq("key", key);
+    setSaving(false);
+    if (error) { toast({ title: "Erro", description: error.message, variant: "destructive" }); return; }
+    toast({ title: "Salvo!" });
+    queryClient.invalidateQueries({ queryKey: ["platform_settings"] });
+  }
+
   const [msgDraft, setMsgDraft] = useState("");
   useEffect(() => { if (welcomeMessage) setMsgDraft(welcomeMessage); }, [welcomeMessage]);
+
+  // Numeric setting drafts
+  const [maxTickets, setMaxTickets] = useState("0");
+  const [opStart, setOpStart] = useState("0");
+  const [opEnd, setOpEnd] = useState("24");
+  const [affCommission, setAffCommission] = useState("10");
+  const [minPurchase, setMinPurchase] = useState("1");
+  const [pushTitle, setPushTitle] = useState("");
+  const [pushBody, setPushBody] = useState("");
+  const [sendingPush, setSendingPush] = useState(false);
+
+  useEffect(() => {
+    if (!settings) return;
+    setMaxTickets(String(settings.max_tickets_per_user ?? 0));
+    setOpStart(String(settings.operating_hours_start ?? 0));
+    setOpEnd(String(settings.operating_hours_end ?? 24));
+    setAffCommission(String(settings.default_affiliate_commission ?? 10));
+    setMinPurchase(String(settings.min_purchase_quantity ?? 1));
+  }, [settings]);
+
+  async function sendPushNotification() {
+    if (!pushTitle.trim() || !pushBody.trim()) {
+      toast({ title: "Preencha título e mensagem", variant: "destructive" });
+      return;
+    }
+    setSendingPush(true);
+    try {
+      if ("serviceWorker" in navigator) {
+        const registration = await navigator.serviceWorker.ready;
+        const options: NotificationOptions & { vibrate?: number[] } = {
+          body: pushBody,
+          icon: "/icon-192.png",
+          badge: "/icon-192.png",
+        };
+        await registration.showNotification(pushTitle, options);
+      }
+      toast({ title: "Notificação push enviada!" });
+      setPushTitle("");
+      setPushBody("");
+    } catch (err: any) {
+      toast({ title: "Erro ao enviar push", description: err.message, variant: "destructive" });
+    }
+    setSendingPush(false);
+  }
 
   if (isLoading) return <div className="text-center py-8 text-muted-foreground text-sm">Carregando...</div>;
 
@@ -2667,6 +2723,87 @@ function AdminSettings() {
         />
         <Button onClick={() => saveWelcomeMessage(msgDraft)} disabled={saving} size="sm" className="mt-2">
           {saving ? "⟳ Salvando..." : "Salvar mensagem"}
+        </Button>
+      </div>
+
+      {/* Operating Hours */}
+      <div className="bg-card border border-border rounded-2xl p-4 mb-4">
+        <h2 className="font-['Syne'] font-bold text-sm mb-2">🕐 Horário de Funcionamento</h2>
+        <p className="text-xs text-muted-foreground mb-3">Define o horário em que a plataforma aceita compras. Use 0–24 (0 a 24 = sempre aberto).</p>
+        <div className="flex gap-3 items-center">
+          <div className="flex-1">
+            <label className="text-xs text-muted-foreground">Início (hora)</label>
+            <input type="number" min="0" max="23" value={opStart} onChange={e => setOpStart(e.target.value)}
+              className="w-full px-3 py-2 rounded-xl border border-border bg-secondary text-foreground text-sm outline-none focus:border-primary" />
+          </div>
+          <span className="text-muted-foreground mt-4">até</span>
+          <div className="flex-1">
+            <label className="text-xs text-muted-foreground">Fim (hora)</label>
+            <input type="number" min="1" max="24" value={opEnd} onChange={e => setOpEnd(e.target.value)}
+              className="w-full px-3 py-2 rounded-xl border border-border bg-secondary text-foreground text-sm outline-none focus:border-primary" />
+          </div>
+        </div>
+        <Button onClick={() => {
+          saveNumericSetting("operating_hours_start", Number(opStart));
+          saveNumericSetting("operating_hours_end", Number(opEnd));
+        }} disabled={saving} size="sm" className="mt-3">
+          {saving ? "⟳ Salvando..." : "Salvar horário"}
+        </Button>
+      </div>
+
+      {/* Purchase Limits */}
+      <div className="bg-card border border-border rounded-2xl p-4 mb-4">
+        <h2 className="font-['Syne'] font-bold text-sm mb-2">🎫 Limite de Compras</h2>
+        <p className="text-xs text-muted-foreground mb-3">Máximo de títulos por usuário por campanha. 0 = sem limite.</p>
+        <input type="number" min="0" value={maxTickets} onChange={e => setMaxTickets(e.target.value)}
+          className="w-full px-3 py-2 rounded-xl border border-border bg-secondary text-foreground text-sm outline-none focus:border-primary" />
+        <Button onClick={() => saveNumericSetting("max_tickets_per_user", Number(maxTickets))} disabled={saving} size="sm" className="mt-3">
+          {saving ? "⟳ Salvando..." : "Salvar limite"}
+        </Button>
+      </div>
+
+      {/* Min Purchase */}
+      <div className="bg-card border border-border rounded-2xl p-4 mb-4">
+        <h2 className="font-['Syne'] font-bold text-sm mb-2">🛒 Quantidade Mínima por Pedido</h2>
+        <p className="text-xs text-muted-foreground mb-3">Número mínimo de títulos que o usuário precisa comprar por pedido.</p>
+        <input type="number" min="1" value={minPurchase} onChange={e => setMinPurchase(e.target.value)}
+          className="w-full px-3 py-2 rounded-xl border border-border bg-secondary text-foreground text-sm outline-none focus:border-primary" />
+        <Button onClick={() => saveNumericSetting("min_purchase_quantity", Number(minPurchase))} disabled={saving} size="sm" className="mt-3">
+          {saving ? "⟳ Salvando..." : "Salvar mínimo"}
+        </Button>
+      </div>
+
+      {/* Affiliate Commission */}
+      <div className="bg-card border border-border rounded-2xl p-4 mb-4">
+        <h2 className="font-['Syne'] font-bold text-sm mb-2">🤝 Taxa de Comissão de Afiliados (%)</h2>
+        <p className="text-xs text-muted-foreground mb-3">Percentual padrão de comissão para novos afiliados.</p>
+        <input type="number" min="0" max="100" value={affCommission} onChange={e => setAffCommission(e.target.value)}
+          className="w-full px-3 py-2 rounded-xl border border-border bg-secondary text-foreground text-sm outline-none focus:border-primary" />
+        <Button onClick={() => saveNumericSetting("default_affiliate_commission", Number(affCommission))} disabled={saving} size="sm" className="mt-3">
+          {saving ? "⟳ Salvando..." : "Salvar comissão"}
+        </Button>
+      </div>
+
+      {/* Push Notification Sender */}
+      <div className="bg-card border border-border rounded-2xl p-4 mb-4">
+        <h2 className="font-['Syne'] font-bold text-sm mb-2">🔔 Enviar Notificação Push</h2>
+        <p className="text-xs text-muted-foreground mb-3">Envie uma notificação push para usuários com o app instalado (PWA).</p>
+        <input
+          type="text"
+          value={pushTitle}
+          onChange={e => setPushTitle(e.target.value)}
+          placeholder="Título da notificação"
+          className="w-full px-3 py-2 rounded-xl border border-border bg-secondary text-foreground text-sm outline-none focus:border-primary mb-2"
+        />
+        <textarea
+          value={pushBody}
+          onChange={e => setPushBody(e.target.value)}
+          rows={2}
+          placeholder="Mensagem da notificação..."
+          className="w-full px-3 py-2.5 rounded-xl border border-border bg-secondary text-foreground text-sm outline-none focus:border-primary resize-none"
+        />
+        <Button onClick={sendPushNotification} disabled={sendingPush || saving} size="sm" className="mt-2">
+          {sendingPush ? "⟳ Enviando..." : "📤 Enviar push"}
         </Button>
       </div>
     </div>
