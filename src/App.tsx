@@ -2,10 +2,11 @@ import { forwardRef } from "react";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
-import { AuthProvider } from "@/context/AuthContext";
+import { AuthProvider, useAuth } from "@/context/AuthContext";
 import { NotificationProvider } from "@/context/NotificationContext";
+import { supabase } from "@/integrations/supabase/client";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import CookieConsent from "@/components/CookieConsent";
@@ -32,7 +33,43 @@ import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
 
+function usePlatformSettings() {
+  return useQuery({
+    queryKey: ["platform_settings"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("platform_settings" as any)
+        .select("*") as { data: any[] | null; error: any };
+      if (error) return {};
+      const map: Record<string, any> = {};
+      (data || []).forEach((s: any) => { map[s.key] = s.value; });
+      return map;
+    },
+    staleTime: 30000,
+  });
+}
+
+function MaintenanceScreen() {
+  return (
+    <div className="flex flex-col items-center justify-center min-h-screen px-4 text-center">
+      <div className="text-6xl mb-4">🚧</div>
+      <h1 className="font-['Syne'] font-extrabold text-2xl mb-2">Em Manutenção</h1>
+      <p className="text-muted-foreground text-sm max-w-md">
+        Estamos realizando melhorias na plataforma. Voltaremos em breve!
+      </p>
+    </div>
+  );
+}
+
 function AppLayout({ children }: { children: React.ReactNode }) {
+  const { isAdmin } = useAuth();
+  const { data: settings } = usePlatformSettings();
+  const maintenanceMode = settings?.maintenance_mode === true;
+
+  if (maintenanceMode && !isAdmin) {
+    return <MaintenanceScreen />;
+  }
+
   return (
     <div className="flex flex-col min-h-screen">
       <Navbar />

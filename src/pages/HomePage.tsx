@@ -6,11 +6,28 @@ import { motion, type Variants } from "framer-motion";
 import { useSEO } from "@/hooks/useSEO";
 import bannerImg from "@/assets/banner-superifa.png";
 import PWAInstallButton from "@/components/PWAInstallButton";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
 
 export default function HomePage() {
   useSEO({ title: undefined, description: "A plataforma mais segura para rifas online. Campanhas transparentes, sorteios justos e prêmios incríveis!", canonical: "https://superifa.lovable.app/" });
   const { data: campaigns, isLoading: loadingCampaigns } = useCampaigns();
   const { data: winners, isLoading: loadingWinners } = useWinners();
+
+  const { data: settings } = useQuery({
+    queryKey: ["platform_settings"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("platform_settings" as any)
+        .select("*") as { data: any[] | null; error: any };
+      if (error) return {};
+      const map: Record<string, any> = {};
+      (data || []).forEach((s: any) => { map[s.key] = s.value; });
+      return map;
+    },
+    staleTime: 30000,
+  });
+  const welcomeMessage = typeof settings?.welcome_message === "string" && settings.welcome_message.trim() ? settings.welcome_message : "";
 
   const activeCampaigns = campaigns?.filter(c => c.status === "active") || [];
 
@@ -32,6 +49,12 @@ export default function HomePage() {
 
   return (
     <motion.div initial="hidden" animate="visible" variants={containerVariants}>
+      {/* Welcome Message Banner */}
+      {welcomeMessage && (
+        <motion.div variants={itemVariants} className="mb-4 rounded-2xl border border-primary/30 bg-primary/10 px-4 py-3 text-center text-sm font-medium text-foreground">
+          {welcomeMessage}
+        </motion.div>
+      )}
       {/* Hero with Banner */}
       <motion.div variants={itemVariants} className="text-center py-8 md:py-12 px-4" style={{ background: "radial-gradient(ellipse 80% 60% at 50% -20%, hsla(255,58%,65%,0.15), transparent)" }}>
         <motion.img

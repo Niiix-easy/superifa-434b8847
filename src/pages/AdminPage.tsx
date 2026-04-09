@@ -29,6 +29,7 @@ const ADMIN_NAV = [
   { id: "abuse", label: "Abuso", icon: "🚨" },
   { group: "Configurações" },
   { id: "pix", label: "Contas PIX", icon: "💚" },
+  { id: "settings", label: "Plataforma", icon: "⚙️" },
 ];
 
 export default function AdminPage() {
@@ -110,6 +111,7 @@ export default function AdminPage() {
         {section === "roleta" && <AdminRoleta />}
         {section === "abuse" && <AdminAbuseLogs />}
         {section === "pix" && <AdminPix />}
+        {section === "settings" && <AdminSettings />}
       </div>
     </div>
   );
@@ -2578,6 +2580,95 @@ function AdminAbuseLogs() {
           </table>
         </div>
       )}
+    </div>
+  );
+}
+
+// ─── PLATFORM SETTINGS ──────────────────────────────────────────────────
+function AdminSettings() {
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+  const [saving, setSaving] = useState(false);
+
+  const { data: settings, isLoading } = useQuery({
+    queryKey: ["platform_settings"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("platform_settings" as any)
+        .select("*") as { data: any[] | null; error: any };
+      if (error) throw error;
+      const map: Record<string, any> = {};
+      (data || []).forEach((s: any) => { map[s.key] = s.value; });
+      return map;
+    },
+  });
+
+  const maintenanceMode = settings?.maintenance_mode === true;
+  const welcomeMessage = typeof settings?.welcome_message === "string" ? settings.welcome_message : "";
+
+  async function toggleSetting(key: string, currentValue: boolean) {
+    setSaving(true);
+    const { error } = await supabase
+      .from("platform_settings" as any)
+      .update({ value: !currentValue, updated_at: new Date().toISOString() } as any)
+      .eq("key", key);
+    setSaving(false);
+    if (error) { toast({ title: "Erro", description: error.message, variant: "destructive" }); return; }
+    toast({ title: !currentValue ? "Ativado" : "Desativado" });
+    queryClient.invalidateQueries({ queryKey: ["platform_settings"] });
+  }
+
+  async function saveWelcomeMessage(msg: string) {
+    setSaving(true);
+    const { error } = await supabase
+      .from("platform_settings" as any)
+      .update({ value: msg, updated_at: new Date().toISOString() } as any)
+      .eq("key", "welcome_message");
+    setSaving(false);
+    if (error) { toast({ title: "Erro", description: error.message, variant: "destructive" }); return; }
+    toast({ title: "Mensagem salva!" });
+    queryClient.invalidateQueries({ queryKey: ["platform_settings"] });
+  }
+
+  const [msgDraft, setMsgDraft] = useState("");
+  useEffect(() => { if (welcomeMessage) setMsgDraft(welcomeMessage); }, [welcomeMessage]);
+
+  if (isLoading) return <div className="text-center py-8 text-muted-foreground text-sm">Carregando...</div>;
+
+  return (
+    <div className="fade-in max-w-[600px]">
+      <h1 className="font-['Syne'] font-extrabold text-xl mb-6">⚙️ Configurações da Plataforma</h1>
+
+      {/* Maintenance Mode */}
+      <div className="bg-card border border-border rounded-2xl p-4 mb-4 flex items-center justify-between">
+        <div>
+          <h2 className="font-['Syne'] font-bold text-sm">🚧 Modo Manutenção</h2>
+          <p className="text-xs text-muted-foreground mt-0.5">Exibe uma tela de manutenção para todos os visitantes (exceto admin)</p>
+        </div>
+        <button
+          onClick={() => toggleSetting("maintenance_mode", maintenanceMode)}
+          disabled={saving}
+          className={`relative w-11 h-6 rounded-full transition-colors ${maintenanceMode ? "bg-primary" : "bg-input"} disabled:opacity-50`}
+        >
+          <span className={`block w-5 h-5 rounded-full bg-background shadow-lg transition-transform ${maintenanceMode ? "translate-x-5" : "translate-x-0.5"}`} />
+        </button>
+      </div>
+
+      {/* Welcome Message */}
+      <div className="bg-card border border-border rounded-2xl p-4 mb-4">
+        <h2 className="font-['Syne'] font-bold text-sm mb-2">👋 Mensagem de Boas-vindas</h2>
+        <p className="text-xs text-muted-foreground mb-3">Exibida como banner no topo da página inicial. Deixe vazio para ocultar.</p>
+        <textarea
+          value={msgDraft}
+          onChange={e => setMsgDraft(e.target.value)}
+          rows={3}
+          className="w-full px-3 py-2.5 rounded-xl border border-border bg-secondary text-foreground text-sm outline-none focus:border-primary resize-none"
+          placeholder="Ex: 🎉 Nova campanha disponível! Confira os prêmios incríveis..."
+        />
+        <Button onClick={() => saveWelcomeMessage(msgDraft)} disabled={saving} size="sm" className="mt-2">
+          {saving ? "⟳ Salvando..." : "Salvar mensagem"}
+        </Button>
+      </div>
     </div>
   );
 }
