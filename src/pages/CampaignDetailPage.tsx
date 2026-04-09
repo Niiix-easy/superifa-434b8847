@@ -85,7 +85,7 @@ export default function CampaignDetailPage() {
       <CheckoutSection campaign={campaign} user={user} />
 
       {/* Social Share */}
-      <SocialShare campaignTitle={campaign.title} campaignSlug={campaign.slug} />
+      <SocialShare campaignTitle={campaign.title} campaignSlug={campaign.slug} campaignId={campaign.id} />
 
       {/* Buyer Ranking */}
       <BuyerRanking campaignId={campaign.id} />
