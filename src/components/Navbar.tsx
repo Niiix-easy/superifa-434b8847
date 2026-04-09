@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Menu, X, Ticket, Bell, ShieldCheck, Sun, Moon } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import logoImg from "@/assets/logo-superifa.png";
+import PlatformStatusBadge from "@/components/PlatformStatusBadge";
 
 function ThemeToggle() {
   const [dark, setDark] = useState(() => !document.documentElement.classList.contains("light"));
@@ -161,6 +162,7 @@ const Navbar = () => {
         </div>
 
         <div className="hidden md:flex items-center gap-3">
+          <PlatformStatusBadge />
           <ThemeToggle />
           {user ? (
             <>
@@ -189,6 +191,7 @@ const Navbar = () => {
         </div>
 
         <div className="flex items-center gap-2 md:hidden">
+          <PlatformStatusBadge />
           <ThemeToggle />
           {user && <NotificationBell />}
           <button onClick={() => setOpen(!open)}>
