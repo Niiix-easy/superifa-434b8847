@@ -391,6 +391,18 @@ function CheckoutSection({ campaign, user }: { campaign: any; user: any }) {
 
   return (
     <div className="grid gap-3 fade-in">
+      {/* Operating hours warning */}
+      {!isWithinOperatingHours && (
+        <div className="bg-destructive/10 border border-destructive/20 text-destructive px-4 py-3 rounded-xl text-sm">
+          ⏰ Compras disponíveis apenas entre {String(Math.floor(opStart)).padStart(2, "0")}:{String(Math.round((opStart % 1) * 60)).padStart(2, "0")} e {String(Math.floor(opEnd)).padStart(2, "0")}:{String(Math.round((opEnd % 1) * 60)).padStart(2, "0")}. Volte no horário de funcionamento!
+        </div>
+      )}
+      {/* Max tickets warning */}
+      {isOverLimit && (
+        <div className="bg-destructive/10 border border-destructive/20 text-destructive px-4 py-3 rounded-xl text-sm">
+          🚫 Limite máximo de {maxTickets} títulos por usuário. Reduza a quantidade para continuar.
+        </div>
+      )}
       {/* Promotion badges */}
       <div className="bg-card border border-border rounded-2xl p-4">
         <div className="flex items-center gap-2 mb-3">
