@@ -2206,6 +2206,33 @@ function AdminRoleta() {
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState<any>(null);
   const [saving, setSaving] = useState(false);
+  const [togglingVisibility, setTogglingVisibility] = useState(false);
+
+  const { data: rouletteVisible } = useQuery({
+    queryKey: ["platform_settings", "roulette_winners_visible"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("platform_settings" as any)
+        .select("value")
+        .eq("key", "roulette_winners_visible")
+        .single();
+      if (error) return true;
+      return (data as any)?.value === true;
+    },
+  });
+
+  async function toggleRouletteVisibility() {
+    setTogglingVisibility(true);
+    const newValue = !rouletteVisible;
+    const { error } = await supabase
+      .from("platform_settings" as any)
+      .update({ value: newValue, updated_at: new Date().toISOString() } as any)
+      .eq("key", "roulette_winners_visible");
+    setTogglingVisibility(false);
+    if (error) { toast({ title: "Erro", description: error.message, variant: "destructive" }); return; }
+    toast({ title: newValue ? "Roleta de ganhadores ativada" : "Roleta de ganhadores desativada" });
+    queryClient.invalidateQueries({ queryKey: ["platform_settings"] });
+  }
 
   const { data: prizes, isLoading } = useQuery({
     queryKey: ["admin_spin_prizes"],
