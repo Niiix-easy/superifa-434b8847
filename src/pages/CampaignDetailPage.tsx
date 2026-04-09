@@ -248,18 +248,34 @@ function CampaignProgress({ campaign }: { campaign: any }) {
     staleTime: 15_000,
   });
 
-  // Realtime: refresh on order changes for this campaign
+  // Realtime: refresh on order changes for this campaign + toast notifications
   useEffect(() => {
     const channel = supabase
       .channel(`orders_progress_${campaign.id}`)
       .on(
         "postgres_changes",
-        { event: "*", schema: "public", table: "orders", filter: `campaign_id=eq.${campaign.id}` },
+        { event: "UPDATE", schema: "public", table: "orders", filter: `campaign_id=eq.${campaign.id}` },
+        (payload) => {
+          queryClient.invalidateQueries({ queryKey: ["campaign_sold", campaign.id] });
+          const newStatus = payload.new?.status;
+          const oldStatus = payload.old?.status;
+          if (newStatus === "paid" && oldStatus !== "paid") {
+            const qty = (payload.new.quantity_paid || 0) + (payload.new.bonus_tickets_total || 0);
+            toast({
+              title: "🎉 Nova compra!",
+              description: `Alguém acabou de comprar ${qty} número${qty !== 1 ? "s" : ""}!`,
+            });
+          }
+        }
+      )
+      .on(
+        "postgres_changes",
+        { event: "INSERT", schema: "public", table: "orders", filter: `campaign_id=eq.${campaign.id}` },
         () => { queryClient.invalidateQueries({ queryKey: ["campaign_sold", campaign.id] }); }
       )
       .subscribe();
     return () => { supabase.removeChannel(channel); };
-  }, [campaign.id, queryClient]);
+  }, [campaign.id, queryClient, toast]);
 
   const sold = soldCount || 0;
   const meta = campaign.meta_numeros || 1;
