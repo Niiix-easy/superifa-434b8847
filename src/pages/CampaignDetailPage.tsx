@@ -263,6 +263,7 @@ function CheckoutSection({ campaign, user }: { campaign: any; user: any }) {
   const isWithinOperatingHours = opStart === 0 && opEnd === 24 ? true :
     opStart < opEnd ? currentHour >= opStart && currentHour < opEnd :
     currentHour >= opStart || currentHour < opEnd;
+  const hasCustomHours = !(opStart === 0 && opEnd === 24);
 
   // Enforce min purchase quantity on quantity setter
   const safeSetQuantity = (val: number) => {
