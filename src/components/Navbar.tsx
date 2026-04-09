@@ -191,6 +191,7 @@ const Navbar = () => {
         </div>
 
         <div className="flex items-center gap-2 md:hidden">
+          <PlatformStatusBadge />
           <ThemeToggle />
           {user && <NotificationBell />}
           <button onClick={() => setOpen(!open)}>
