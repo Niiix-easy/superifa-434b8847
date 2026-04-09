@@ -84,6 +84,12 @@ export default function CampaignDetailPage() {
       {/* Checkout */}
       <CheckoutSection campaign={campaign} user={user} />
 
+      {/* Social Share */}
+      <SocialShare campaignTitle={campaign.title} campaignSlug={campaign.slug} />
+
+      {/* Buyer Ranking */}
+      <BuyerRanking campaignId={campaign.id} />
+
       {/* Description */}
       <div className="bg-card border border-border rounded-2xl p-5 mt-4">
         <h3 className="font-['Syne'] font-bold text-sm mb-3 flex items-center gap-2">
