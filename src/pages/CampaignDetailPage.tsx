@@ -263,6 +263,7 @@ function CheckoutSection({ campaign, user }: { campaign: any; user: any }) {
   const isWithinOperatingHours = opStart === 0 && opEnd === 24 ? true :
     opStart < opEnd ? currentHour >= opStart && currentHour < opEnd :
     currentHour >= opStart || currentHour < opEnd;
+  const hasCustomHours = !(opStart === 0 && opEnd === 24);
 
   // Enforce min purchase quantity on quantity setter
   const safeSetQuantity = (val: number) => {
@@ -299,6 +300,31 @@ function CheckoutSection({ campaign, user }: { campaign: any; user: any }) {
   const finalTotal = total - discount;
 
   const purchaseBlocked = !isWithinOperatingHours || isOverLimit;
+
+  // Countdown to next opening time
+  const [countdown, setCountdown] = useState("");
+  useEffect(() => {
+    if (isWithinOperatingHours || !hasCustomHours) {
+      setCountdown("");
+      return;
+    }
+    const tick = () => {
+      const n = new Date();
+      const openH = Math.floor(opStart);
+      const openM = Math.round((opStart % 1) * 60);
+      const target = new Date(n);
+      target.setHours(openH, openM, 0, 0);
+      if (target <= n) target.setDate(target.getDate() + 1);
+      const diff = target.getTime() - n.getTime();
+      const h = Math.floor(diff / 3600000);
+      const m = Math.floor((diff % 3600000) / 60000);
+      const s = Math.floor((diff % 60000) / 1000);
+      setCountdown(`${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`);
+    };
+    tick();
+    const id = setInterval(tick, 1000);
+    return () => clearInterval(id);
+  }, [isWithinOperatingHours, hasCustomHours, opStart]);
 
   async function createOrder() {
     if (!user) {
@@ -390,7 +416,7 @@ function CheckoutSection({ campaign, user }: { campaign: any; user: any }) {
   }
 
   const formatHour = (h: number) => `${String(Math.floor(h)).padStart(2, "0")}:${String(Math.round((h % 1) * 60)).padStart(2, "0")}`;
-  const hasCustomHours = !(opStart === 0 && opEnd === 24);
+  // hasCustomHours moved up near opStart/opEnd
 
   return (
     <div className="grid gap-3 fade-in">
@@ -401,9 +427,16 @@ function CheckoutSection({ campaign, user }: { campaign: any; user: any }) {
             ℹ️ Regras de compra
           </p>
           {hasCustomHours && (
-            <div className={`flex items-center gap-2 ${!isWithinOperatingHours ? "text-destructive font-semibold" : "text-muted-foreground"}`}>
-              ⏰ Horário: {formatHour(opStart)} às {formatHour(opEnd)}
-              {!isWithinOperatingHours && <span className="text-[10px] px-2 py-0.5 rounded-full bg-destructive/15 border border-destructive/20">Fora do horário</span>}
+            <div className={`flex flex-col gap-1 ${!isWithinOperatingHours ? "text-destructive font-semibold" : "text-muted-foreground"}`}>
+              <div className="flex items-center gap-2">
+                ⏰ Horário: {formatHour(opStart)} às {formatHour(opEnd)}
+                {!isWithinOperatingHours && <span className="text-[10px] px-2 py-0.5 rounded-full bg-destructive/15 border border-destructive/20">Fora do horário</span>}
+              </div>
+              {!isWithinOperatingHours && countdown && (
+                <div className="flex items-center gap-2 text-xs">
+                  🕐 Abre em: <span className="font-mono font-bold text-primary">{countdown}</span>
+                </div>
+              )}
             </div>
           )}
           {maxTickets > 0 && (
