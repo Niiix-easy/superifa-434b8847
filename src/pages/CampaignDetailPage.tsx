@@ -466,7 +466,7 @@ function CheckoutSection({ campaign, user }: { campaign: any; user: any }) {
             className="w-24 text-center py-2.5 rounded-xl border border-border bg-secondary text-foreground font-['Syne'] font-bold text-lg outline-none focus:border-primary"
           />
           <button
-            onClick={() => safeSetQuantity(quantity + 10)}}
+            onClick={() => safeSetQuantity(quantity + 10)}
             className="w-10 h-10 rounded-xl border border-border bg-secondary flex items-center justify-center hover:bg-secondary/80 transition-colors"
           >
             <Plus className="w-4 h-4" />
