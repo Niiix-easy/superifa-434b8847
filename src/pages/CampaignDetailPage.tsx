@@ -240,12 +240,51 @@ function CheckoutSection({ campaign, user }: { campaign: any; user: any }) {
   const [msg, setMsg] = useState({ type: "", text: "" });
   const [showExtras, setShowExtras] = useState(false);
 
+  // Fetch platform settings for enforcement
+  const { data: platformSettings } = useQuery({
+    queryKey: ["platform_settings_checkout"],
+    queryFn: async () => {
+      const { data } = await supabase.from("platform_settings").select("key, value");
+      const map: Record<string, any> = {};
+      (data || []).forEach((r: any) => { map[r.key] = r.value; });
+      return map;
+    },
+    staleTime: 30_000,
+  });
+
+  const opStart = Number(platformSettings?.operating_hours_start ?? 0);
+  const opEnd = Number(platformSettings?.operating_hours_end ?? 24);
+  const maxTickets = Number(platformSettings?.max_tickets_per_user ?? 0);
+  const minPurchase = Number(platformSettings?.min_purchase_quantity ?? 1);
+
+  // Check if currently within operating hours
+  const now = new Date();
+  const currentHour = now.getHours() + now.getMinutes() / 60;
+  const isWithinOperatingHours = opStart === 0 && opEnd === 24 ? true :
+    opStart < opEnd ? currentHour >= opStart && currentHour < opEnd :
+    currentHour >= opStart || currentHour < opEnd;
+
+  // Enforce min purchase quantity on quantity setter
+  const safeSetQuantity = (val: number) => {
+    setQuantity(Math.max(minPurchase, val));
+  };
+
+  // Enforce max tickets (0 = unlimited)
+  const isOverLimit = maxTickets > 0 && quantity > maxTickets;
+
   useEffect(() => {
     if (activePixAccounts.length > 0 && !pixAccountId) {
       const def = activePixAccounts.find(a => a.is_default);
       setPixAccountId(def?.id || activePixAccounts[0].id);
     }
   }, [activePixAccounts, pixAccountId]);
+
+  // Adjust quantity to min if needed once settings load
+  useEffect(() => {
+    if (minPurchase > 1 && quantity < minPurchase) {
+      setQuantity(minPurchase);
+    }
+  }, [minPurchase]);
 
   const selectedPix = activePixAccounts.find(a => a.id === pixAccountId) || activePixAccounts[0];
   const total = quantity * campaign.price_per_ticket;
@@ -259,9 +298,25 @@ function CheckoutSection({ campaign, user }: { campaign: any; user: any }) {
   const bonusTickets = matchedCoupon ? Math.floor(quantity * (Number(matchedCoupon.bonus_percent) / 100)) : 0;
   const finalTotal = total - discount;
 
+  const purchaseBlocked = !isWithinOperatingHours || isOverLimit;
+
   async function createOrder() {
     if (!user) {
       setMsg({ type: "error", text: "Faça login para comprar números." });
+      return;
+    }
+    if (!isWithinOperatingHours) {
+      const startF = String(Math.floor(opStart)).padStart(2, "0") + ":" + String(Math.round((opStart % 1) * 60)).padStart(2, "0");
+      const endF = String(Math.floor(opEnd)).padStart(2, "0") + ":" + String(Math.round((opEnd % 1) * 60)).padStart(2, "0");
+      setMsg({ type: "error", text: `⏰ Compras disponíveis apenas entre ${startF} e ${endF}.` });
+      return;
+    }
+    if (quantity < minPurchase) {
+      setMsg({ type: "error", text: `Quantidade mínima de compra: ${minPurchase} títulos.` });
+      return;
+    }
+    if (maxTickets > 0 && quantity > maxTickets) {
+      setMsg({ type: "error", text: `Limite máximo: ${maxTickets} títulos por usuário.` });
       return;
     }
     setLoading(true);
