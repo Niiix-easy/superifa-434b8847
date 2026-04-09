@@ -111,6 +111,7 @@ export default function AdminPage() {
         {section === "roleta" && <AdminRoleta />}
         {section === "abuse" && <AdminAbuseLogs />}
         {section === "pix" && <AdminPix />}
+        {section === "settings" && <AdminSettings />}
       </div>
     </div>
   );
