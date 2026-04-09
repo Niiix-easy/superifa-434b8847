@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { useAuth } from "@/context/AuthContext";
 import { useCampaignBySlug, usePixAccounts, useCoupons } from "@/hooks/useSupabaseQuery";
 import { supabase } from "@/integrations/supabase/client";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQueryClient, useQuery } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import {
   formatCurrency, uid,
@@ -240,12 +240,51 @@ function CheckoutSection({ campaign, user }: { campaign: any; user: any }) {
   const [msg, setMsg] = useState({ type: "", text: "" });
   const [showExtras, setShowExtras] = useState(false);
 
+  // Fetch platform settings for enforcement
+  const { data: platformSettings } = useQuery({
+    queryKey: ["platform_settings_checkout"],
+    queryFn: async () => {
+      const { data } = await supabase.from("platform_settings").select("key, value");
+      const map: Record<string, any> = {};
+      (data || []).forEach((r: any) => { map[r.key] = r.value; });
+      return map;
+    },
+    staleTime: 30_000,
+  });
+
+  const opStart = Number(platformSettings?.operating_hours_start ?? 0);
+  const opEnd = Number(platformSettings?.operating_hours_end ?? 24);
+  const maxTickets = Number(platformSettings?.max_tickets_per_user ?? 0);
+  const minPurchase = Number(platformSettings?.min_purchase_quantity ?? 1);
+
+  // Check if currently within operating hours
+  const now = new Date();
+  const currentHour = now.getHours() + now.getMinutes() / 60;
+  const isWithinOperatingHours = opStart === 0 && opEnd === 24 ? true :
+    opStart < opEnd ? currentHour >= opStart && currentHour < opEnd :
+    currentHour >= opStart || currentHour < opEnd;
+
+  // Enforce min purchase quantity on quantity setter
+  const safeSetQuantity = (val: number) => {
+    setQuantity(Math.max(minPurchase, val));
+  };
+
+  // Enforce max tickets (0 = unlimited)
+  const isOverLimit = maxTickets > 0 && quantity > maxTickets;
+
   useEffect(() => {
     if (activePixAccounts.length > 0 && !pixAccountId) {
       const def = activePixAccounts.find(a => a.is_default);
       setPixAccountId(def?.id || activePixAccounts[0].id);
     }
   }, [activePixAccounts, pixAccountId]);
+
+  // Adjust quantity to min if needed once settings load
+  useEffect(() => {
+    if (minPurchase > 1 && quantity < minPurchase) {
+      setQuantity(minPurchase);
+    }
+  }, [minPurchase]);
 
   const selectedPix = activePixAccounts.find(a => a.id === pixAccountId) || activePixAccounts[0];
   const total = quantity * campaign.price_per_ticket;
@@ -259,9 +298,25 @@ function CheckoutSection({ campaign, user }: { campaign: any; user: any }) {
   const bonusTickets = matchedCoupon ? Math.floor(quantity * (Number(matchedCoupon.bonus_percent) / 100)) : 0;
   const finalTotal = total - discount;
 
+  const purchaseBlocked = !isWithinOperatingHours || isOverLimit;
+
   async function createOrder() {
     if (!user) {
       setMsg({ type: "error", text: "Faça login para comprar números." });
+      return;
+    }
+    if (!isWithinOperatingHours) {
+      const startF = String(Math.floor(opStart)).padStart(2, "0") + ":" + String(Math.round((opStart % 1) * 60)).padStart(2, "0");
+      const endF = String(Math.floor(opEnd)).padStart(2, "0") + ":" + String(Math.round((opEnd % 1) * 60)).padStart(2, "0");
+      setMsg({ type: "error", text: `⏰ Compras disponíveis apenas entre ${startF} e ${endF}.` });
+      return;
+    }
+    if (quantity < minPurchase) {
+      setMsg({ type: "error", text: `Quantidade mínima de compra: ${minPurchase} títulos.` });
+      return;
+    }
+    if (maxTickets > 0 && quantity > maxTickets) {
+      setMsg({ type: "error", text: `Limite máximo: ${maxTickets} títulos por usuário.` });
       return;
     }
     setLoading(true);
@@ -336,6 +391,18 @@ function CheckoutSection({ campaign, user }: { campaign: any; user: any }) {
 
   return (
     <div className="grid gap-3 fade-in">
+      {/* Operating hours warning */}
+      {!isWithinOperatingHours && (
+        <div className="bg-destructive/10 border border-destructive/20 text-destructive px-4 py-3 rounded-xl text-sm">
+          ⏰ Compras disponíveis apenas entre {String(Math.floor(opStart)).padStart(2, "0")}:{String(Math.round((opStart % 1) * 60)).padStart(2, "0")} e {String(Math.floor(opEnd)).padStart(2, "0")}:{String(Math.round((opEnd % 1) * 60)).padStart(2, "0")}. Volte no horário de funcionamento!
+        </div>
+      )}
+      {/* Max tickets warning */}
+      {isOverLimit && (
+        <div className="bg-destructive/10 border border-destructive/20 text-destructive px-4 py-3 rounded-xl text-sm">
+          🚫 Limite máximo de {maxTickets} títulos por usuário. Reduza a quantidade para continuar.
+        </div>
+      )}
       {/* Promotion badges */}
       <div className="bg-card border border-border rounded-2xl p-4">
         <div className="flex items-center gap-2 mb-3">
@@ -365,7 +432,7 @@ function CheckoutSection({ campaign, user }: { campaign: any; user: any }) {
           {QUICK_SELECT.map(p => (
             <button
               key={p.qty}
-              onClick={() => setQuantity(p.qty)}
+              onClick={() => safeSetQuantity(p.qty)}
               className={`relative py-3 px-2 rounded-xl border-2 font-['Syne'] font-extrabold text-lg transition-all ${
                 quantity === p.qty 
                   ? "border-primary bg-primary/10 text-primary" 
@@ -386,7 +453,7 @@ function CheckoutSection({ campaign, user }: { campaign: any; user: any }) {
         {/* Custom quantity with +/- */}
         <div className="flex items-center gap-3 justify-center mb-4">
           <button
-            onClick={() => setQuantity(Math.max(1, quantity - 10))}
+            onClick={() => safeSetQuantity(Math.max(minPurchase, quantity - 10))}
             className="w-10 h-10 rounded-xl border border-border bg-secondary flex items-center justify-center hover:bg-secondary/80 transition-colors"
           >
             <Minus className="w-4 h-4" />
@@ -395,11 +462,11 @@ function CheckoutSection({ campaign, user }: { campaign: any; user: any }) {
             type="number"
             min="1"
             value={quantity}
-            onChange={e => setQuantity(Math.max(1, Number(e.target.value)))}
+            onChange={e => safeSetQuantity(Number(e.target.value))}
             className="w-24 text-center py-2.5 rounded-xl border border-border bg-secondary text-foreground font-['Syne'] font-bold text-lg outline-none focus:border-primary"
           />
           <button
-            onClick={() => setQuantity(quantity + 10)}
+            onClick={() => safeSetQuantity(quantity + 10)}
             className="w-10 h-10 rounded-xl border border-border bg-secondary flex items-center justify-center hover:bg-secondary/80 transition-colors"
           >
             <Plus className="w-4 h-4" />
@@ -466,7 +533,7 @@ function CheckoutSection({ campaign, user }: { campaign: any; user: any }) {
           className="w-full py-6 text-base rounded-xl font-['Syne'] font-bold"
           style={{ backgroundImage: "linear-gradient(135deg, hsl(var(--primary)), hsl(255, 70%, 55%))" }}
           onClick={createOrder}
-          disabled={loading || !user || (!!order && orderStatus === "pending")}
+          disabled={loading || !user || purchaseBlocked || (!!order && orderStatus === "pending")}
         >
           {loading ? "⟳ Gerando PIX..." : !user ? "Faça login para participar" : (!!order && orderStatus === "pending") ? "✅ PIX gerado — aguardando pagamento" : (
             <span className="flex items-center gap-2">
