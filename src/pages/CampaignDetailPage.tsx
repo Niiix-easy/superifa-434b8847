@@ -235,6 +235,7 @@ function CampaignBanner({ campaign }: { campaign: any }) {
 // ─── CAMPAIGN PROGRESS ──────────────────────────────────────────────────
 function CampaignProgress({ campaign }: { campaign: any }) {
   const queryClient = useQueryClient();
+  const { toast } = useToast();
   const { data: soldCount } = useQuery({
     queryKey: ["campaign_sold", campaign.id],
     queryFn: async () => {
