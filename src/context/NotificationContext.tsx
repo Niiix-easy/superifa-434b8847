@@ -67,6 +67,50 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
     }
   }, [user]);
 
+  // Auto-notify when platform operating hours begin
+  useEffect(() => {
+    if (!user) return;
+
+    let notifiedForToday = false;
+
+    const checkOperatingHours = async () => {
+      const { data } = await supabase.from("platform_settings").select("key, value");
+      const map: Record<string, any> = {};
+      (data || []).forEach((r: any) => { map[r.key] = r.value; });
+
+      const opStart = Number(map.operating_hours_start ?? 0);
+      const opEnd = Number(map.operating_hours_end ?? 24);
+      const hasCustomHours = !(opStart === 0 && opEnd === 24);
+      if (!hasCustomHours) return;
+
+      const now = new Date();
+      const currentHour = now.getHours() + now.getMinutes() / 60;
+      const isOpen = opStart < opEnd
+        ? currentHour >= opStart && currentHour < opEnd
+        : currentHour >= opStart || currentHour < opEnd;
+
+      // Notify when we transition into open hours (within first 2 minutes of opening)
+      const minutesSinceOpen = (currentHour - opStart) * 60;
+      if (isOpen && minutesSinceOpen >= 0 && minutesSinceOpen < 2 && !notifiedForToday) {
+        notifiedForToday = true;
+        addNotification({
+          title: "🟢 Plataforma aberta!",
+          message: `As compras estão disponíveis até às ${String(Math.floor(opEnd)).padStart(2, "0")}:${String(Math.round((opEnd % 1) * 60)).padStart(2, "0")}. Aproveite!`,
+          type: "info",
+        });
+      }
+
+      // Reset flag when outside hours
+      if (!isOpen) {
+        notifiedForToday = false;
+      }
+    };
+
+    checkOperatingHours();
+    const interval = setInterval(checkOperatingHours, 30_000); // Check every 30s
+    return () => clearInterval(interval);
+  }, [user, addNotification]);
+
   // Listen to order status changes in realtime
   useEffect(() => {
     if (!user) return;
