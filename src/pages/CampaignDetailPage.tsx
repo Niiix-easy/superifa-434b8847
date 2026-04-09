@@ -13,6 +13,8 @@ import {
   formatCurrency, uid,
   MOCK_WHEEL_PACKAGES, MOCK_PRIZES,
 } from "@/lib/mockData";
+import BuyerRanking from "@/components/campaign/BuyerRanking";
+import SocialShare from "@/components/campaign/SocialShare";
 
 const QUICK_SELECT = [
   { qty: 250, label: "+250", popular: false },
@@ -81,6 +83,12 @@ export default function CampaignDetailPage() {
 
       {/* Checkout */}
       <CheckoutSection campaign={campaign} user={user} />
+
+      {/* Social Share */}
+      <SocialShare campaignTitle={campaign.title} campaignSlug={campaign.slug} />
+
+      {/* Buyer Ranking */}
+      <BuyerRanking campaignId={campaign.id} />
 
       {/* Description */}
       <div className="bg-card border border-border rounded-2xl p-5 mt-4">
