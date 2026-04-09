@@ -13,6 +13,8 @@ import {
   formatCurrency, uid,
   MOCK_WHEEL_PACKAGES, MOCK_PRIZES,
 } from "@/lib/mockData";
+import BuyerRanking from "@/components/campaign/BuyerRanking";
+import SocialShare from "@/components/campaign/SocialShare";
 
 const QUICK_SELECT = [
   { qty: 250, label: "+250", popular: false },
