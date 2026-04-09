@@ -69,9 +69,10 @@ export default function BuyerRanking({ campaignId }: BuyerRankingProps) {
           return (
             <div
               key={buyer.userId}
-              className={`flex items-center gap-3 px-3 py-2 rounded-xl transition-colors ${
+              className={`flex items-center gap-3 px-3 py-2 rounded-xl transition-all animate-fade-in ${
                 i < 3 ? "bg-[hsla(var(--gold)/0.08)] border border-[hsla(var(--gold)/0.15)]" : "bg-secondary/50"
               }`}
+              style={{ animationDelay: `${i * 80}ms`, animationFillMode: "backwards" }}
             >
               <span className="text-base w-6 text-center font-bold">
                 {i < 3 ? medals[i] : `${i + 1}º`}
