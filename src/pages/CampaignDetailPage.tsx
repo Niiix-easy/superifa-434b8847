@@ -416,7 +416,7 @@ function CheckoutSection({ campaign, user }: { campaign: any; user: any }) {
   }
 
   const formatHour = (h: number) => `${String(Math.floor(h)).padStart(2, "0")}:${String(Math.round((h % 1) * 60)).padStart(2, "0")}`;
-  const hasCustomHours = !(opStart === 0 && opEnd === 24);
+  // hasCustomHours moved up near opStart/opEnd
 
   return (
     <div className="grid gap-3 fade-in">
