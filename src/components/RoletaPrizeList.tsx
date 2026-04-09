@@ -61,9 +61,22 @@ export default function RoletaPrizeList() {
   const { data: prizes } = useSpinPrizesActive();
   const { data: results } = useSpinResultsWithProfiles();
 
+  const { data: isVisible, isLoading: loadingVisibility } = useQuery({
+    queryKey: ["platform_settings", "roulette_winners_visible"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("platform_settings" as any)
+        .select("value")
+        .eq("key", "roulette_winners_visible")
+        .single();
+      if (error) return true;
+      return (data as any)?.value === true;
+    },
+  });
+
   const activePrizes = (prizes || []).filter(p => p.type !== "none");
 
-  if (activePrizes.length === 0) return null;
+  if (loadingVisibility || isVisible === false || activePrizes.length === 0) return null;
 
   // Map each prize to its winner (if any)
   const prizeSlots = activePrizes.map(prize => {
