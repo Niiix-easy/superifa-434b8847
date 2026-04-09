@@ -29,6 +29,7 @@ const ADMIN_NAV = [
   { id: "abuse", label: "Abuso", icon: "🚨" },
   { group: "Configurações" },
   { id: "pix", label: "Contas PIX", icon: "💚" },
+  { id: "settings", label: "Plataforma", icon: "⚙️" },
 ];
 
 export default function AdminPage() {
