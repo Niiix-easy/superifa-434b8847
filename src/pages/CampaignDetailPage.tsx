@@ -224,6 +224,45 @@ function CampaignBanner({ campaign }: { campaign: any }) {
   );
 }
 
+// ─── CAMPAIGN PROGRESS ──────────────────────────────────────────────────
+function CampaignProgress({ campaign }: { campaign: any }) {
+  const { data: soldCount } = useQuery({
+    queryKey: ["campaign_sold", campaign.id],
+    queryFn: async () => {
+      const { data } = await supabase
+        .from("orders")
+        .select("quantity_paid, bonus_tickets_total")
+        .eq("campaign_id", campaign.id)
+        .in("status", ["paid", "confirmed"]);
+      return (data || []).reduce((sum: number, o: any) => sum + (o.quantity_paid || 0) + (o.bonus_tickets_total || 0), 0);
+    },
+    staleTime: 15_000,
+  });
+
+  const sold = soldCount || 0;
+  const meta = campaign.meta_numeros || 1;
+  const pct = Math.min((sold / meta) * 100, 100);
+
+  return (
+    <div className="bg-card border border-border rounded-2xl p-4 mb-3">
+      <div className="flex items-center justify-between mb-2">
+        <span className="text-xs font-semibold text-muted-foreground flex items-center gap-1.5">📊 Progresso</span>
+        <span className="text-xs font-bold text-primary">{pct.toFixed(1)}%</span>
+      </div>
+      <div className="relative h-3 w-full overflow-hidden rounded-full bg-secondary">
+        <div
+          className="h-full rounded-full bg-gradient-to-r from-primary to-[hsl(var(--gold))] transition-all duration-700"
+          style={{ width: `${pct}%` }}
+        />
+      </div>
+      <div className="flex items-center justify-between mt-1.5">
+        <span className="text-[11px] text-muted-foreground">{sold.toLocaleString("pt-BR")} vendidos</span>
+        <span className="text-[11px] text-muted-foreground">Meta: {meta.toLocaleString("pt-BR")}</span>
+      </div>
+    </div>
+  );
+}
+
 // ─── CHECKOUT ─────────────────────────────────────────────────────────────
 function CheckoutSection({ campaign, user }: { campaign: any; user: any }) {
   const { data: pixAccounts } = usePixAccounts();
