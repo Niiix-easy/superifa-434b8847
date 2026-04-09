@@ -2677,7 +2677,7 @@ function AdminSettings() {
           body: pushBody,
           icon: "/icon-192.png",
           badge: "/icon-192.png",
-          vibrate: [200, 100, 200],
+          vibrate: [200, 100, 200] as any,
         });
       }
       toast({ title: "Notificação push enviada!" });
