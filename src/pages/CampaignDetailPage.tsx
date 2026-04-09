@@ -453,7 +453,7 @@ function CheckoutSection({ campaign, user }: { campaign: any; user: any }) {
         {/* Custom quantity with +/- */}
         <div className="flex items-center gap-3 justify-center mb-4">
           <button
-            onClick={() => safeSetQuantity(Math.max(minPurchase, quantity - 10))}}
+            onClick={() => safeSetQuantity(Math.max(minPurchase, quantity - 10))}
             className="w-10 h-10 rounded-xl border border-border bg-secondary flex items-center justify-center hover:bg-secondary/80 transition-colors"
           >
             <Minus className="w-4 h-4" />
