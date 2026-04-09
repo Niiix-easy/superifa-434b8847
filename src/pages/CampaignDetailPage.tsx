@@ -432,7 +432,7 @@ function CheckoutSection({ campaign, user }: { campaign: any; user: any }) {
           {QUICK_SELECT.map(p => (
             <button
               key={p.qty}
-              onClick={() => setQuantity(p.qty)}
+              onClick={() => safeSetQuantity(p.qty)}
               className={`relative py-3 px-2 rounded-xl border-2 font-['Syne'] font-extrabold text-lg transition-all ${
                 quantity === p.qty 
                   ? "border-primary bg-primary/10 text-primary" 
