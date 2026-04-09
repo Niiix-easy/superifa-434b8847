@@ -28,6 +28,14 @@ export default function CampaignDetailPage() {
   const { data: campaign, isLoading } = useCampaignBySlug(slug || "");
   const { user } = useAuth();
 
+  const ogImage = campaign?.cover_url ? campaign.cover_url.split(",")[0].trim() : undefined;
+  useSEO({
+    title: campaign?.title || "Campanha",
+    description: campaign?.description || "Participe no SuperIfa!",
+    canonical: `https://superifa.lovable.app/campanha/${slug}`,
+    image: ogImage,
+  });
+
   if (isLoading) return <div className="text-center py-16 text-muted-foreground">Carregando...</div>;
 
   if (!campaign) {
@@ -38,14 +46,6 @@ export default function CampaignDetailPage() {
       </div>
     );
   }
-
-  const ogImage = campaign.cover_url ? campaign.cover_url.split(",")[0].trim() : undefined;
-  useSEO({
-    title: campaign.title,
-    description: campaign.description || `Participe da campanha ${campaign.title} no SuperIfa!`,
-    canonical: `https://superifa.lovable.app/campanha/${campaign.slug}`,
-    image: ogImage,
-  });
 
   return (
     <div className="fade-in max-w-[640px] mx-auto">
