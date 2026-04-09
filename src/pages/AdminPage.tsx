@@ -2673,12 +2673,12 @@ function AdminSettings() {
     try {
       if ("serviceWorker" in navigator) {
         const registration = await navigator.serviceWorker.ready;
-        await registration.showNotification(pushTitle, {
+        const options: NotificationOptions & { vibrate?: number[] } = {
           body: pushBody,
           icon: "/icon-192.png",
           badge: "/icon-192.png",
-          vibrate: [200, 100, 200] as any,
-        });
+        };
+        await registration.showNotification(pushTitle, options);
       }
       toast({ title: "Notificação push enviada!" });
       setPushTitle("");
