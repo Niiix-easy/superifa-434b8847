@@ -96,9 +96,9 @@ function App() {
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
         <NotificationProvider>
-        <TooltipProvider>
-          <Toaster />
-          <Sonner />
+          <TooltipProvider>
+            <Toaster />
+            <Sonner />
           <BrowserRouter>
             <CookieConsent />
             <Routes>
