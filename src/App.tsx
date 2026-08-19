@@ -99,31 +99,31 @@ function App() {
           <TooltipProvider>
             <Toaster />
             <Sonner />
-          <BrowserRouter>
-            <CookieConsent />
-            <Routes>
-              <Route path="/" element={<AppLayout><HomePage /></AppLayout>} />
-              <Route path="/campanhas" element={<AppLayout><CampaignsPage /></AppLayout>} />
-              <Route path="/campanha/:slug" element={<AppLayout><CampaignDetailPage /></AppLayout>} />
-              <Route path="/comunicados" element={<AppLayout><AnnouncementsPage /></AppLayout>} />
-              <Route path="/comunicado/:slug" element={<AppLayout><AnnouncementDetailPage /></AppLayout>} />
-              <Route path="/ganhadores" element={<AppLayout><WinnersPage /></AppLayout>} />
-              <Route path="/roleta" element={<AppLayout><RoletaPage /></AppLayout>} />
-              <Route path="/afiliados" element={<AppLayout><AffiliatesPage /></AppLayout>} />
-              <Route path="/meus-titulos" element={<AppLayout><MyTicketsPage /></AppLayout>} />
-              <Route path="/login" element={<AppLayout><LoginPage /></AppLayout>} />
-              <Route path="/register" element={<AppLayout><RegisterPage /></AppLayout>} />
-              <Route path="/forgot-password" element={<AppLayout><ForgotPasswordPage /></AppLayout>} />
-              <Route path="/reset-password" element={<AppLayout><ResetPasswordPage /></AppLayout>} />
-              <Route path="/suporte" element={<AppLayout><SupportPage /></AppLayout>} />
-              <Route path="/termos" element={<AppLayout><TermsPage /></AppLayout>} />
-              <Route path="/privacidade" element={<AppLayout><PrivacyPage /></AppLayout>} />
-              <Route path="/perfil" element={<AppLayout><ProfilePage /></AppLayout>} />
-              <Route path="/admin" element={<AdminLayout><AdminPage /></AdminLayout>} />
-              <Route path="*" element={<AppLayout><NotFound /></AppLayout>} />
-            </Routes>
-          </BrowserRouter>
-        </TooltipProvider>
+            <BrowserRouter>
+              <CookieConsent />
+              <Routes>
+                <Route path="/" element={<AppLayout><HomePage /></AppLayout>} />
+                <Route path="/campanhas" element={<AppLayout><CampaignsPage /></AppLayout>} />
+                <Route path="/campanha/:slug" element={<AppLayout><CampaignDetailPage /></AppLayout>} />
+                <Route path="/comunicados" element={<AppLayout><AnnouncementsPage /></AppLayout>} />
+                <Route path="/comunicado/:slug" element={<AppLayout><AnnouncementDetailPage /></AppLayout>} />
+                <Route path="/ganhadores" element={<AppLayout><WinnersPage /></AppLayout>} />
+                <Route path="/roleta" element={<AppLayout><RoletaPage /></AppLayout>} />
+                <Route path="/afiliados" element={<AppLayout><AffiliatesPage /></AppLayout>} />
+                <Route path="/meus-titulos" element={<AppLayout><MyTicketsPage /></AppLayout>} />
+                <Route path="/login" element={<AppLayout><LoginPage /></AppLayout>} />
+                <Route path="/register" element={<AppLayout><RegisterPage /></AppLayout>} />
+                <Route path="/forgot-password" element={<AppLayout><ForgotPasswordPage /></AppLayout>} />
+                <Route path="/reset-password" element={<AppLayout><ResetPasswordPage /></AppLayout>} />
+                <Route path="/suporte" element={<AppLayout><SupportPage /></AppLayout>} />
+                <Route path="/termos" element={<AppLayout><TermsPage /></AppLayout>} />
+                <Route path="/privacidade" element={<AppLayout><PrivacyPage /></AppLayout>} />
+                <Route path="/perfil" element={<AppLayout><ProfilePage /></AppLayout>} />
+                <Route path="/admin" element={<AdminLayout><AdminPage /></AdminLayout>} />
+                <Route path="*" element={<AppLayout><NotFound /></AppLayout>} />
+              </Routes>
+            </BrowserRouter>
+          </TooltipProvider>
         </NotificationProvider>
       </AuthProvider>
     </QueryClientProvider>
