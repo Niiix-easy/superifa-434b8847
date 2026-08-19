@@ -1,4 +1,3 @@
-import { forwardRef } from "react";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -92,7 +91,7 @@ function AdminLayout({ children }: { children: React.ReactNode }) {
   );
 }
 
-const App = forwardRef<HTMLDivElement>(function App(_props, _ref) {
+function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
@@ -129,6 +128,6 @@ const App = forwardRef<HTMLDivElement>(function App(_props, _ref) {
       </AuthProvider>
     </QueryClientProvider>
   );
-});
+}
 
 export default App;
