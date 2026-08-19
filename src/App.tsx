@@ -41,11 +41,11 @@ function usePlatformSettings() {
         .select("*") as { data: any[] | null; error: any };
       if (error) return {};
       const map: Record<string, any> = {};
-      (data || []).forEach((s: any) => { map[s.key] = s.value; }
+      (data || []).forEach((s: any) => { map[s.key] = s.value; });
       return map;
     },
     staleTime: 30000,
-  }
+  });
 }
 
 function MaintenanceScreen() {
