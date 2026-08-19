@@ -7,6 +7,7 @@ import { Menu, X, Ticket, Bell, ShieldCheck, Sun, Moon } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import logoImg from "@/assets/logo-superifa.png";
 import PlatformStatusBadge from "@/components/PlatformStatusBadge";
+import PWAInstallButton from "@/components/PWAInstallButton";
 
 function ThemeToggle() {
   const [dark, setDark] = useState(() => !document.documentElement.classList.contains("light"));
@@ -186,6 +187,7 @@ const Navbar = () => {
             <>
               <Link to="/login"><Button variant="ghost" size="sm">Entrar</Button></Link>
               <Link to="/register"><Button size="sm" className="rounded-xl">Cadastrar</Button></Link>
+              <PWAInstallButton variant="sm" />
             </>
           )}
         </div>
@@ -239,6 +241,7 @@ const Navbar = () => {
                   <Link to="/register" onClick={() => setOpen(false)}>
                     <Button className="w-full">Cadastrar</Button>
                   </Link>
+                  <PWAInstallButton className="w-full" />
                 </>
               )}
             </div>
