@@ -7,7 +7,7 @@ interface BeforeInstallPromptEvent extends Event {
   userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
 }
 
-export default function PWAInstallButton() {
+export default function PWAInstallButton({ variant = "lg", className = "" }: { variant?: "sm" | "lg", className?: string }) {
   const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [installed, setInstalled] = useState(false);
 
@@ -34,11 +34,11 @@ export default function PWAInstallButton() {
   return (
     <Button
       onClick={handleInstall}
-      size="lg"
-      className="gap-2 bg-gradient-to-r from-primary to-[hsl(280,60%,55%)] shadow-lg shadow-primary/30 hover:scale-105 transition-all"
+      size={variant}
+      className={`gap-2 bg-gradient-to-r from-primary to-[hsl(280,60%,55%)] shadow-lg shadow-primary/30 hover:scale-105 transition-all ${className}`}
     >
       <Download className="w-4 h-4" />
-      Instalar App
+      {variant === "sm" ? "Instalar" : "Instalar App"}
     </Button>
   );
 }
