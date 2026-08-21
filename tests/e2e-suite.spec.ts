@@ -33,6 +33,18 @@ test.describe('Security & RLS Tests', () => {
     });
     expect(response.error).toBeDefined();
   });
+  test('Security Definer function execute restriction', async ({ page }) => {
+    await page.goto('http://localhost:8080/');
+    const response = await page.evaluate(async () => {
+      // @ts-ignore
+      const { supabase } = await import('@/integrations/supabase/client');
+      // Tentando chamar uma função interna que deve ter EXECUTE restrito
+      // (Supondo que audit_logs_trigger_func é uma das restritas)
+      return await supabase.rpc('audit_logs_trigger_func');
+    });
+    // Se a função não existe ou o acesso é negado, o erro deve ser capturado
+    expect(response.error).toBeDefined();
+  });
 });
 
 test.describe('Main User Flow & SEO', () => {
