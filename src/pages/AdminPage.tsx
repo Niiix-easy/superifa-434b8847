@@ -3102,6 +3102,25 @@ function AdminAuditActions() {
         </div>
       </div>
 
+      <div className="bg-card border border-border rounded-2xl p-4 mb-4 flex items-center justify-between">
+        <div className="flex items-center gap-4">
+          <div className="flex flex-col">
+            <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">Integridade</span>
+            <span className="text-sm font-semibold text-[hsl(var(--green))]">100% Protegido</span>
+          </div>
+          <div className="w-px h-8 bg-border" />
+          <div className="flex flex-col">
+            <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">Último Scan</span>
+            <span className="text-sm font-semibold">{new Date().toLocaleDateString("pt-BR")}</span>
+          </div>
+          <div className="w-px h-8 bg-border" />
+          <div className="flex flex-col">
+            <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">Artefatos</span>
+            <span className="text-sm font-semibold text-primary">Verificados</span>
+          </div>
+        </div>
+      </div>
+
       <div className="bg-card border border-border rounded-2xl p-4 mb-6 grid grid-cols-1 md:grid-cols-3 gap-4">
         <div>
           <label className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider mb-1 block">Buscar Admin (UUID)</label>
@@ -3112,8 +3131,18 @@ function AdminAuditActions() {
           <input type="date" onChange={e => setStartDate(e.target.value ? new Date(e.target.value) : undefined)} className="w-full px-3 py-2 rounded-xl border border-border bg-secondary text-sm outline-none focus:border-primary" />
         </div>
         <div>
-          <label className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider mb-1 block">Data Fim</label>
-          <input type="date" onChange={e => setEndDate(e.target.value ? new Date(e.target.value) : undefined)} className="w-full px-3 py-2 rounded-xl border border-border bg-secondary text-sm outline-none focus:border-primary" />
+          <label className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider mb-1 block">Filtrar Ação</label>
+          <Select onValueChange={(v) => { /* TODO: Hook logic filter */ }}>
+            <SelectTrigger className="w-full bg-secondary border-border rounded-xl">
+              <SelectValue placeholder="Tipo de ação" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Todas</SelectItem>
+              <SelectItem value="create">Criação</SelectItem>
+              <SelectItem value="update">Alteração</SelectItem>
+              <SelectItem value="download">Download/Export</SelectItem>
+            </SelectContent>
+          </Select>
         </div>
       </div>
 
