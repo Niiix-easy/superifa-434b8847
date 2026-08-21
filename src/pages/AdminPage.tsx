@@ -6,7 +6,7 @@ import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, Responsive
 import MediaGrid from "@/components/MediaGrid";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
-import { useCampaigns, usePixAccounts, useAllOrders, useAnnouncements, useCoupons, useWinners, useNumberReservations, useOrdersByCampaign, useAllAffiliates, useAllDisputes, useAuditLogs } from "@/hooks/useSupabaseQuery";
+import { useCampaigns, usePixAccounts, useAllOrders, useAnnouncements, useCoupons, useWinners, useNumberReservations, useOrdersByCampaign, useAllAffiliates, useAllDisputes, useAuditLogs, useAdminAuditActions } from "@/hooks/useSupabaseQuery";
 import { formatCurrency, formatDate } from "@/lib/mockData";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
@@ -31,6 +31,7 @@ const ADMIN_NAV = [
   { group: "Configurações" },
   { id: "pix", label: "Contas PIX", icon: "💚" },
   { id: "audit", label: "Auditoria", icon: "📜" },
+  { id: "admin_audit", label: "Audit. Admin", icon: "🛡️" },
   { id: "settings", label: "Plataforma", icon: "⚙️" },
 ];
 
@@ -114,6 +115,7 @@ export default function AdminPage() {
         {section === "roleta" && <AdminRoleta />}
         {section === "abuse" && <AdminAbuseLogs />}
         {section === "pix" && <AdminPix />}
+        {section === "admin_audit" && <AdminAuditActions />}
         {section === "settings" && <AdminSettings />}
       </div>
     </div>
@@ -2843,6 +2845,47 @@ function AdminAuditLogs() {
 
   const handleExportCSV = async () => {
     setExporting(true);
+    try {
+      const { data: allData } = await supabase
+        .from("audit_logs" as any)
+        .select("*")
+        .gte("created_at", filters.startDate?.toISOString() || "2000-01-01")
+        .lte("created_at", filters.endDate?.toISOString() || new Date().toISOString())
+        .order("created_at", { ascending: false });
+
+      if (!allData || allData.length === 0) {
+        toast({ title: "Aviso", description: "Nenhum dado para exportar no período selecionado." });
+        return;
+      }
+
+      const csvContent = [
+        "ID;Tabela;Ação;Alterado Por;Data;Detalhes",
+        ...(allData as any[]).map(l => `${l.id};${l.table_name};${l.action};${l.changed_by};${formatDate(l.created_at)};${JSON.stringify(l.details).replace(/;/g, ',')}`)
+      ].join("\n");
+
+      const blob = new Blob(["\uFEFF" + csvContent], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `audit-logs-${new Date().toISOString().slice(0, 10)}.csv`;
+      link.click();
+      URL.revokeObjectURL(url);
+      
+      // Registrar ação de auditoria
+      await supabase.from("admin_audit_actions" as any).insert({
+        admin_id: (await supabase.auth.getUser()).data.user?.id,
+        action_type: "export_audit_logs",
+        details: { filters, count: allData.length }
+      });
+      
+      toast({ title: "Sucesso", description: "Exportação concluída." });
+    } catch (err: any) {
+      toast({ title: "Erro na exportação", description: err.message, variant: "destructive" });
+    } finally {
+      setExporting(false);
+    }
+  };
+
     try {
       // Busca todos os logs do intervalo ignorando a paginação
       const { data: allLogs, error } = await supabase

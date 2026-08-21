@@ -98,6 +98,7 @@ export function useOrders(userId: string | undefined) {
       const { data, error } = await supabase
         .from("orders")
         .select("*")
+        .eq("user_id", userId)
         .order("created_at", { ascending: false });
       if (error) throw error;
       return data;
@@ -134,16 +135,18 @@ export function useCoupons() {
   });
 }
 
-export function useNumberReservations(campaignId?: string) {
+export function useNumberReservations(campaignId: string) {
   return useQuery({
-    queryKey: ["number_reservations", campaignId],
+    queryKey: ["reservations", campaignId],
     queryFn: async () => {
-      let query = supabase.from("number_reservations").select("*").order("created_at", { ascending: false });
-      if (campaignId) query = query.eq("campaign_id", campaignId);
-      const { data, error } = await query;
+      const { data, error } = await supabase
+        .from("number_reservations")
+        .select("*")
+        .eq("campaign_id", campaignId);
       if (error) throw error;
       return data;
     },
+    enabled: !!campaignId,
   });
 }
 
@@ -218,7 +221,6 @@ export interface AuditLogFilters {
   endDate?: Date;
 }
 
-
 export function useAuditLogs(filters: AuditLogFilters = { page: 1, pageSize: 20 }) {
   return useQuery({
     queryKey: ["audit_logs", filters],
@@ -231,6 +233,48 @@ export function useAuditLogs(filters: AuditLogFilters = { page: 1, pageSize: 20 
       if (filters.action) query = query.eq("action", filters.action);
       if (filters.changed_by) query = query.eq("changed_by", filters.changed_by);
       if (filters.record_id) query = query.eq("record_id", filters.record_id);
+      if (filters.startDate) query = query.gte("created_at", filters.startDate.toISOString());
+      if (filters.endDate) query = query.lte("created_at", filters.endDate.toISOString());
+
+      if (filters.page === -1) {
+        const { data, error, count } = await query
+          .order("created_at", { ascending: false });
+        if (error) throw error;
+        return { data: data as any[], count: count || 0 };
+      }
+
+      const from = (filters.page - 1) * filters.pageSize;
+      const to = from + filters.pageSize - 1;
+
+      const { data, error, count } = await query
+        .order("created_at", { ascending: false })
+        .range(from, to);
+
+      if (error) throw error;
+      return { data: data as any[], count: count || 0 };
+    },
+  });
+}
+
+export interface AdminAuditFilters {
+  admin_id?: string;
+  action_type?: string;
+  startDate?: Date;
+  endDate?: Date;
+  page: number;
+  pageSize: number;
+}
+
+export function useAdminAuditActions(filters: AdminAuditFilters = { page: 1, pageSize: 20 }) {
+  return useQuery({
+    queryKey: ["admin_audit_actions", filters],
+    queryFn: async () => {
+      let query = supabase
+        .from("admin_audit_actions" as any)
+        .select("*", { count: "exact" });
+
+      if (filters.admin_id) query = query.eq("admin_id", filters.admin_id);
+      if (filters.action_type) query = query.eq("action_type", filters.action_type);
       if (filters.startDate) query = query.gte("created_at", filters.startDate.toISOString());
       if (filters.endDate) query = query.lte("created_at", filters.endDate.toISOString());
 
