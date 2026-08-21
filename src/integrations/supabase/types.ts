@@ -861,6 +861,13 @@ export type Database = {
       }
     }
     Functions: {
+      check_rpc_accessibility: {
+        Args: never
+        Returns: {
+          is_accessible: boolean
+          rpc_name: string
+        }[]
+      }
       execute_spin: { Args: { p_user_id: string }; Returns: Json }
       get_campaign_share_count: {
         Args: { p_campaign_id: string }

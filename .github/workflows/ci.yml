@@ -29,7 +29,16 @@ jobs:
         grep -q "Sitemap:" public/robots.txt
         grep -q "https://superifa.lovable.app" public/sitemap.xml
     - name: Run Security Scan
-      run: npx lovable-exec security-scan --fail-on-new
+      run: |
+        npx lovable-exec security-scan --fail-on-new > security-scan-report.txt
+        echo "SECURITY SCAN REPORT" > security-findings.md
+        cat security-scan-report.txt >> security-findings.md
+    - name: Archive Security Findings
+      uses: actions/upload-artifact@v4
+      with:
+        name: security-audit-report
+        path: security-findings.md
+
     - uses: actions/upload-artifact@v4
       if: always()
       with:
