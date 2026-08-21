@@ -1235,7 +1235,7 @@ function AdminWinners() {
 // ─── GRAMPOS (Persistent Number Reservation) ──────────────────────────────
 function AdminGrampos() {
   const { data: campaigns } = useCampaigns();
-  const { data: reservations, isLoading } = useNumberReservations();
+  const { data: reservations, isLoading } = useNumberReservations(selectedCampaign);
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const [selectedCampaign, setSelectedCampaign] = useState("");
