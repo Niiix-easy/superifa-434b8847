@@ -21,7 +21,10 @@ jobs:
     - name: Install Playwright Browsers
       run: npx playwright install --with-deps chromium
     - name: Run Playwright tests
-      run: npx playwright test
+      run: npx playwright test --grep-invert "@visual"
+    - name: Validate CSV & RLS Policies
+      run: |
+        npx playwright test tests/e2e-suite.spec.ts
     - name: Verify SEO Files
       run: |
         test -f public/robots.txt

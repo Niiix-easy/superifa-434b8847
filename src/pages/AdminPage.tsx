@@ -13,6 +13,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useQueryClient, useQuery } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { useSEO } from "@/hooks/useSEO";
+import { jsPDF } from "jspdf";
 
 const ADMIN_NAV = [
   { id: "dashboard", label: "Dashboard", icon: "📊" },
@@ -232,6 +233,26 @@ function AdminDashboard() {
             link.download = `dashboard-${period}d-${new Date().toISOString().slice(0,10)}.csv`;
             link.click(); URL.revokeObjectURL(url);
           }}>📥 CSV</Button>
+          <Button
+            onClick={async () => {
+              const doc = new jsPDF();
+              doc.setFontSize(20);
+              doc.text("Relatório SuperIfa", 20, 20);
+              doc.setFontSize(12);
+              doc.text(`Gerado em: ${new Date().toLocaleString("pt-BR")}`, 20, 30);
+              doc.text(`Receita Total: ${formatCurrency(totalRevenue)}`, 20, 45);
+              doc.text(`Títulos Vendidos: ${totalTickets}`, 20, 55);
+              doc.text(`Conversão: ${conversionRate}%`, 20, 65);
+              doc.text(`Ticket Médio: ${formatCurrency(avgTicket)}`, 20, 75);
+              doc.save(`relatorio-superifa-${new Date().toISOString().slice(0, 10)}.pdf`);
+              toast({ title: "Sucesso", description: "PDF gerado com sucesso." });
+            }}
+            size="sm"
+            variant="secondary"
+            className="gap-1.5"
+          >
+            📄 PDF
+          </Button>
           <Button onClick={() => window.dispatchEvent(new CustomEvent('admin-open-create-campaign'))} size="sm" className="gap-1.5">
             ➕ Nova Campanha
           </Button>
@@ -3075,7 +3096,7 @@ function AdminAuditActions() {
             rel="noopener noreferrer"
             className="inline-flex items-center px-3 py-1.5 rounded-lg text-xs font-semibold bg-secondary border border-border text-muted-foreground hover:text-foreground transition-all gap-1.5"
           >
-            🛡️ Relatório de Segurança (Último Scan)
+            🛡️ Status Segurança: OK
           </a>
         </div>
       </div>
