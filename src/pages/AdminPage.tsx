@@ -2839,33 +2839,67 @@ function AdminAuditLogs() {
   const totalCount = data?.count || 0;
   const totalPages = Math.ceil(totalCount / pageSize);
 
-  const handleExportCSV = () => {
-    if (!logs.length) {
-      toast({ title: "Erro", description: "Não há dados para exportar", variant: "destructive" });
-      return;
+  const [exporting, setExporting] = useState(false);
+
+  const handleExportCSV = async () => {
+    setExporting(true);
+    try {
+      // Busca todos os logs do intervalo ignorando a paginação
+      const { data: allLogs, error } = await supabase
+        .from("audit_logs" as any)
+        .select("*")
+        .match(filters.action ? { action: filters.action } : {})
+        .gte(filters.startDate ? "created_at" : "created_at", filters.startDate?.toISOString() || "1900-01-01")
+        .lte(filters.endDate ? "created_at" : "created_at", filters.endDate?.toISOString() || new Date().toISOString())
+        .order("created_at", { ascending: false });
+
+      if (error) throw error;
+      if (!allLogs?.length) {
+        toast({ title: "Erro", description: "Não há dados para exportar no intervalo selecionado", variant: "destructive" });
+        return;
+      }
+
+      // Registrar ação de exportação na trilha administrativa
+      const { data: { user } } = await supabase.auth.getUser();
+      if (user) {
+        await supabase.from("admin_audit_actions" as any).insert({
+          admin_id: user.id,
+          action_type: "EXPORT_AUDIT_LOGS",
+          details: { count: allLogs.length, filters }
+        });
+      }
+
+      const headers = ["Data", "Tabela", "Ação", "Alterado por", "ID Registro", "Dados Antigos", "Dados Novos"];
+      const csvRows = [
+        headers.join(";"),
+        ...(allLogs as any[]).map(log => [
+          new Date(log.created_at).toLocaleString("pt-BR"),
+          log.table_name,
+          log.action,
+          log.changed_by || "Sistema",
+          log.record_id,
+          JSON.stringify(log.old_data).replace(/;/g, ","),
+          JSON.stringify(log.new_data).replace(/;/g, ",")
+        ].join(";"))
+      ];
+      
+      const blob = new Blob(["\uFEFF" + csvRows.join("\n")], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `audit-logs-full-${new Date().toISOString().slice(0, 10)}.csv`;
+      link.click();
+      URL.revokeObjectURL(url);
+      
+      toast({ title: "Sucesso", description: `Relatório CSV exportado com ${allLogs.length} registros.` });
+    } catch (error: any) {
+      toast({ title: "Erro na exportação", description: error.message, variant: "destructive" });
+    } finally {
+      setExporting(false);
     }
-    const headers = ["Data", "Tabela", "Ação", "Alterado por", "ID Registro", "Dados Antigos", "Dados Novos"];
-    const csvRows = [
-      headers.join(";"),
-      ...logs.map(log => [
-        new Date(log.created_at).toLocaleString("pt-BR"),
-        log.table_name,
-        log.action,
-        log.changed_by || "Sistema",
-        log.record_id,
-        JSON.stringify(log.old_data).replace(/;/g, ","),
-        JSON.stringify(log.new_data).replace(/;/g, ",")
-      ].join(";"))
-    ];
-    const blob = new Blob(["\uFEFF" + csvRows.join("\n")], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `audit-logs-${new Date().toISOString().slice(0, 10)}.csv`;
-    link.click();
-    URL.revokeObjectURL(url);
-    toast({ title: "Sucesso", description: "Relatório CSV exportado com sucesso respeitando os filtros aplicados." });
   };
+
+
 
 
   if (isLoading) return <div className="text-center py-10">Carregando logs...</div>;
@@ -2874,13 +2908,39 @@ function AdminAuditLogs() {
     <div className="fade-in">
       <div className="flex items-center justify-between mb-5">
         <h1 className="font-['Syne'] font-extrabold text-xl">📜 Logs de Auditoria</h1>
-        <Button size="sm" variant="outline" onClick={handleExportCSV} disabled={logs.length === 0} className="gap-2">
-          📥 Exportar CSV
+        <Button 
+          size="sm" 
+          variant="outline" 
+          onClick={handleExportCSV} 
+          disabled={logs.length === 0 || exporting} 
+          className="gap-2"
+        >
+          {exporting ? "⌛ Exportando..." : "📥 Exportar CSV"}
         </Button>
+
       </div>
 
       <div className="bg-card border border-border rounded-2xl p-4 mb-6">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+          <div>
+            <label className="text-xs text-muted-foreground uppercase tracking-wider mb-1.5 block">Início</label>
+            <input 
+              type="date" 
+              value={startDate ? startDate.toISOString().split('T')[0] : ""}
+              onChange={e => { setStartDate(e.target.value ? new Date(e.target.value) : undefined); setPage(1); }}
+              className="w-full px-4 py-2 rounded-xl border border-border bg-secondary text-foreground text-sm outline-none focus:border-primary"
+            />
+          </div>
+          <div>
+            <label className="text-xs text-muted-foreground uppercase tracking-wider mb-1.5 block">Fim</label>
+            <input 
+              type="date" 
+              value={endDate ? endDate.toISOString().split('T')[0] : ""}
+              onChange={e => { setEndDate(e.target.value ? new Date(e.target.value) : undefined); setPage(1); }}
+              className="w-full px-4 py-2 rounded-xl border border-border bg-secondary text-foreground text-sm outline-none focus:border-primary"
+            />
+          </div>
+
           <div>
             <label className="text-xs text-muted-foreground uppercase tracking-wider mb-1.5 block">Buscar (User ID ou Nome Tabela)</label>
             <input 
