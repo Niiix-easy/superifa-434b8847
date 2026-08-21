@@ -81,6 +81,30 @@ test.describe('Security & RLS Tests', () => {
     expect(results.filterBypassCount).toBe(0);
   });
 
+  test('Integration: CSV export date range manipulation check', async ({ page }) => {
+    await page.goto('http://localhost:8080/');
+    const results = await page.evaluate(async () => {
+      // @ts-ignore
+      const { supabase } = await import('@/integrations/supabase/client');
+      
+      // Tenta forçar uma query que ignore o RLS via datas extremas
+      const { data, error } = await supabase
+        .from('audit_logs')
+        .select('*')
+        .gte('created_at', '1900-01-01')
+        .lte('created_at', '2100-01-01');
+        
+      return { 
+        count: data?.length || 0,
+        unauthorized: !!error && error.code === '42501' // Permission denied
+      };
+    });
+    
+    // Como não estamos logados como admin, deve retornar vazio ou erro de permissão
+    expect(results.count).toBe(0);
+  });
+
+
 
 });
 
