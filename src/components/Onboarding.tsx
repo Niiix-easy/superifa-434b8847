@@ -20,7 +20,7 @@ export function Onboarding() {
           .eq("user_id", user.id)
           .maybeSingle();
         
-        if (data?.onboarding_completed) {
+        if ((data as any)?.onboarding_completed) {
           localStorage.setItem("has_seen_onboarding", "true");
           return;
         }
@@ -58,7 +58,7 @@ export function Onboarding() {
       if (user) {
         await supabase
           .from("profiles")
-          .update({ onboarding_completed: true })
+          .update({ onboarding_completed: true } as any)
           .eq("user_id", user.id);
       }
       setOpen(false);
