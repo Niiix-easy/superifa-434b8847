@@ -5,7 +5,25 @@ import { useSEO } from "@/hooks/useSEO";
 
 export default function WinnersPage() {
   const { data: winners, isLoading } = useWinners();
-  useSEO({ title: "Ganhadores", description: "Confira a lista de ganhadores dos sorteios da SuperIfa. Resultados transparentes e prêmios entregues." });
+  useSEO({ 
+    title: "Ganhadores", 
+    description: "Confira a lista de ganhadores dos sorteios da SuperIfa. Resultados transparentes e prêmios entregues.",
+    jsonLD: {
+      "@context": "https://schema.org",
+      "@type": "ItemList",
+      "name": "Ganhadores SuperIfa",
+      "description": "Lista de ganhadores de prêmios",
+      "itemListElement": winners?.map((w, index) => ({
+        "@type": "ListItem",
+        "position": index + 1,
+        "item": {
+          "@type": "Person",
+          "name": w.name,
+          "award": w.prize
+        }
+      }))
+    }
+  });
 
   const { paginated, page, setPage, totalPages, totalItems, from, to } = usePagination(winners || [], { perPage: 10 });
 
