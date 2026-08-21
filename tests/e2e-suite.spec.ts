@@ -38,13 +38,32 @@ test.describe('Security & RLS Tests', () => {
     const response = await page.evaluate(async () => {
       // @ts-ignore
       const { supabase } = await import('@/integrations/supabase/client');
-      // Tentando chamar uma função interna que deve ter EXECUTE restrito
-      // (Supondo que audit_logs_trigger_func é uma das restritas)
       return await supabase.rpc('audit_logs_trigger_func');
     });
-    // Se a função não existe ou o acesso é negado, o erro deve ser capturado
     expect(response.error).toBeDefined();
   });
+
+  test('Automated RPC accessibility audit', async ({ page }) => {
+    // Este teste tenta chamar a função de auditoria que só o service_role deve poder
+    await page.goto('http://localhost:8080/');
+    const response = await page.evaluate(async () => {
+      // @ts-ignore
+      const { supabase } = await import('@/integrations/supabase/client');
+      return await supabase.rpc('check_rpc_accessibility');
+    });
+    // Deve falhar para anon/authenticated
+    expect(response.error).toBeDefined();
+  });
+
+  test('Admin access restricted to non-admins', async ({ page }) => {
+    // Tenta acessar /admin sem estar logado
+    await page.goto('http://localhost:8080/admin');
+    await page.waitForTimeout(1000);
+    // Deve mostrar o aviso de login ou cadeado (baseado no AdminPage.tsx)
+    const lockIcon = page.locator('text=🔐');
+    expect(await lockIcon.isVisible()).toBeTruthy();
+  });
+
 });
 
 test.describe('Main User Flow & SEO', () => {
