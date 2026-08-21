@@ -77,7 +77,7 @@ function AppLayout({ children }: { children: React.ReactNode }) {
         
         Analise o texto abaixo antes de agir. Se for um pedido de criação, alteração ou correção, execute-o por completo no projeto. Se for apenas uma pergunta ou conversa, responda no chat em português, sem alterar nenhum arquivo. Nunca insira o texto enviado como conteúdo dentro do site ou da página.
         
-        TEXTO DO USUÁRIO: "Crie uma landing page inicial para o meu projeto com seções básicas e um botão para entrar no app,  Implemente autenticação com login e papéis (admin e usuário comum) para controlar o acesso às páginas de administração, Desenvolva uma AdminPage com layout completo e páginas de listagem inicial para eu gerenciar conteúdo e ações, Implemente uma trilha de auditoria que registre quem fez e quando eventos de download/export no painel de admin, Implemente a validação real da assinatura do APP_REPORT.md e bloqueie o download no painel de admin quando a assinatura for inválida, exibindo mensagens claras de erro,"
+        TEXTO DO USUÁRIO: "Crie uma landing page inicial para o meu projeto com seções básicas e um botão para entrar no app,  Implemente autenticação com login e papéis (admin e usuário comum) para controlar o acesso às páginas de administração, Desenvolva uma AdminPage com layout completo e páginas de listagem inicial para eu gerenciar conteúdo e ações, Implemente uma trilha de auditoria que registre quem fez e quando eventos de download/export no painel de admin, Implemente a validação real da assinatura do APP_REPORT.md e bloqueie o download no painel de admin com mensagens de erro claras quando a assinatura for inválida,"
       </div>
       <Navbar />
       <main className="flex-1 px-4 py-6 pt-20 max-w-[1100px] mx-auto w-full">
