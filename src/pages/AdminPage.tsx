@@ -2839,30 +2839,65 @@ function AdminAuditLogs() {
   const totalCount = data?.count || 0;
   const totalPages = Math.ceil(totalCount / pageSize);
 
-  const handleExportCSV = () => {
-    if (!logs.length) {
-      toast({ title: "Erro", description: "Não há dados para exportar", variant: "destructive" });
-      return;
+  const [exporting, setExporting] = useState(false);
+
+  const handleExportCSV = async () => {
+    setExporting(true);
+    try {
+      // Busca todos os logs do intervalo ignorando a paginação
+      const { data: allLogs, error } = await supabase
+        .from("audit_logs" as any)
+        .select("*")
+        .match(filters.action ? { action: filters.action } : {})
+        .gte(filters.startDate ? "created_at" : "created_at", filters.startDate?.toISOString() || "1900-01-01")
+        .lte(filters.endDate ? "created_at" : "created_at", filters.endDate?.toISOString() || new Date().toISOString())
+        .order("created_at", { ascending: false });
+
+      if (error) throw error;
+      if (!allLogs?.length) {
+        toast({ title: "Erro", description: "Não há dados para exportar no intervalo selecionado", variant: "destructive" });
+        return;
+      }
+
+      // Registrar ação de exportação na trilha administrativa
+      const { data: { user } } = await supabase.auth.getUser();
+      if (user) {
+        await supabase.from("admin_audit_actions").insert({
+          admin_id: user.id,
+          action_type: "EXPORT_AUDIT_LOGS",
+          details: { count: allLogs.length, filters }
+        });
+      }
+
+      const headers = ["Data", "Tabela", "Ação", "Alterado por", "ID Registro", "Dados Antigos", "Dados Novos"];
+      const csvRows = [
+        headers.join(";"),
+        ...allLogs.map(log => [
+          new Date(log.created_at).toLocaleString("pt-BR"),
+          log.table_name,
+          log.action,
+          log.changed_by || "Sistema",
+          log.record_id,
+          JSON.stringify(log.old_data).replace(/;/g, ","),
+          JSON.stringify(log.new_data).replace(/;/g, ",")
+        ].join(";"))
+      ];
+      
+      const blob = new Blob(["\uFEFF" + csvRows.join("\n")], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `audit-logs-full-${new Date().toISOString().slice(0, 10)}.csv`;
+      link.click();
+      URL.revokeObjectURL(url);
+      
+      toast({ title: "Sucesso", description: `Relatório CSV exportado com ${allLogs.length} registros.` });
+    } catch (error: any) {
+      toast({ title: "Erro na exportação", description: error.message, variant: "destructive" });
+    } finally {
+      setExporting(false);
     }
-    const headers = ["Data", "Tabela", "Ação", "Alterado por", "ID Registro", "Dados Antigos", "Dados Novos"];
-    const csvRows = [
-      headers.join(";"),
-      ...logs.map(log => [
-        new Date(log.created_at).toLocaleString("pt-BR"),
-        log.table_name,
-        log.action,
-        log.changed_by || "Sistema",
-        log.record_id,
-        JSON.stringify(log.old_data).replace(/;/g, ","),
-        JSON.stringify(log.new_data).replace(/;/g, ",")
-      ].join(";"))
-    ];
-    const blob = new Blob(["\uFEFF" + csvRows.join("\n")], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `audit-logs-${new Date().toISOString().slice(0, 10)}.csv`;
-    link.click();
+  };
     URL.revokeObjectURL(url);
     toast({ title: "Sucesso", description: "Relatório CSV exportado com sucesso respeitando os filtros aplicados." });
   };

@@ -234,6 +234,12 @@ export function useAuditLogs(filters: AuditLogFilters = { page: 1, pageSize: 20 
       if (filters.startDate) query = query.gte("created_at", filters.startDate.toISOString());
       if (filters.endDate) query = query.lte("created_at", filters.endDate.toISOString());
 
+      if (filters.page === -1) {
+        const { data, error, count } = await query
+          .order("created_at", { ascending: false });
+        if (error) throw error;
+        return { data: data as any[], count: count || 0 };
+      }
 
       const from = (filters.page - 1) * filters.pageSize;
       const to = from + filters.pageSize - 1;
