@@ -2814,25 +2814,50 @@ function AdminSettings() {
 }
 
 function AdminAuditLogs() {
-  const { data: logs, isLoading } = useAuditLogs();
+  const [page, setPage] = useState(1);
+  const [pageSize] = useState(20);
   const [searchTerm, setSearchTerm] = useState("");
   const [actionFilter, setActionFilter] = useState("all");
+  const { toast } = useToast();
 
-  const filteredLogs = useMemo(() => {
-    if (!logs) return [];
-    return logs.filter(log => {
-      const matchesSearch = 
-        log.changed_by?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        log.table_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        log.record_id?.toLowerCase().includes(searchTerm.toLowerCase());
-      
-      const matchesAction = actionFilter === "all" || log.action === actionFilter;
-      
-      return matchesSearch && matchesAction;
-    });
-  }, [logs, searchTerm, actionFilter]);
+  const filters = useMemo(() => ({
+    page,
+    pageSize,
+    action: actionFilter === "all" ? undefined : actionFilter,
+    // Simplificando busca: se for UUID, tentamos filtrar por record_id ou changed_by
+    changed_by: searchTerm.length === 36 ? searchTerm : undefined,
+    table_name: searchTerm.length > 0 && searchTerm.length < 36 ? searchTerm : undefined
+  }), [page, pageSize, actionFilter, searchTerm]);
 
-  const { paginated, totalPages, page, setPage, totalItems, from, to } = usePagination(filteredLogs, { perPage: 20 });
+  const { data, isLoading } = useAuditLogs(filters);
+  const logs = data?.data || [];
+  const totalCount = data?.count || 0;
+  const totalPages = Math.ceil(totalCount / pageSize);
+
+  const handleExportCSV = () => {
+    if (!logs.length) return;
+    const headers = ["Data", "Tabela", "Ação", "Alterado por", "ID Registro", "Dados Antigos", "Dados Novos"];
+    const csvRows = [
+      headers.join(";"),
+      ...logs.map(log => [
+        new Date(log.created_at).toLocaleString("pt-BR"),
+        log.table_name,
+        log.action,
+        log.changed_by,
+        log.record_id,
+        JSON.stringify(log.old_data).replace(/;/g, ","),
+        JSON.stringify(log.new_data).replace(/;/g, ",")
+      ].join(";"))
+    ];
+    const blob = new Blob(["\uFEFF" + csvRows.join("\n")], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `audit-logs-${new Date().toISOString().slice(0, 10)}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+    toast({ title: "Sucesso", description: "Relatório CSV exportado com sucesso." });
+  };
 
   if (isLoading) return <div className="text-center py-10">Carregando logs...</div>;
 
@@ -2840,23 +2865,26 @@ function AdminAuditLogs() {
     <div className="fade-in">
       <div className="flex items-center justify-between mb-5">
         <h1 className="font-['Syne'] font-extrabold text-xl">📜 Logs de Auditoria</h1>
+        <Button size="sm" variant="outline" onClick={handleExportCSV} disabled={logs.length === 0} className="gap-2">
+          📥 Exportar CSV
+        </Button>
       </div>
 
       <div className="bg-card border border-border rounded-2xl p-4 mb-6">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
-            <label className="text-xs text-muted-foreground uppercase tracking-wider mb-1.5 block">Buscar (User ID, Tabela, Registro)</label>
+            <label className="text-xs text-muted-foreground uppercase tracking-wider mb-1.5 block">Buscar (User ID ou Nome Tabela)</label>
             <input 
               type="text" 
               value={searchTerm}
-              onChange={e => setSearchTerm(e.target.value)}
-              placeholder="Ex: UUID do usuário..."
+              onChange={e => { setSearchTerm(e.target.value); setPage(1); }}
+              placeholder="Ex: UUID do usuário ou campaigns..."
               className="w-full px-4 py-2 rounded-xl border border-border bg-secondary text-foreground text-sm outline-none focus:border-primary"
             />
           </div>
           <div>
             <label className="text-xs text-muted-foreground uppercase tracking-wider mb-1.5 block">Filtrar Ação</label>
-            <Select value={actionFilter} onValueChange={setActionFilter}>
+            <Select value={actionFilter} onValueChange={(v) => { setActionFilter(v); setPage(1); }}>
               <SelectTrigger className="w-full bg-secondary border-border rounded-xl">
                 <SelectValue placeholder="Todas as ações" />
               </SelectTrigger>
@@ -2884,9 +2912,9 @@ function AdminAuditLogs() {
               </tr>
             </thead>
             <tbody>
-              {paginated.length > 0 ? paginated.map((log: any) => (
+              {logs.length > 0 ? logs.map((log: any) => (
                 <tr key={log.id} className="border-b border-border hover:bg-secondary/30 transition-colors">
-                  <td className="px-4 py-3 text-xs whitespace-nowrap">{formatDate(log.created_at)}</td>
+                  <td className="px-4 py-3 text-xs whitespace-nowrap">{new Date(log.created_at).toLocaleString("pt-BR")}</td>
                   <td className="px-4 py-3"><span className="px-2 py-0.5 rounded-md bg-primary/10 text-primary text-[10px] font-bold uppercase">{log.table_name}</span></td>
                   <td className="px-4 py-3">
                     <span className={`text-[10px] font-bold px-2 py-0.5 rounded-md ${
@@ -2914,9 +2942,9 @@ function AdminAuditLogs() {
         <PaginationControls 
           page={page} 
           totalPages={totalPages} 
-          totalItems={totalItems}
-          from={from}
-          to={to}
+          totalItems={totalCount}
+          from={(page - 1) * pageSize + 1}
+          to={Math.min(page * pageSize, totalCount)}
           onPageChange={setPage} 
         />
       )}
