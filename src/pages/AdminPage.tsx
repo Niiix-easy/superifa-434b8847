@@ -2898,9 +2898,7 @@ function AdminAuditLogs() {
       setExporting(false);
     }
   };
-    URL.revokeObjectURL(url);
-    toast({ title: "Sucesso", description: "Relatório CSV exportado com sucesso respeitando os filtros aplicados." });
-  };
+
 
 
   if (isLoading) return <div className="text-center py-10">Carregando logs...</div>;
