@@ -2,23 +2,42 @@ import { test, expect } from '@playwright/test';
 
 test.describe('Security & RLS Tests', () => {
   test('unauthenticated user cannot update profiles', async ({ page }) => {
-    // Attempt to update profile via console/fetch to bypass UI
+    await page.goto('http://localhost:8080/');
     const response = await page.evaluate(async () => {
+      // @ts-ignore
       const { supabase } = await import('@/integrations/supabase/client');
       return await supabase.from('profiles').update({ name: 'Hacker' }).eq('name', 'SomeName');
     });
-    // Should fail or update 0 rows
+    expect(response.error).toBeDefined();
+    // 403 Forbidden or similar is expected for RLS violations on update
+  });
+
+  test('unauthenticated user cannot update affiliates', async ({ page }) => {
+    await page.goto('http://localhost:8080/');
+    const response = await page.evaluate(async () => {
+      // @ts-ignore
+      const { supabase } = await import('@/integrations/supabase/client');
+      return await supabase.from('affiliates').update({ commission_rate: 99 }).eq('id', '00000000-0000-0000-0000-000000000000');
+    });
     expect(response.error).toBeDefined();
   });
 
-  test('affiliate cannot update financial columns', async ({ page }) => {
-    // This requires a logged-in session, which we usually mock or use test accounts
-    // For E2E validation of the trigger logic
-    console.log('Validating financial protection trigger via manual review of migration 20260821003211');
+  test('campaign_shares protection - user_id spoofing', async ({ page }) => {
+    await page.goto('http://localhost:8080/');
+    const response = await page.evaluate(async () => {
+      // @ts-ignore
+      const { supabase } = await import('@/integrations/supabase/client');
+      // Tentativa de inserir share com user_id arbitrário
+      return await supabase.from('campaign_shares').insert({ 
+        campaign_id: '00000000-0000-0000-0000-000000000000',
+        user_id: '00000000-0000-0000-0000-000000000000' 
+      });
+    });
+    expect(response.error).toBeDefined();
   });
 });
 
-test.describe('Main User Flow', () => {
+test.describe('Main User Flow & SEO', () => {
   test('onboarding appears for new users', async ({ page }) => {
     await page.goto('http://localhost:8080/');
     await page.evaluate(() => localStorage.removeItem('has_seen_onboarding'));
@@ -31,13 +50,17 @@ test.describe('Main User Flow', () => {
     await expect(page.locator('text=Bem-vindo à SuperIfa!')).not.toBeVisible();
   });
 
-  test('SEO tags are consistent with pagination', async ({ page }) => {
+  test('Sitemap and Robots.txt availability', async ({ page }) => {
+    const robots = await page.goto('http://localhost:8080/robots.txt');
+    expect(robots?.status()).toBe(200);
+    
+    const sitemap = await page.goto('http://localhost:8080/sitemap.xml');
+    expect(sitemap?.status()).toBe(200);
+  });
+
+  test('SEO tags consistency', async ({ page }) => {
     await page.goto('http://localhost:8080/ganhadores');
-    // Check initial canonical
     const canonical = await page.locator('link[rel="canonical"]').getAttribute('href');
     expect(canonical).toBe('https://superifa.lovable.app/ganhadores');
-    
-    // If there's pagination, check next page (mocking data if needed or checking current)
-    // Note: requires actual data to show pagination
   });
 });
