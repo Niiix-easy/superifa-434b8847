@@ -6,8 +6,10 @@ import { formatCurrency, formatDate } from "@/lib/mockData";
 import { Button } from "@/components/ui/button";
 import { usePagination } from "@/hooks/usePagination";
 import PaginationControls from "@/components/PaginationControls";
+import { useSEO } from "@/hooks/useSEO";
 
 export default function MyTicketsPage() {
+  useSEO({ title: "Meus Títulos", description: "Acesse seus números da sorte e histórico de pedidos na SuperIfa." });
   const { user, profile } = useAuth();
   const { data: orders } = useOrders(user?.id);
   const { data: campaigns } = useCampaigns();

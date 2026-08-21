@@ -1,9 +1,11 @@
 import { useWinners } from "@/hooks/useSupabaseQuery";
 import { usePagination } from "@/hooks/usePagination";
 import PaginationControls from "@/components/PaginationControls";
+import { useSEO } from "@/hooks/useSEO";
 
 export default function WinnersPage() {
   const { data: winners, isLoading } = useWinners();
+  useSEO({ title: "Ganhadores", description: "Confira a lista de ganhadores dos sorteios da SuperIfa. Resultados transparentes e prêmios entregues." });
 
   const { paginated, page, setPage, totalPages, totalItems, from, to } = usePagination(winners || [], { perPage: 10 });
 

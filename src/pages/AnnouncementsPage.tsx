@@ -3,9 +3,11 @@ import { useAnnouncements } from "@/hooks/useSupabaseQuery";
 import { formatDate } from "@/lib/mockData";
 import { usePagination } from "@/hooks/usePagination";
 import PaginationControls from "@/components/PaginationControls";
+import { useSEO } from "@/hooks/useSEO";
 
 export default function AnnouncementsPage() {
   const { data: announcements, isLoading } = useAnnouncements();
+  useSEO({ title: "Comunicados", description: "Fique por dentro de todas as novidades, atualizações e avisos da plataforma SuperIfa." });
 
   const { paginated, page, setPage, totalPages, totalItems, from, to } = usePagination(announcements || [], { perPage: 10 });
 

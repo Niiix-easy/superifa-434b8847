@@ -4,8 +4,10 @@ import { useAuth } from "@/context/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Eye, EyeOff } from "lucide-react";
 import { motion } from "framer-motion";
+import { useSEO } from "@/hooks/useSEO";
 
 export default function LoginPage() {
+  useSEO({ title: "Entrar", description: "Faça login na sua conta SuperIfa para gerenciar seus títulos e participar de sorteios." });
   const { login } = useAuth();
   const navigate = useNavigate();
   const [email, setEmail] = useState("");

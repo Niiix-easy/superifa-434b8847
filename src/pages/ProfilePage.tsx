@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useToast } from "@/hooks/use-toast";
+import { useSEO } from "@/hooks/useSEO";
 import { Link } from "react-router-dom";
 import { useOrders, useCampaigns } from "@/hooks/useSupabaseQuery";
 import { formatCurrency } from "@/lib/mockData";
@@ -15,6 +16,7 @@ import TransactionHistory from "@/components/profile/TransactionHistory";
 import PasswordStrength from "@/components/profile/PasswordStrength";
 
 export default function ProfilePage() {
+  useSEO({ title: "Meu Perfil", description: "Gerencie suas informações, segurança e histórico de transações na SuperIfa." });
   const { user, profile, logout } = useAuth();
   const { toast } = useToast();
   const { data: orders } = useOrders(user?.id);

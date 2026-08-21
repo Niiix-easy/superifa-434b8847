@@ -5,8 +5,10 @@ import { Button } from "@/components/ui/button";
 import { Eye, EyeOff } from "lucide-react";
 import { motion } from "framer-motion";
 import PasswordStrength from "@/components/profile/PasswordStrength";
+import { useSEO } from "@/hooks/useSEO";
 
 export default function RegisterPage() {
+  useSEO({ title: "Criar Conta", description: "Cadastre-se na SuperIfa e comece a participar das melhores rifas online com segurança." });
   const { register } = useAuth();
   const navigate = useNavigate();
   const [name, setName] = useState("");

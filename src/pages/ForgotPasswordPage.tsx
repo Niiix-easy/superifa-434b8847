@@ -3,8 +3,10 @@ import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { motion } from "framer-motion";
+import { useSEO } from "@/hooks/useSEO";
 
 export default function ForgotPasswordPage() {
+  useSEO({ title: "Recuperar Senha", description: "Esqueceu sua senha? Solicite a recuperação para voltar a acessar sua conta SuperIfa." });
   const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [msg, setMsg] = useState("");
