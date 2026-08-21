@@ -28,6 +28,7 @@ import PrivacyPage from "./pages/PrivacyPage";
 import AdminPage from "./pages/AdminPage";
 import ProfilePage from "./pages/ProfilePage";
 import NotFound from "./pages/NotFound";
+import { Onboarding } from "@/components/Onboarding";
 
 
 const queryClient = new QueryClient();
@@ -101,6 +102,7 @@ function App() {
             <Sonner />
             <BrowserRouter>
               <CookieConsent />
+              <Onboarding />
               <Routes>
                 <Route path="/" element={<AppLayout><HomePage /></AppLayout>} />
                 <Route path="/campanhas" element={<AppLayout><CampaignsPage /></AppLayout>} />
