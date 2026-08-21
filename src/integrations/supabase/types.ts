@@ -826,6 +826,10 @@ export type Database = {
     }
     Functions: {
       execute_spin: { Args: { p_user_id: string }; Returns: Json }
+      get_campaign_share_count: {
+        Args: { p_campaign_id: string }
+        Returns: number
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
