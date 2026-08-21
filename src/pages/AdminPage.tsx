@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { useQueryClient, useQuery } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
+import { useSEO } from "@/hooks/useSEO";
 
 const ADMIN_NAV = [
   { id: "dashboard", label: "Dashboard", icon: "📊" },
@@ -33,6 +34,7 @@ const ADMIN_NAV = [
 ];
 
 export default function AdminPage() {
+  useSEO({ title: "Painel Admin", description: "Painel de controle e gestão da plataforma SuperIfa." });
   const { user, profile, isAdmin, isReady, logout } = useAuth();
   const navigate = useNavigate();
   const [section, setSection] = useState("dashboard");
