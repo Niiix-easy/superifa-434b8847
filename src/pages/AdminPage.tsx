@@ -2862,7 +2862,7 @@ function AdminAuditLogs() {
       // Registrar ação de exportação na trilha administrativa
       const { data: { user } } = await supabase.auth.getUser();
       if (user) {
-        await supabase.from("admin_audit_actions").insert({
+        await supabase.from("admin_audit_actions" as any).insert({
           admin_id: user.id,
           action_type: "EXPORT_AUDIT_LOGS",
           details: { count: allLogs.length, filters }
@@ -2872,7 +2872,7 @@ function AdminAuditLogs() {
       const headers = ["Data", "Tabela", "Ação", "Alterado por", "ID Registro", "Dados Antigos", "Dados Novos"];
       const csvRows = [
         headers.join(";"),
-        ...allLogs.map(log => [
+        ...(allLogs as any[]).map(log => [
           new Date(log.created_at).toLocaleString("pt-BR"),
           log.table_name,
           log.action,
@@ -2898,6 +2898,7 @@ function AdminAuditLogs() {
       setExporting(false);
     }
   };
+
 
 
 
