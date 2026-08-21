@@ -3065,9 +3065,19 @@ function AdminAuditActions() {
     <div className="fade-in">
       <div className="flex items-center justify-between mb-5">
         <h1 className="font-['Syne'] font-extrabold text-xl">🛡️ Auditoria de Admins</h1>
-        <Button onClick={handleExportCSV} disabled={exporting} size="sm" variant="secondary">
-          {exporting ? "⌛ Exportando..." : "📥 Exportar CSV"}
-        </Button>
+        <div className="flex gap-2">
+          <Button onClick={handleExportCSV} disabled={exporting} size="sm" variant="secondary">
+            {exporting ? "⌛ Exportando..." : "📥 Exportar CSV"}
+          </Button>
+          <a
+            href="https://github.com/lovable-app/superifa/actions"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center px-3 py-1.5 rounded-lg text-xs font-semibold bg-secondary border border-border text-muted-foreground hover:text-foreground transition-all gap-1.5"
+          >
+            🛡️ Relatório de Segurança (Último Scan)
+          </a>
+        </div>
       </div>
 
       <div className="bg-card border border-border rounded-2xl p-4 mb-6 grid grid-cols-1 md:grid-cols-3 gap-4">
