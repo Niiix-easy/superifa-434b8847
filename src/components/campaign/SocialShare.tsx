@@ -21,31 +21,17 @@ export default function SocialShare({ campaignTitle, campaignSlug, campaignId }:
     setCanNativeShare(typeof navigator.share === "function");
   }, []);
 
-  // Load share count
-  useEffect(() => {
-    const loadCount = async () => {
-      const { count } = await supabase
-        .from("campaign_shares")
-        .select("*", { count: "exact", head: true })
-        .eq("campaign_id", campaignId);
-      setShareCount(count || 0);
-    };
-    loadCount();
-
-    const channel = supabase
-      .channel(`shares-${campaignId}`)
-      .on("postgres_changes", {
-        event: "INSERT",
-        schema: "public",
-        table: "campaign_shares",
-        filter: `campaign_id=eq.${campaignId}`,
-      }, () => {
-        setShareCount(prev => prev + 1);
-      })
-      .subscribe();
-
-    return () => { supabase.removeChannel(channel); };
+  // Load share count (aggregate only — raw rows are private)
+  const loadCount = useCallback(async () => {
+    const { data } = await supabase.rpc("get_campaign_share_count", {
+      p_campaign_id: campaignId,
+    });
+    setShareCount(Number(data) || 0);
   }, [campaignId]);
+
+  useEffect(() => {
+    loadCount();
+  }, [loadCount]);
 
   const trackShare = useCallback(async (platform: string) => {
     await supabase.from("campaign_shares").insert({
@@ -53,7 +39,9 @@ export default function SocialShare({ campaignTitle, campaignSlug, campaignId }:
       platform,
       user_id: user?.id || null,
     });
-  }, [campaignId, user]);
+    loadCount();
+  }, [campaignId, user, loadCount]);
+
 
   const nativeShare = async () => {
     try {
