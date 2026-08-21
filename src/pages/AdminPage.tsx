@@ -2921,7 +2921,26 @@ function AdminAuditLogs() {
       </div>
 
       <div className="bg-card border border-border rounded-2xl p-4 mb-6">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+          <div>
+            <label className="text-xs text-muted-foreground uppercase tracking-wider mb-1.5 block">Início</label>
+            <input 
+              type="date" 
+              value={startDate ? startDate.toISOString().split('T')[0] : ""}
+              onChange={e => { setStartDate(e.target.value ? new Date(e.target.value) : undefined); setPage(1); }}
+              className="w-full px-4 py-2 rounded-xl border border-border bg-secondary text-foreground text-sm outline-none focus:border-primary"
+            />
+          </div>
+          <div>
+            <label className="text-xs text-muted-foreground uppercase tracking-wider mb-1.5 block">Fim</label>
+            <input 
+              type="date" 
+              value={endDate ? endDate.toISOString().split('T')[0] : ""}
+              onChange={e => { setEndDate(e.target.value ? new Date(e.target.value) : undefined); setPage(1); }}
+              className="w-full px-4 py-2 rounded-xl border border-border bg-secondary text-foreground text-sm outline-none focus:border-primary"
+            />
+          </div>
+
           <div>
             <label className="text-xs text-muted-foreground uppercase tracking-wider mb-1.5 block">Buscar (User ID ou Nome Tabela)</label>
             <input 
