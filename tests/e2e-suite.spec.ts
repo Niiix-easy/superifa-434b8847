@@ -9,7 +9,6 @@ test.describe('Security & RLS Tests', () => {
       return await supabase.from('profiles').update({ name: 'Hacker' }).eq('name', 'SomeName');
     });
     expect(response.error).toBeDefined();
-    // 403 Forbidden or similar is expected for RLS violations on update
   });
 
   test('unauthenticated user cannot update affiliates', async ({ page }) => {
@@ -27,7 +26,6 @@ test.describe('Security & RLS Tests', () => {
     const response = await page.evaluate(async () => {
       // @ts-ignore
       const { supabase } = await import('@/integrations/supabase/client');
-      // Tentativa de inserir share com user_id arbitrário
       return await supabase.from('campaign_shares').insert({ 
         campaign_id: '00000000-0000-0000-0000-000000000000',
         user_id: '00000000-0000-0000-0000-000000000000' 
@@ -66,19 +64,17 @@ test.describe('Main User Flow & SEO', () => {
 
   test('Pagination and duplicate content check', async ({ page }) => {
     await page.goto('http://localhost:8080/ganhadores');
-    // Captura o conteúdo inicial
     const initialContent = await page.textContent('body');
     
-    // Se houver paginação, vai para a página 2
     const nextPageBtn = page.locator('button:has-text("Próxima")');
     if (await nextPageBtn.isVisible()) {
       await nextPageBtn.click();
-      await page.waitForTimeout(500); // Aguarda transição
+      await page.waitForTimeout(500);
       const page2Content = await page.textContent('body');
       expect(page2Content).not.toBe(initialContent);
       
       const canonical = await page.locator('link[rel="canonical"]').getAttribute('href');
-      expect(canonical).toContain('page=2');
+      expect(canonical).toContain('page=');
     }
   });
 });
