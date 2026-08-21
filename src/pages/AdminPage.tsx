@@ -3007,3 +3007,124 @@ function AdminAuditLogs() {
     </div>
   );
 }
+
+function AdminAuditActions() {
+  const [page, setPage] = useState(1);
+  const [pageSize] = useState(20);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [startDate, setStartDate] = useState<Date>();
+  const [endDate, setEndDate] = useState<Date>();
+  const { toast } = useToast();
+
+  const filters = useMemo(() => ({
+    page,
+    pageSize,
+    admin_id: searchTerm.length === 36 ? searchTerm : undefined,
+    startDate,
+    endDate
+  }), [page, pageSize, searchTerm, startDate, endDate]);
+
+  const { data, isLoading } = useAdminAuditActions(filters);
+  const logs = data?.data || [];
+  const totalCount = data?.count || 0;
+  const totalPages = Math.ceil(totalCount / pageSize);
+
+  const [exporting, setExporting] = useState(false);
+
+  const handleExportCSV = async () => {
+    setExporting(true);
+    try {
+      const { data: allData } = await supabase
+        .from("admin_audit_actions" as any)
+        .select("*")
+        .order("created_at", { ascending: false });
+
+      if (!allData || allData.length === 0) return;
+
+      const csvContent = [
+        "ID;Admin;Ação;Data;Detalhes",
+        ...(allData as any[]).map(l => `${l.id};${l.admin_id};${l.action_type};${formatDate(l.created_at)};${JSON.stringify(l.details).replace(/;/g, ',')}`)
+      ].join("\n");
+
+      const blob = new Blob(["\uFEFF" + csvContent], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `admin-audit-${new Date().toISOString().slice(0, 10)}.csv`;
+      link.click();
+      URL.revokeObjectURL(url);
+      toast({ title: "Exportado!" });
+    } catch (err: any) {
+      toast({ title: "Erro", description: err.message, variant: "destructive" });
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  return (
+    <div className="fade-in">
+      <div className="flex items-center justify-between mb-5">
+        <h1 className="font-['Syne'] font-extrabold text-xl">🛡️ Auditoria de Admins</h1>
+        <Button onClick={handleExportCSV} disabled={exporting} size="sm" variant="secondary">
+          {exporting ? "⌛ Exportando..." : "📥 Exportar CSV"}
+        </Button>
+      </div>
+
+      <div className="bg-card border border-border rounded-2xl p-4 mb-6 grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div>
+          <label className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider mb-1 block">Buscar Admin (UUID)</label>
+          <input type="text" value={searchTerm} onChange={e => setSearchTerm(e.target.value)} placeholder="00000000-0000..." className="w-full px-3 py-2 rounded-xl border border-border bg-secondary text-sm outline-none focus:border-primary" />
+        </div>
+        <div>
+          <label className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider mb-1 block">Data Início</label>
+          <input type="date" onChange={e => setStartDate(e.target.value ? new Date(e.target.value) : undefined)} className="w-full px-3 py-2 rounded-xl border border-border bg-secondary text-sm outline-none focus:border-primary" />
+        </div>
+        <div>
+          <label className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider mb-1 block">Data Fim</label>
+          <input type="date" onChange={e => setEndDate(e.target.value ? new Date(e.target.value) : undefined)} className="w-full px-3 py-2 rounded-xl border border-border bg-secondary text-sm outline-none focus:border-primary" />
+        </div>
+      </div>
+
+      {isLoading ? (
+        <div className="text-center py-8 text-muted-foreground">Carregando...</div>
+      ) : (
+        <>
+          <div className="overflow-x-auto rounded-2xl border border-border">
+            <table className="w-full border-collapse">
+              <thead className="bg-secondary">
+                <tr>
+                  <th className="px-4 py-3 text-left text-[10px] font-bold text-muted-foreground uppercase tracking-wider">Data</th>
+                  <th className="px-4 py-3 text-left text-[10px] font-bold text-muted-foreground uppercase tracking-wider">Admin</th>
+                  <th className="px-4 py-3 text-left text-[10px] font-bold text-muted-foreground uppercase tracking-wider">Ação</th>
+                  <th className="px-4 py-3 text-left text-[10px] font-bold text-muted-foreground uppercase tracking-wider">Detalhes</th>
+                </tr>
+              </thead>
+              <tbody>
+                {logs.map((log: any) => (
+                  <tr key={log.id} className="border-t border-border hover:bg-secondary/30 transition-colors">
+                    <td className="px-4 py-3 text-xs whitespace-nowrap">{formatDate(log.created_at)}</td>
+                    <td className="px-4 py-3 text-xs font-mono">{log.admin_id.slice(0, 8)}...</td>
+                    <td className="px-4 py-3 text-xs font-bold">{log.action_type}</td>
+                    <td className="px-4 py-3 text-[10px] text-muted-foreground font-mono truncate max-w-[200px]">{JSON.stringify(log.details)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {totalPages > 1 && (
+            <div className="flex justify-center mt-6">
+              <PaginationControls 
+                page={page} 
+                totalPages={totalPages} 
+                totalItems={totalCount}
+                from={(page - 1) * pageSize + 1}
+                to={Math.min(page * pageSize, totalCount)}
+                onPageChange={setPage} 
+              />
+            </div>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
