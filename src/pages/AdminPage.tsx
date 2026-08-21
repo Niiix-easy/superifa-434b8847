@@ -1237,6 +1237,8 @@ function AdminGrampos() {
   const { data: campaigns } = useCampaigns();
   const [selectedCampaign, setSelectedCampaign] = useState("");
   const { data: reservations, isLoading } = useNumberReservations(selectedCampaign);
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
   const [numbersInput, setNumbersInput] = useState("");
   const [note, setNote] = useState("");
   const [saving, setSaving] = useState(false);
