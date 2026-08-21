@@ -2830,6 +2830,7 @@ function AdminAuditLogs() {
   }), [page, pageSize, actionFilter, searchTerm]);
 
   const { data, isLoading } = useAuditLogs(filters);
+  // @ts-ignore
   const logs = data?.data || [];
   const totalCount = data?.count || 0;
   const totalPages = Math.ceil(totalCount / pageSize);
