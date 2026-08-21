@@ -5,6 +5,7 @@ interface SEOProps {
   description?: string;
   canonical?: string;
   image?: string;
+  jsonLD?: object;
 }
 
 function setMeta(selector: string, attr: string, value: string | undefined) {
@@ -19,7 +20,7 @@ function setMeta(selector: string, attr: string, value: string | undefined) {
   el.setAttribute(attr, value);
 }
 
-export function useSEO({ title, description, canonical, image }: SEOProps) {
+export function useSEO({ title, description, canonical, image, jsonLD }: SEOProps) {
   useEffect(() => {
     const base = "SuperIfa";
     const fullTitle = title ? `${title} | ${base}` : `${base} — Rifas Online Seguras`;
@@ -29,12 +30,35 @@ export function useSEO({ title, description, canonical, image }: SEOProps) {
     setMeta('meta[property="og:title"]', "content", fullTitle);
     setMeta('meta[property="og:description"]', "content", description);
     setMeta('meta[property="og:image"]', "content", image);
-    setMeta('meta[property="og:url"]', "content", canonical);
+    
+    const currentUrl = canonical || window.location.href.split(/[?#]/)[0];
+    setMeta('meta[property="og:url"]', "content", currentUrl);
+    
     setMeta('meta[name="twitter:title"]', "content", fullTitle);
     setMeta('meta[name="twitter:description"]', "content", description);
     setMeta('meta[name="twitter:image"]', "content", image);
 
-    const link = document.querySelector('link[rel="canonical"]');
-    if (link && canonical) link.setAttribute("href", canonical);
-  }, [title, description, canonical, image]);
+    let link = document.querySelector('link[rel="canonical"]');
+    if (!link) {
+      link = document.createElement("link");
+      link.setAttribute("rel", "canonical");
+      document.head.appendChild(link);
+    }
+    link.setAttribute("href", currentUrl);
+
+    // JSON-LD handling
+    const scriptId = "seo-json-ld";
+    let script = document.getElementById(scriptId) as HTMLScriptElement;
+    if (jsonLD) {
+      if (!script) {
+        script = document.createElement("script");
+        script.id = scriptId;
+        script.type = "application/ld+json";
+        document.head.appendChild(script);
+      }
+      script.text = JSON.stringify(jsonLD);
+    } else if (script) {
+      script.remove();
+    }
+  }, [title, description, canonical, image, jsonLD]);
 }
