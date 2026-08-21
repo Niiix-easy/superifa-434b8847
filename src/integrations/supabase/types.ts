@@ -80,6 +80,39 @@ export type Database = {
         }
         Relationships: []
       }
+      audit_logs: {
+        Row: {
+          action: string
+          changed_by: string | null
+          created_at: string | null
+          id: string
+          new_data: Json | null
+          old_data: Json | null
+          record_id: string
+          table_name: string
+        }
+        Insert: {
+          action: string
+          changed_by?: string | null
+          created_at?: string | null
+          id?: string
+          new_data?: Json | null
+          old_data?: Json | null
+          record_id: string
+          table_name: string
+        }
+        Update: {
+          action?: string
+          changed_by?: string | null
+          created_at?: string | null
+          id?: string
+          new_data?: Json | null
+          old_data?: Json | null
+          record_id?: string
+          table_name?: string
+        }
+        Relationships: []
+      }
       campaign_shares: {
         Row: {
           campaign_id: string
@@ -466,6 +499,7 @@ export type Database = {
           email: string | null
           id: string
           name: string
+          onboarding_completed: boolean | null
           updated_at: string
           user_id: string
         }
@@ -475,6 +509,7 @@ export type Database = {
           email?: string | null
           id?: string
           name?: string
+          onboarding_completed?: boolean | null
           updated_at?: string
           user_id: string
         }
@@ -484,6 +519,7 @@ export type Database = {
           email?: string | null
           id?: string
           name?: string
+          onboarding_completed?: boolean | null
           updated_at?: string
           user_id?: string
         }
