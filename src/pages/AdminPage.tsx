@@ -2832,7 +2832,7 @@ function AdminAuditLogs() {
     });
   }, [logs, searchTerm, actionFilter]);
 
-  const { currentItems, totalPages, currentPage, goToPage } = usePagination(filteredLogs, 20);
+  const { paginated, totalPages, page, setPage, totalItems, from, to } = usePagination(filteredLogs, { perPage: 20 });
 
   if (isLoading) return <div className="text-center py-10">Carregando logs...</div>;
 
@@ -2884,7 +2884,7 @@ function AdminAuditLogs() {
               </tr>
             </thead>
             <tbody>
-              {currentItems.length > 0 ? currentItems.map((log: any) => (
+              {paginated.length > 0 ? paginated.map((log: any) => (
                 <tr key={log.id} className="border-b border-border hover:bg-secondary/30 transition-colors">
                   <td className="px-4 py-3 text-xs whitespace-nowrap">{formatDate(log.created_at)}</td>
                   <td className="px-4 py-3"><span className="px-2 py-0.5 rounded-md bg-primary/10 text-primary text-[10px] font-bold uppercase">{log.table_name}</span></td>
@@ -2912,9 +2912,12 @@ function AdminAuditLogs() {
 
       {totalPages > 1 && (
         <PaginationControls 
-          currentPage={currentPage} 
+          page={page} 
           totalPages={totalPages} 
-          onPageChange={goToPage} 
+          totalItems={totalItems}
+          from={from}
+          to={to}
+          onPageChange={setPage} 
         />
       )}
     </div>
