@@ -7,7 +7,21 @@ import { useSEO } from "@/hooks/useSEO";
 
 export default function AnnouncementsPage() {
   const { data: announcements, isLoading } = useAnnouncements();
-  useSEO({ title: "Comunicados", description: "Fique por dentro de todas as novidades, atualizações e avisos da plataforma SuperIfa." });
+  useSEO({ 
+    title: "Comunicados", 
+    description: "Fique por dentro de todas as novidades, atualizações e avisos da plataforma SuperIfa.",
+    jsonLD: {
+      "@context": "https://schema.org",
+      "@type": "Blog",
+      "name": "Comunicados SuperIfa",
+      "blogPosts": announcements?.map(a => ({
+        "@type": "BlogPosting",
+        "headline": a.title,
+        "datePublished": a.created_at,
+        "articleBody": a.body?.slice(0, 150)
+      }))
+    }
+  });
 
   const { paginated, page, setPage, totalPages, totalItems, from, to } = usePagination(announcements || [], { perPage: 10 });
 

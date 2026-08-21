@@ -9,7 +9,16 @@ import PaginationControls from "@/components/PaginationControls";
 import { useSEO } from "@/hooks/useSEO";
 
 export default function MyTicketsPage() {
-  useSEO({ title: "Meus Títulos", description: "Acesse seus números da sorte e histórico de pedidos na SuperIfa." });
+  useSEO({ 
+    title: "Meus Títulos", 
+    description: "Acesse seus números da sorte e histórico de pedidos na SuperIfa.",
+    jsonLD: {
+      "@context": "https://schema.org",
+      "@type": "WebPage",
+      "name": "Meus Títulos - SuperIfa",
+      "description": "Área do usuário para consulta de números da sorte"
+    }
+  });
   const { user, profile } = useAuth();
   const { data: orders } = useOrders(user?.id);
   const { data: campaigns } = useCampaigns();
