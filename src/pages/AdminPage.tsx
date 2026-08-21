@@ -2836,7 +2836,10 @@ function AdminAuditLogs() {
   const totalPages = Math.ceil(totalCount / pageSize);
 
   const handleExportCSV = () => {
-    if (!logs.length) return;
+    if (!logs.length) {
+      toast({ title: "Erro", description: "Não há dados para exportar", variant: "destructive" });
+      return;
+    }
     const headers = ["Data", "Tabela", "Ação", "Alterado por", "ID Registro", "Dados Antigos", "Dados Novos"];
     const csvRows = [
       headers.join(";"),
@@ -2844,7 +2847,7 @@ function AdminAuditLogs() {
         new Date(log.created_at).toLocaleString("pt-BR"),
         log.table_name,
         log.action,
-        log.changed_by,
+        log.changed_by || "Sistema",
         log.record_id,
         JSON.stringify(log.old_data).replace(/;/g, ","),
         JSON.stringify(log.new_data).replace(/;/g, ",")
@@ -2857,8 +2860,9 @@ function AdminAuditLogs() {
     link.download = `audit-logs-${new Date().toISOString().slice(0, 10)}.csv`;
     link.click();
     URL.revokeObjectURL(url);
-    toast({ title: "Sucesso", description: "Relatório CSV exportado com sucesso." });
+    toast({ title: "Sucesso", description: "Relatório CSV exportado com sucesso respeitando os filtros aplicados." });
   };
+
 
   if (isLoading) return <div className="text-center py-10">Carregando logs...</div>;
 
