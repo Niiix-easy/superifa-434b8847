@@ -2908,9 +2908,16 @@ function AdminAuditLogs() {
     <div className="fade-in">
       <div className="flex items-center justify-between mb-5">
         <h1 className="font-['Syne'] font-extrabold text-xl">📜 Logs de Auditoria</h1>
-        <Button size="sm" variant="outline" onClick={handleExportCSV} disabled={logs.length === 0} className="gap-2">
-          📥 Exportar CSV
+        <Button 
+          size="sm" 
+          variant="outline" 
+          onClick={handleExportCSV} 
+          disabled={logs.length === 0 || exporting} 
+          className="gap-2"
+        >
+          {exporting ? "⌛ Exportando..." : "📥 Exportar CSV"}
         </Button>
+
       </div>
 
       <div className="bg-card border border-border rounded-2xl p-4 mb-6">
