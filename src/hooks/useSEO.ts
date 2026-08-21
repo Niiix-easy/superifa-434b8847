@@ -31,7 +31,16 @@ export function useSEO({ title, description, canonical, image, jsonLD }: SEOProp
     setMeta('meta[property="og:description"]', "content", description);
     setMeta('meta[property="og:image"]', "content", image);
     
-    const currentUrl = canonical || window.location.href.split(/[?#]/)[0];
+    const url = new URL(window.location.href);
+    const searchParams = new URLSearchParams(url.search);
+    // Remove transient params like ?ref or ?session to keep canonical clean
+    searchParams.delete('ref');
+    searchParams.delete('code');
+    searchParams.delete('session_id');
+    
+    const cleanSearch = searchParams.toString();
+    const currentUrl = canonical || (url.origin + url.pathname + (cleanSearch ? '?' + cleanSearch : ''));
+    
     setMeta('meta[property="og:url"]', "content", currentUrl);
     
     setMeta('meta[name="twitter:title"]', "content", fullTitle);

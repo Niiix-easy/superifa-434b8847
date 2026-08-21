@@ -7,10 +7,26 @@ export function Onboarding() {
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
-    const hasSeenOnboarding = localStorage.getItem("has_seen_onboarding");
-    if (!hasSeenOnboarding) {
+    async function checkStatus() {
+      const hasSeenOnboarding = localStorage.getItem("has_seen_onboarding");
+      if (hasSeenOnboarding) return;
+
+      const { data: { user } } = await supabase.auth.getUser();
+      if (user) {
+        const { data } = await supabase
+          .from("profiles")
+          .select("onboarding_completed")
+          .eq("user_id", user.id)
+          .maybeSingle();
+        
+        if (data?.onboarding_completed) {
+          localStorage.setItem("has_seen_onboarding", "true");
+          return;
+        }
+      }
       setOpen(true);
     }
+    checkStatus();
   }, []);
 
   const steps = [
@@ -32,11 +48,18 @@ export function Onboarding() {
     },
   ];
 
-  const handleNext = () => {
+  const handleNext = async () => {
     if (step < steps.length - 1) {
       setStep(step + 1);
     } else {
       localStorage.setItem("has_seen_onboarding", "true");
+      const { data: { user } } = await supabase.auth.getUser();
+      if (user) {
+        await supabase
+          .from("profiles")
+          .update({ onboarding_completed: true })
+          .eq("user_id", user.id);
+      }
       setOpen(false);
     }
   };

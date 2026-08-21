@@ -7,23 +7,25 @@ import { useSEO } from "@/hooks/useSEO";
 
 export default function AnnouncementsPage() {
   const { data: announcements, isLoading } = useAnnouncements();
+  const { paginated, page, setPage, totalPages, totalItems, from, to } = usePagination(announcements || [], { perPage: 10 });
+
   useSEO({ 
-    title: "Comunicados", 
+    title: page > 1 ? `Comunicados (Página ${page})` : "Comunicados", 
     description: "Fique por dentro de todas as novidades, atualizações e avisos da plataforma SuperIfa.",
+    canonical: page > 1 ? `https://superifa.lovable.app/comunicados?page=${page}` : "https://superifa.lovable.app/comunicados",
     jsonLD: {
       "@context": "https://schema.org",
       "@type": "Blog",
       "name": "Comunicados SuperIfa",
-      "blogPosts": announcements?.map(a => ({
+      "blogPosts": paginated?.map(a => ({
         "@type": "BlogPosting",
         "headline": a.title,
         "datePublished": a.created_at,
-        "articleBody": a.body?.slice(0, 150)
+        "articleBody": a.body?.slice(0, 150),
+        "url": `https://superifa.lovable.app/comunicado/${a.slug}`
       }))
     }
   });
-
-  const { paginated, page, setPage, totalPages, totalItems, from, to } = usePagination(announcements || [], { perPage: 10 });
 
   return (
     <div className="fade-in">
