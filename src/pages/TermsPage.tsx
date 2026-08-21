@@ -1,4 +1,7 @@
+import { useSEO } from "@/hooks/useSEO";
+
 export default function TermsPage() {
+  useSEO({ title: "Termos de Uso", description: "Leia os termos e condições de uso da plataforma SuperIfa. Transparência e segurança em primeiro lugar." });
   return (
     <div className="fade-in">
       <h1 className="font-['Syne'] font-extrabold text-xl mb-5">📜 Termos de Uso</h1>

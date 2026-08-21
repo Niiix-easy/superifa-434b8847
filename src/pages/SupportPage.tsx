@@ -5,8 +5,10 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
+import { useSEO } from "@/hooks/useSEO";
 
 export default function SupportPage() {
+  useSEO({ title: "Suporte", description: "Central de atendimento SuperIfa. Entre em contato conosco para tirar dúvidas ou resolver problemas." });
   const { user } = useAuth();
   const { data: disputes } = useUserDisputes(user?.id);
   const queryClient = useQueryClient();
