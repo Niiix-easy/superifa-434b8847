@@ -1,3 +1,4 @@
+
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -206,16 +207,37 @@ export function useUserDisputes(userId: string | undefined) {
   });
 }
 
-export function useAuditLogs() {
+export interface AuditLogFilters {
+  table_name?: string;
+  action?: string;
+  changed_by?: string;
+  record_id?: string;
+  page: number;
+  pageSize: number;
+}
+
+export function useAuditLogs(filters: AuditLogFilters = { page: 1, pageSize: 20 }) {
   return useQuery({
-    queryKey: ["audit_logs"],
+    queryKey: ["audit_logs", filters],
     queryFn: async () => {
-      const { data, error } = await supabase
+      let query = supabase
         .from("audit_logs" as any)
-        .select("*")
-        .order("created_at", { ascending: false });
+        .select("*", { count: "exact" });
+
+      if (filters.table_name) query = query.eq("table_name", filters.table_name);
+      if (filters.action) query = query.eq("action", filters.action);
+      if (filters.changed_by) query = query.eq("changed_by", filters.changed_by);
+      if (filters.record_id) query = query.eq("record_id", filters.record_id);
+
+      const from = (filters.page - 1) * filters.pageSize;
+      const to = from + filters.pageSize - 1;
+
+      const { data, error, count } = await query
+        .order("created_at", { ascending: false })
+        .range(from, to);
+
       if (error) throw error;
-      return data as any[];
+      return { data: data as any[], count: count || 0 };
     },
   });
 }
