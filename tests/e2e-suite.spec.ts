@@ -63,4 +63,22 @@ test.describe('Main User Flow & SEO', () => {
     const canonical = await page.locator('link[rel="canonical"]').getAttribute('href');
     expect(canonical).toBe('https://superifa.lovable.app/ganhadores');
   });
+
+  test('Pagination and duplicate content check', async ({ page }) => {
+    await page.goto('http://localhost:8080/ganhadores');
+    // Captura o conteúdo inicial
+    const initialContent = await page.textContent('body');
+    
+    // Se houver paginação, vai para a página 2
+    const nextPageBtn = page.locator('button:has-text("Próxima")');
+    if (await nextPageBtn.isVisible()) {
+      await nextPageBtn.click();
+      await page.waitForTimeout(500); // Aguarda transição
+      const page2Content = await page.textContent('body');
+      expect(page2Content).not.toBe(initialContent);
+      
+      const canonical = await page.locator('link[rel="canonical"]').getAttribute('href');
+      expect(canonical).toContain('page=2');
+    }
+  });
 });

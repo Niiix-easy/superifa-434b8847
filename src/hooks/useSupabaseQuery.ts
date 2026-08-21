@@ -205,3 +205,17 @@ export function useUserDisputes(userId: string | undefined) {
     enabled: !!userId,
   });
 }
+
+export function useAuditLogs() {
+  return useQuery({
+    queryKey: ["audit_logs"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("audit_logs" as any)
+        .select("*")
+        .order("created_at", { ascending: false });
+      if (error) throw error;
+      return data as any[];
+    },
+  });
+}
