@@ -6,7 +6,7 @@ import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, Responsive
 import MediaGrid from "@/components/MediaGrid";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
-import { useCampaigns, usePixAccounts, useAllOrders, useAnnouncements, useCoupons, useWinners, useNumberReservations, useOrdersByCampaign, useAllAffiliates, useAllDisputes } from "@/hooks/useSupabaseQuery";
+import { useCampaigns, usePixAccounts, useAllOrders, useAnnouncements, useCoupons, useWinners, useNumberReservations, useOrdersByCampaign, useAllAffiliates, useAllDisputes, useAuditLogs } from "@/hooks/useSupabaseQuery";
 import { formatCurrency, formatDate } from "@/lib/mockData";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
@@ -30,6 +30,7 @@ const ADMIN_NAV = [
   { id: "abuse", label: "Abuso", icon: "🚨" },
   { group: "Configurações" },
   { id: "pix", label: "Contas PIX", icon: "💚" },
+  { id: "audit", label: "Auditoria", icon: "📜" },
   { id: "settings", label: "Plataforma", icon: "⚙️" },
 ];
 
@@ -2808,6 +2809,117 @@ function AdminSettings() {
           {sendingPush ? "⟳ Enviando..." : "📤 Enviar push"}
         </Button>
       </div>
+    </div>
+  );
+}
+
+function AdminAuditLogs() {
+  const { data: logs, isLoading } = useAuditLogs();
+  const [searchTerm, setSearchTerm] = useState("");
+  const [actionFilter, setActionFilter] = useState("all");
+
+  const filteredLogs = useMemo(() => {
+    if (!logs) return [];
+    return logs.filter(log => {
+      const matchesSearch = 
+        log.changed_by?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        log.table_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        log.record_id?.toLowerCase().includes(searchTerm.toLowerCase());
+      
+      const matchesAction = actionFilter === "all" || log.action === actionFilter;
+      
+      return matchesSearch && matchesAction;
+    });
+  }, [logs, searchTerm, actionFilter]);
+
+  const { paginated, totalPages, page, setPage, totalItems, from, to } = usePagination(filteredLogs, { perPage: 20 });
+
+  if (isLoading) return <div className="text-center py-10">Carregando logs...</div>;
+
+  return (
+    <div className="fade-in">
+      <div className="flex items-center justify-between mb-5">
+        <h1 className="font-['Syne'] font-extrabold text-xl">📜 Logs de Auditoria</h1>
+      </div>
+
+      <div className="bg-card border border-border rounded-2xl p-4 mb-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label className="text-xs text-muted-foreground uppercase tracking-wider mb-1.5 block">Buscar (User ID, Tabela, Registro)</label>
+            <input 
+              type="text" 
+              value={searchTerm}
+              onChange={e => setSearchTerm(e.target.value)}
+              placeholder="Ex: UUID do usuário..."
+              className="w-full px-4 py-2 rounded-xl border border-border bg-secondary text-foreground text-sm outline-none focus:border-primary"
+            />
+          </div>
+          <div>
+            <label className="text-xs text-muted-foreground uppercase tracking-wider mb-1.5 block">Filtrar Ação</label>
+            <Select value={actionFilter} onValueChange={setActionFilter}>
+              <SelectTrigger className="w-full bg-secondary border-border rounded-xl">
+                <SelectValue placeholder="Todas as ações" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Todas as ações</SelectItem>
+                <SelectItem value="INSERT">INSERT</SelectItem>
+                <SelectItem value="UPDATE">UPDATE</SelectItem>
+                <SelectItem value="DELETE">DELETE</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+      </div>
+
+      <div className="bg-card border border-border rounded-2xl overflow-hidden mb-4">
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-sm border-collapse">
+            <thead>
+              <tr className="border-b border-border bg-secondary/50">
+                <th className="px-4 py-3 font-semibold text-muted-foreground">Data</th>
+                <th className="px-4 py-3 font-semibold text-muted-foreground">Tabela</th>
+                <th className="px-4 py-3 font-semibold text-muted-foreground">Ação</th>
+                <th className="px-4 py-3 font-semibold text-muted-foreground">Alterado por</th>
+                <th className="px-4 py-3 font-semibold text-muted-foreground">ID Registro</th>
+              </tr>
+            </thead>
+            <tbody>
+              {paginated.length > 0 ? paginated.map((log: any) => (
+                <tr key={log.id} className="border-b border-border hover:bg-secondary/30 transition-colors">
+                  <td className="px-4 py-3 text-xs whitespace-nowrap">{formatDate(log.created_at)}</td>
+                  <td className="px-4 py-3"><span className="px-2 py-0.5 rounded-md bg-primary/10 text-primary text-[10px] font-bold uppercase">{log.table_name}</span></td>
+                  <td className="px-4 py-3">
+                    <span className={`text-[10px] font-bold px-2 py-0.5 rounded-md ${
+                      log.action === 'DELETE' ? 'bg-destructive/10 text-destructive' : 
+                      log.action === 'INSERT' ? 'bg-[hsl(var(--green))]/10 text-[hsl(var(--green))]' : 
+                      'bg-[hsl(var(--gold))]/10 text-[hsl(var(--gold))]'
+                    }`}>
+                      {log.action}
+                    </span>
+                  </td>
+                  <td className="px-4 py-3 text-xs font-mono text-muted-foreground truncate max-w-[120px]" title={log.changed_by}>{log.changed_by?.slice(0,8)}...</td>
+                  <td className="px-4 py-3 text-xs font-mono text-muted-foreground truncate max-w-[120px]" title={log.record_id}>{log.record_id?.slice(0,8)}...</td>
+                </tr>
+              )) : (
+                <tr>
+                  <td colSpan={5} className="px-4 py-8 text-center text-muted-foreground">Nenhum log encontrado.</td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {totalPages > 1 && (
+        <PaginationControls 
+          page={page} 
+          totalPages={totalPages} 
+          totalItems={totalItems}
+          from={from}
+          to={to}
+          onPageChange={setPage} 
+        />
+      )}
     </div>
   );
 }
