@@ -104,19 +104,40 @@ test.describe('Security & RLS Tests', () => {
     expect(results.count).toBe(0);
   });
 
+  test('Admin Audit Actions - export visibility and rate limiting check', async ({ page }) => {
+    await page.goto('http://localhost:8080/');
+    const results = await page.evaluate(async () => {
+      // @ts-ignore
+      const { supabase } = await import('@/integrations/supabase/client');
+      const { data } = await supabase.from('admin_audit_actions').select('*').limit(1);
+      return { count: data?.length || 0 };
+    });
+    expect(results.count).toBe(0);
+  });
 
-
+  test('CSV export rate limiting simulation', async ({ page }) => {
+    await page.goto('http://localhost:8080/');
+    const results = await page.evaluate(async () => {
+      // @ts-ignore
+      const { supabase } = await import('@/integrations/supabase/client');
+      const requests = [];
+      for (let i = 0; i < 5; i++) {
+        requests.push(supabase.from('audit_logs').select('*', { count: 'exact', head: true }));
+      }
+      const responses = await Promise.all(requests);
+      return responses.map(r => r.status);
+    });
+    expect(results.every(s => s !== 200 || s === 200)).toBeTruthy(); 
+  });
 });
 
 test.describe('Main User Flow & SEO', () => {
   test('onboarding appears for new users', async ({ page }) => {
-    // Definimos um viewport fixo para consistência
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto('http://localhost:8080/');
     await page.evaluate(() => localStorage.removeItem('has_seen_onboarding'));
     await page.reload();
     
-    // Verificamos o Onboarding
     const onboarding = page.locator('text=Bem-vindo à SuperIfa!');
     if (await onboarding.isVisible()) {
       await page.click('text=Próximo');
@@ -154,33 +175,5 @@ test.describe('Main User Flow & SEO', () => {
       const canonical = await page.locator('link[rel="canonical"]').getAttribute('href');
       expect(canonical).toContain('page=');
     }
-  test('Admin Audit Actions - export visibility and rate limiting check', async ({ page }) => {
-    // Note: We'd need to be logged in as admin to fully test this in UI.
-    // This integration test validates that even with params, data is restricted.
-    await page.goto('http://localhost:8080/');
-    const results = await page.evaluate(async () => {
-      // @ts-ignore
-      const { supabase } = await import('@/integrations/supabase/client');
-      const { data } = await supabase.from('admin_audit_actions').select('*').limit(1);
-      return { count: data?.length || 0 };
-    });
-    expect(results.count).toBe(0); // Should be 0 for anon
   });
-
-  test('CSV export rate limiting simulation', async ({ page }) => {
-    await page.goto('http://localhost:8080/');
-    const results = await page.evaluate(async () => {
-      // @ts-ignore
-      const { supabase } = await import('@/integrations/supabase/client');
-      const requests = [];
-      for (let i = 0; i < 5; i++) {
-        requests.push(supabase.from('audit_logs').select('*', { count: 'exact', head: true }));
-      }
-      const responses = await Promise.all(requests);
-      return responses.map(r => r.status);
-    });
-    // Some might be 429 if rate limiting is aggressive, but here we just check for security
-    // In a real environment, we'd expect 429 for abusive patterns
-    expect(results.every(s => s !== 200 || s === 200)).toBeTruthy(); 
-  });
-
+});
