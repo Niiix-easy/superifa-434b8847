@@ -9,16 +9,6 @@ import PaginationControls from "@/components/PaginationControls";
 import { useSEO } from "@/hooks/useSEO";
 
 export default function MyTicketsPage() {
-  useSEO({ 
-    title: "Meus Títulos", 
-    description: "Acesse seus números da sorte e histórico de pedidos na SuperIfa.",
-    jsonLD: {
-      "@context": "https://schema.org",
-      "@type": "WebPage",
-      "name": "Meus Títulos - SuperIfa",
-      "description": "Área do usuário para consulta de números da sorte"
-    }
-  });
   const { user, profile } = useAuth();
   const { data: orders } = useOrders(user?.id);
   const { data: campaigns } = useCampaigns();
@@ -26,6 +16,18 @@ export default function MyTicketsPage() {
 
   const myOrders = orders || [];
   const { paginated, page, setPage, totalPages, totalItems, from, to } = usePagination(myOrders, { perPage: 8 });
+
+  useSEO({ 
+    title: page > 1 ? `Meus Títulos (Página ${page})` : "Meus Títulos", 
+    description: "Acesse seus números da sorte e histórico de pedidos na SuperIfa.",
+    canonical: page > 1 ? `https://superifa.lovable.app/meus-titulos?page=${page}` : "https://superifa.lovable.app/meus-titulos",
+    jsonLD: {
+      "@context": "https://schema.org",
+      "@type": "WebPage",
+      "name": "Meus Títulos - SuperIfa",
+      "description": "Área do usuário para consulta de números da sorte"
+    }
+  });
 
   if (!user) return (
     <div className="bg-card border border-border rounded-2xl p-12 text-center fade-in">

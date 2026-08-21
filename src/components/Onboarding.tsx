@@ -1,16 +1,33 @@
 import { useState, useEffect } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { supabase } from "@/integrations/supabase/client";
 
 export function Onboarding() {
   const [step, setStep] = useState(0);
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
-    const hasSeenOnboarding = localStorage.getItem("has_seen_onboarding");
-    if (!hasSeenOnboarding) {
+    async function checkStatus() {
+      const hasSeenOnboarding = localStorage.getItem("has_seen_onboarding");
+      if (hasSeenOnboarding) return;
+
+      const { data: { user } } = await supabase.auth.getUser();
+      if (user) {
+        const { data } = await supabase
+          .from("profiles")
+          .select("onboarding_completed")
+          .eq("user_id", user.id)
+          .maybeSingle();
+        
+        if ((data as any)?.onboarding_completed) {
+          localStorage.setItem("has_seen_onboarding", "true");
+          return;
+        }
+      }
       setOpen(true);
     }
+    checkStatus();
   }, []);
 
   const steps = [
@@ -32,11 +49,18 @@ export function Onboarding() {
     },
   ];
 
-  const handleNext = () => {
+  const handleNext = async () => {
     if (step < steps.length - 1) {
       setStep(step + 1);
     } else {
       localStorage.setItem("has_seen_onboarding", "true");
+      const { data: { user } } = await supabase.auth.getUser();
+      if (user) {
+        await supabase
+          .from("profiles")
+          .update({ onboarding_completed: true } as any)
+          .eq("user_id", user.id);
+      }
       setOpen(false);
     }
   };

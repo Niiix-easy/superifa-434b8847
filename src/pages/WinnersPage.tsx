@@ -5,27 +5,30 @@ import { useSEO } from "@/hooks/useSEO";
 
 export default function WinnersPage() {
   const { data: winners, isLoading } = useWinners();
+  const { paginated, page, setPage, totalPages, totalItems, from, to } = usePagination(winners || [], { perPage: 10 });
+
   useSEO({ 
-    title: "Ganhadores", 
+    title: page > 1 ? `Ganhadores (Página ${page})` : "Ganhadores", 
     description: "Confira a lista de ganhadores dos sorteios da SuperIfa. Resultados transparentes e prêmios entregues.",
+    canonical: page > 1 ? `https://superifa.lovable.app/ganhadores?page=${page}` : "https://superifa.lovable.app/ganhadores",
     jsonLD: {
       "@context": "https://schema.org",
       "@type": "ItemList",
       "name": "Ganhadores SuperIfa",
       "description": "Lista de ganhadores de prêmios",
-      "itemListElement": winners?.map((w, index) => ({
+      "numberOfItems": winners?.length || 0,
+      "itemListElement": paginated?.map((w, index) => ({
         "@type": "ListItem",
-        "position": index + 1,
+        "position": (page - 1) * 10 + index + 1,
         "item": {
           "@type": "Person",
           "name": w.name,
-          "award": w.prize
+          "award": w.prize,
+          "description": `Ganhador da campanha ${w.campaign}`
         }
       }))
     }
   });
-
-  const { paginated, page, setPage, totalPages, totalItems, from, to } = usePagination(winners || [], { perPage: 10 });
 
   return (
     <div className="fade-in">
