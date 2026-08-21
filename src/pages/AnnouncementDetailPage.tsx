@@ -3,10 +3,15 @@ import { ArrowLeft } from "lucide-react";
 import { useAnnouncementBySlug } from "@/hooks/useSupabaseQuery";
 import { formatDate } from "@/lib/mockData";
 import { Button } from "@/components/ui/button";
+import { useSEO } from "@/hooks/useSEO";
 
 export default function AnnouncementDetailPage() {
   const { slug } = useParams<{ slug: string }>();
   const { data: a, isLoading } = useAnnouncementBySlug(slug || "");
+  useSEO({ 
+    title: a?.title || "Comunicado", 
+    description: a?.body?.slice(0, 160) || "Detalhes do comunicado SuperIfa." 
+  });
 
   if (isLoading) return <div className="text-center py-16 text-muted-foreground">Carregando...</div>;
 
