@@ -214,7 +214,10 @@ export interface AuditLogFilters {
   record_id?: string;
   page: number;
   pageSize: number;
+  startDate?: Date;
+  endDate?: Date;
 }
+
 
 export function useAuditLogs(filters: AuditLogFilters = { page: 1, pageSize: 20 }) {
   return useQuery({
@@ -228,6 +231,9 @@ export function useAuditLogs(filters: AuditLogFilters = { page: 1, pageSize: 20 
       if (filters.action) query = query.eq("action", filters.action);
       if (filters.changed_by) query = query.eq("changed_by", filters.changed_by);
       if (filters.record_id) query = query.eq("record_id", filters.record_id);
+      if (filters.startDate) query = query.gte("created_at", filters.startDate.toISOString());
+      if (filters.endDate) query = query.lte("created_at", filters.endDate.toISOString());
+
 
       const from = (filters.page - 1) * filters.pageSize;
       const to = from + filters.pageSize - 1;

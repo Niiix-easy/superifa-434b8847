@@ -56,13 +56,31 @@ test.describe('Security & RLS Tests', () => {
   });
 
   test('Admin access restricted to non-admins', async ({ page }) => {
-    // Tenta acessar /admin sem estar logado
     await page.goto('http://localhost:8080/admin');
     await page.waitForTimeout(1000);
-    // Deve mostrar o aviso de login ou cadeado (baseado no AdminPage.tsx)
     const lockIcon = page.locator('text=🔐');
     expect(await lockIcon.isVisible()).toBeTruthy();
   });
+
+  test('RLS Audit Logs protection for anon and authenticated', async ({ page }) => {
+    await page.goto('http://localhost:8080/');
+    const results = await page.evaluate(async () => {
+      // @ts-ignore
+      const { supabase } = await import('@/integrations/supabase/client');
+      const anonRead = await supabase.from('audit_logs').select('*').limit(1);
+      const filterBypass = await supabase.from('audit_logs')
+        .select('*')
+        .gte('created_at', '2000-01-01')
+        .limit(1);
+      return { 
+        anonReadCount: anonRead.data?.length || 0,
+        filterBypassCount: filterBypass.data?.length || 0
+      };
+    });
+    expect(results.anonReadCount).toBe(0);
+    expect(results.filterBypassCount).toBe(0);
+  });
+
 
 });
 
