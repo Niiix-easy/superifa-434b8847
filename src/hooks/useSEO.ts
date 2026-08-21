@@ -5,6 +5,7 @@ interface SEOProps {
   description?: string;
   canonical?: string;
   image?: string;
+  jsonLD?: object;
 }
 
 function setMeta(selector: string, attr: string, value: string | undefined) {
