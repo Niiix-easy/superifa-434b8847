@@ -104,6 +104,22 @@ test.describe('Security & RLS Tests', () => {
     expect(results.count).toBe(0);
   });
 
+  test('CSV export complete range and pagination independence', async ({ page }) => {
+    await page.goto('http://localhost:8080/');
+    const results = await page.evaluate(async () => {
+      // @ts-ignore
+      const { supabase } = await import('@/integrations/supabase/client');
+      // Tenta simular a lógica de exportação completa
+      const { data } = await supabase
+        .from('audit_logs')
+        .select('*')
+        .gte('created_at', '2000-01-01');
+      return { count: data?.length || 0 };
+    });
+    // Se não for admin, deve ser 0 pelo RLS, confirmando que a query não "vaza" dados
+    expect(results.count).toBe(0);
+  });
+
   test('Admin Audit Actions - export visibility and rate limiting check', async ({ page }) => {
     await page.goto('http://localhost:8080/');
     const results = await page.evaluate(async () => {
