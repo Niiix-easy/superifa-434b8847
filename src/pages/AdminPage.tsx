@@ -125,6 +125,7 @@ export default function AdminPage() {
 
 // ─── DASHBOARD ────────────────────────────────────────────────────────────
 function AdminDashboard() {
+  const { toast } = useToast();
   const { data: campaigns } = useCampaigns();
   const { data: orders } = useAllOrders();
   const { data: affiliates } = useAllAffiliates();
