@@ -2818,16 +2818,20 @@ function AdminAuditLogs() {
   const [pageSize] = useState(20);
   const [searchTerm, setSearchTerm] = useState("");
   const [actionFilter, setActionFilter] = useState("all");
+  const [startDate, setStartDate] = useState<Date>();
+  const [endDate, setEndDate] = useState<Date>();
   const { toast } = useToast();
 
   const filters = useMemo(() => ({
     page,
     pageSize,
     action: actionFilter === "all" ? undefined : actionFilter,
-    // Simplificando busca: se for UUID, tentamos filtrar por record_id ou changed_by
     changed_by: searchTerm.length === 36 ? searchTerm : undefined,
-    table_name: searchTerm.length > 0 && searchTerm.length < 36 ? searchTerm : undefined
-  }), [page, pageSize, actionFilter, searchTerm]);
+    table_name: searchTerm.length > 0 && searchTerm.length < 36 ? searchTerm : undefined,
+    startDate,
+    endDate
+  }), [page, pageSize, actionFilter, searchTerm, startDate, endDate]);
+
 
   const { data, isLoading } = useAuditLogs(filters);
   // @ts-ignore
