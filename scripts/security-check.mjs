@@ -57,7 +57,9 @@ async function suite(label, token) {
     ["execute_spin", { p_user_id: ZERO }],
   ]) {
     const r = await api(`/rest/v1/rpc/${fn}`, { token, method: "POST", body: args });
-    ok(`[${label}] RPC ${fn} bloqueada`, r.status >= 400, `HTTP ${r.status}`);
+    // execute_spin é pública para usuários logados, mas recusa user_id alheio com {error:"Unauthorized"}
+    const refused = r.status >= 400 || r.data?.error === "Unauthorized";
+    ok(`[${label}] RPC ${fn} bloqueada`, refused, `HTTP ${r.status}${r.data?.error ? " " + r.data.error : ""}`);
   }
   // Tabelas sensíveis (base dos channels realtime) não devem vazar linhas
   for (const t of ["audit_logs", "admin_audit_actions", "commission_payouts", "disputes", "pix_accounts", "spin_abuse_logs"]) {

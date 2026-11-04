@@ -31,11 +31,18 @@ jobs:
         test -f public/sitemap.xml
         grep -q "Sitemap:" public/robots.txt
         grep -q "https://superifa.lovable.app" public/sitemap.xml
-    - name: Run Security Scan
+    - name: Security regression tests (RPCs, RLS, channels, smoke)
+      env:
+        TEST_USER_EMAIL: ${{ secrets.TEST_USER_EMAIL }}
+        TEST_USER_PASSWORD: ${{ secrets.TEST_USER_PASSWORD }}
+      run: node scripts/security-check.mjs | tee security-check-report.txt
+    - name: Run Security Scan (fail on relevant findings)
       run: |
-        npx lovable-exec security-scan --fail-on-new > security-scan-report.txt
+        set -o pipefail
+        npx lovable-exec security-scan --fail-on-new --json > security-scan.json
+        node scripts/security-check.mjs --scan security-scan.json | tee -a security-check-report.txt
         echo "SECURITY SCAN REPORT" > security-findings.md
-        cat security-scan-report.txt >> security-findings.md
+        cat security-check-report.txt >> security-findings.md
     - name: Archive Security Findings
       uses: actions/upload-artifact@v4
       with:
