@@ -1,0 +1,110 @@
+#!/usr/bin/env node
+// Verificação de segurança automatizada (sem dependências).
+// Uso:
+//   node scripts/security-check.mjs                 -> testes de RPC/RLS/channels + smoke test
+//   node scripts/security-check.mjs --scan scan.json -> também valida que internal_ids corrigidos não voltaram
+// Variáveis opcionais: SUPABASE_URL, SUPABASE_ANON_KEY, BASE_URL, TEST_USER_EMAIL, TEST_USER_PASSWORD
+import { readFileSync, existsSync } from "node:fs";
+
+const env = {};
+if (existsSync(".env")) {
+  for (const l of readFileSync(".env", "utf8").split("\n")) {
+    const m = l.match(/^(\w+)="?([^"]*)"?$/);
+    if (m) env[m[1]] = m[2];
+  }
+}
+const URL_ = process.env.SUPABASE_URL || env.VITE_SUPABASE_URL;
+const KEY = process.env.SUPABASE_ANON_KEY || env.VITE_SUPABASE_PUBLISHABLE_KEY;
+const BASE_URL = process.env.BASE_URL || "https://superifa.lovable.app";
+const ZERO = "00000000-0000-0000-0000-000000000000";
+
+export const FIXED_INTERNAL_IDS = [
+  "SUPA_anon_security_definer_function_executable",
+  "SUPA_authenticated_security_definer_function_executable",
+  "SUPA_function_search_path_mutable",
+  "affiliates_update_missing_withcheck",
+  "campaign_shares_insert_spoof_user_id",
+  "profiles_update_missing_withcheck",
+  "campaign_shares_null_user_visibility",
+  "commission_payouts_disputes_realtime_broadcast",
+  "pix_accounts_no_public_select",
+  "campaign_media_public_bucket_no_ownership_check",
+];
+
+let failures = 0;
+const ok = (name, pass, detail = "") => {
+  console.log(`${pass ? "PASS" : "FAIL"}  ${name}${detail ? "  (" + detail + ")" : ""}`);
+  if (!pass) failures++;
+};
+
+async function api(path, { token = KEY, method = "GET", body } = {}) {
+  const r = await fetch(`${URL_}${path}`, {
+    method,
+    headers: { apikey: KEY, Authorization: `Bearer ${token}`, "Content-Type": "application/json", Prefer: "return=representation" },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  let data = null;
+  try { data = await r.json(); } catch {}
+  return { status: r.status, data };
+}
+const rows = (r) => (Array.isArray(r.data) ? r.data.length : 0);
+
+async function suite(label, token) {
+  // RPCs internas devem estar bloqueadas
+  for (const [fn, args] of [
+    ["check_rpc_accessibility", {}],
+    ["use_spin_credit", { p_user_id: ZERO }],
+    ["execute_spin", { p_user_id: ZERO }],
+  ]) {
+    const r = await api(`/rest/v1/rpc/${fn}`, { token, method: "POST", body: args });
+    ok(`[${label}] RPC ${fn} bloqueada`, r.status >= 400, `HTTP ${r.status}`);
+  }
+  // Tabelas sensíveis (base dos channels realtime) não devem vazar linhas
+  for (const t of ["audit_logs", "admin_audit_actions", "commission_payouts", "disputes", "pix_accounts", "spin_abuse_logs"]) {
+    const r = await api(`/rest/v1/${t}?select=id&limit=5`, { token });
+    ok(`[${label}] ${t} sem vazamento (RLS/realtime)`, r.status >= 400 || rows(r) === 0, `HTTP ${r.status}, ${rows(r)} linhas`);
+  }
+  // Spoofing de user_id em campaign_shares
+  const s = await api(`/rest/v1/campaign_shares`, { token, method: "POST", body: { campaign_id: ZERO, platform: "x", user_id: ZERO } });
+  ok(`[${label}] campaign_shares rejeita user_id forjado`, s.status >= 400, `HTTP ${s.status}`);
+  // UPDATE sem permissão em profiles/affiliates
+  for (const t of ["profiles", "affiliates"]) {
+    const r = await api(`/rest/v1/${t}?id=eq.${ZERO}`, { token, method: "PATCH", body: { user_id: ZERO } });
+    ok(`[${label}] UPDATE ${t} alheio bloqueado`, r.status >= 400 || rows(r) === 0, `HTTP ${r.status}`);
+  }
+}
+
+async function main() {
+  if (!URL_ || !KEY) { console.error("SUPABASE_URL/ANON_KEY ausentes"); process.exit(2); }
+  console.log("== Anon ==");
+  await suite("anon", KEY);
+
+  if (process.env.TEST_USER_EMAIL && process.env.TEST_USER_PASSWORD) {
+    console.log("== Authenticated (não-admin) ==");
+    const r = await api(`/auth/v1/token?grant_type=password`, { method: "POST", body: { email: process.env.TEST_USER_EMAIL, password: process.env.TEST_USER_PASSWORD } });
+    if (r.data?.access_token) await suite("authenticated", r.data.access_token);
+    else ok("login usuário de teste", false, `HTTP ${r.status}`);
+  } else console.log("(pulando authenticated: defina TEST_USER_EMAIL/TEST_USER_PASSWORD)");
+
+  console.log("== Smoke test ==");
+  for (const p of ["/", "/campanhas", "/ganhadores", "/robots.txt", "/sitemap.xml"]) {
+    const r = await fetch(BASE_URL + p).catch(() => ({ status: 0 }));
+    ok(`smoke ${p}`, r.status === 200, `HTTP ${r.status}`);
+  }
+  const pub = await api(`/rest/v1/campaigns?select=id&limit=1`);
+  ok("smoke leitura pública de campanhas", pub.status === 200, `HTTP ${pub.status}`);
+
+  const i = process.argv.indexOf("--scan");
+  if (i > -1) {
+    console.log("== Regressão de internal_ids ==");
+    const scan = JSON.parse(readFileSync(process.argv[i + 1], "utf8"));
+    const found = (scan.findings || []).filter((f) => f.management !== "ignored_by_user").map((f) => f.internal_id);
+    for (const id of FIXED_INTERNAL_IDS) ok(`internal_id ausente: ${id}`, !found.includes(id));
+    const relevant = (scan.findings || []).filter((f) => ["warn", "error"].includes(f.level) && f.management === "active");
+    ok("nenhum finding relevante ativo (warn/error)", relevant.length === 0, relevant.map((f) => f.internal_id).join(", "));
+  }
+
+  console.log(failures ? `\n${failures} falha(s)` : "\nTodos os testes passaram");
+  process.exit(failures ? 1 : 0);
+}
+main();
