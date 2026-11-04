@@ -3,7 +3,7 @@ Data: 04/11/2026 (scan executado 16:19 UTC)
 
 ## Resumo
 - Nenhum dos internal_ids corrigidos voltou a aparecer no scan.
-- 44 testes automatizados passaram (anon, usuário logado não-admin, smoke test).
+- 43 testes automatizados passaram (anon, usuário logado não-admin, smoke test).
 - Findings atuais: 6 (2 avisos, 4 informativos), todos de leitura pública intencional (campanhas, ganhadores, comunicados, configurações, imagens públicas).
 
 ## Correções aplicadas (antes → depois)
