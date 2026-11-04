@@ -10,7 +10,9 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "security:check": "node scripts/security-check.mjs",
+    "security:scan-verify": "node scripts/security-check.mjs --scan security-scan.json"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.10.0",
