@@ -88,6 +88,7 @@ export type Database = {
           created_at: string
           id: string
           is_pinned: boolean
+          is_published: boolean
           slug: string
           title: string
         }
@@ -97,6 +98,7 @@ export type Database = {
           created_at?: string
           id?: string
           is_pinned?: boolean
+          is_published?: boolean
           slug: string
           title: string
         }
@@ -105,6 +107,7 @@ export type Database = {
           created_at?: string
           id?: string
           is_pinned?: boolean
+          is_published?: boolean
           slug?: string
           title?: string
         }
@@ -741,6 +744,7 @@ export type Database = {
           created_at: string
           date: string
           id: string
+          is_published: boolean
           name: string
           prize: string
         }
@@ -750,6 +754,7 @@ export type Database = {
           created_at?: string
           date: string
           id?: string
+          is_published?: boolean
           name: string
           prize: string
         }
@@ -758,6 +763,7 @@ export type Database = {
           created_at?: string
           date?: string
           id?: string
+          is_published?: boolean
           name?: string
           prize?: string
         }

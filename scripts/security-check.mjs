@@ -29,6 +29,20 @@ export const FIXED_INTERNAL_IDS = [
   "commission_payouts_disputes_realtime_broadcast",
   "pix_accounts_no_public_select",
   "campaign_media_public_bucket_no_ownership_check",
+  "lov_db_rls_tautology_permissive_v1_198260538674eabd",
+  "lov_db_rls_tautology_permissive_v1_1f82bd3b732d5667",
+  "lov_db_rls_tautology_permissive_v1_8f5b1ff9fcddd553",
+  "lov_db_rls_tautology_permissive_v1_f4698aa9d96ac457",
+];
+
+const PUBLIC_SETTING_KEYS = [
+  "maintenance_mode",
+  "welcome_message",
+  "min_purchase_quantity",
+  "max_tickets_per_user",
+  "operating_hours_start",
+  "operating_hours_end",
+  "roulette_winners_visible",
 ];
 
 let failures = 0;
@@ -74,6 +88,27 @@ async function suite(label, token) {
     const r = await api(`/rest/v1/${t}?id=eq.${ZERO}`, { token, method: "PATCH", body: { user_id: ZERO } });
     ok(`[${label}] UPDATE ${t} alheio bloqueado`, r.status >= 400 || rows(r) === 0, `HTTP ${r.status}`);
   }
+  // Conteúdo público deve ter visibilidade explícita, sem expor rascunhos ou configurações internas
+  const campaigns = await api(`/rest/v1/campaigns?select=id,status`, { token });
+  ok(
+    `[${label}] rascunhos de campanhas não públicos`,
+    campaigns.status === 200 && Array.isArray(campaigns.data) && campaigns.data.every((r) => ["active", "closed"].includes(r.status)),
+    `HTTP ${campaigns.status}, ${rows(campaigns)} linhas`,
+  );
+  for (const t of ["announcements", "winners"]) {
+    const r = await api(`/rest/v1/${t}?select=id,is_published`, { token });
+    ok(
+      `[${label}] ${t} oculta itens despublicados`,
+      r.status === 200 && Array.isArray(r.data) && r.data.every((row) => row.is_published === true),
+      `HTTP ${r.status}, ${rows(r)} linhas`,
+    );
+  }
+  const settings = await api(`/rest/v1/platform_settings?select=key`, { token });
+  ok(
+    `[${label}] somente configurações públicas expostas`,
+    settings.status === 200 && rows(settings) > 0 && settings.data.every((r) => PUBLIC_SETTING_KEYS.includes(r.key)),
+    `HTTP ${settings.status}, ${rows(settings)} linhas`,
+  );
 }
 
 async function main() {
