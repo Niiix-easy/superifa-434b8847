@@ -10,7 +10,7 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "14.5"
+    PostgrestVersion: "14.18"
   }
   public: {
     Tables: {
@@ -23,6 +23,7 @@ export type Database = {
           id: string
           ip_address: string | null
         }
+        ComputedFields: never
         Insert: {
           action_type: string
           admin_id: string
@@ -54,6 +55,7 @@ export type Database = {
           total_sales: number
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           code: string
           created_at?: string
@@ -89,6 +91,7 @@ export type Database = {
           slug: string
           title: string
         }
+        ComputedFields: never
         Insert: {
           body: string
           created_at?: string
@@ -118,6 +121,7 @@ export type Database = {
           record_id: string
           table_name: string
         }
+        ComputedFields: never
         Insert: {
           action: string
           changed_by?: string | null
@@ -148,6 +152,7 @@ export type Database = {
           platform: string
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           campaign_id: string
           created_at?: string
@@ -188,6 +193,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           apuracao_final?: boolean
           close_mode?: string
@@ -231,6 +237,7 @@ export type Database = {
           pix_key: string
           status: string
         }
+        ComputedFields: never
         Insert: {
           affiliate_id: string
           amount: number
@@ -280,6 +287,7 @@ export type Database = {
           is_active: boolean
           max_uses: number | null
         }
+        ComputedFields: never
         Insert: {
           bonus_percent?: number
           code: string
@@ -318,6 +326,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           admin_response?: string | null
           created_at?: string
@@ -363,6 +372,7 @@ export type Database = {
           note: string | null
           numbers: number[]
         }
+        ComputedFields: never
         Insert: {
           campaign_id: string
           created_at?: string
@@ -407,6 +417,7 @@ export type Database = {
           total: number
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           affiliate_code?: string | null
           affiliate_percent?: number | null
@@ -465,6 +476,7 @@ export type Database = {
           pix_key: string
           pix_key_type: string
         }
+        ComputedFields: never
         Insert: {
           bank_name: string
           campaign_id?: string | null
@@ -505,17 +517,18 @@ export type Database = {
         Row: {
           key: string
           updated_at: string
-          value: Json
+          value: NonNullable<Json>
         }
+        ComputedFields: never
         Insert: {
           key: string
           updated_at?: string
-          value?: Json
+          value?: NonNullable<Json>
         }
         Update: {
           key?: string
           updated_at?: string
-          value?: Json
+          value?: NonNullable<Json>
         }
         Relationships: []
       }
@@ -530,6 +543,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           created_at?: string
@@ -555,15 +569,16 @@ export type Database = {
       spin_abuse_logs: {
         Row: {
           created_at: string
-          details: Json
+          details: NonNullable<Json>
           event_type: string
           id: string
           ip_address: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
-          details?: Json
+          details?: NonNullable<Json>
           event_type?: string
           id?: string
           ip_address?: string | null
@@ -571,7 +586,7 @@ export type Database = {
         }
         Update: {
           created_at?: string
-          details?: Json
+          details?: NonNullable<Json>
           event_type?: string
           id?: string
           ip_address?: string | null
@@ -589,6 +604,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           blocked_until?: string | null
           campaign_id?: string | null
@@ -625,9 +641,10 @@ export type Database = {
           is_active: boolean
           label: string
           type: string
-          value: Json
+          value: NonNullable<Json>
           weight: number
         }
+        ComputedFields: never
         Insert: {
           color?: string
           created_at?: string
@@ -635,7 +652,7 @@ export type Database = {
           is_active?: boolean
           label: string
           type?: string
-          value?: Json
+          value?: NonNullable<Json>
           weight?: number
         }
         Update: {
@@ -645,7 +662,7 @@ export type Database = {
           is_active?: boolean
           label?: string
           type?: string
-          value?: Json
+          value?: NonNullable<Json>
           weight?: number
         }
         Relationships: []
@@ -658,9 +675,10 @@ export type Database = {
           prize_id: string | null
           prize_label: string
           prize_type: string
-          prize_value: Json
+          prize_value: NonNullable<Json>
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           campaign_id?: string | null
           created_at?: string
@@ -668,7 +686,7 @@ export type Database = {
           prize_id?: string | null
           prize_label: string
           prize_type: string
-          prize_value?: Json
+          prize_value?: NonNullable<Json>
           user_id: string
         }
         Update: {
@@ -678,7 +696,7 @@ export type Database = {
           prize_id?: string | null
           prize_label?: string
           prize_type?: string
-          prize_value?: Json
+          prize_value?: NonNullable<Json>
           user_id?: string
         }
         Relationships: [
@@ -704,6 +722,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role: Database["public"]["Enums"]["app_role"]
@@ -725,6 +744,7 @@ export type Database = {
           name: string
           prize: string
         }
+        ComputedFields: never
         Insert: {
           campaign: string
           created_at?: string
@@ -751,6 +771,7 @@ export type Database = {
           id: string | null
           is_active: boolean | null
         }
+        ComputedFields: never
         Insert: {
           code?: string | null
           id?: string | null
@@ -770,6 +791,7 @@ export type Database = {
           id: string | null
           numbers: number[] | null
         }
+        ComputedFields: never
         Insert: {
           campaign_id?: string | null
           created_at?: string | null
@@ -801,6 +823,7 @@ export type Database = {
           label: string | null
           pix_key_type: string | null
         }
+        ComputedFields: never
         Insert: {
           bank_name?: string | null
           campaign_id?: string | null
@@ -835,6 +858,7 @@ export type Database = {
           name: string | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           created_at?: string | null
@@ -860,6 +884,7 @@ export type Database = {
           prize_type: string | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           id?: string | null
@@ -889,7 +914,7 @@ export type Database = {
     }
     Functions: {
       check_rpc_accessibility: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           is_accessible: boolean
           rpc_name: string
